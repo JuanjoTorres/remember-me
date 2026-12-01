@@ -3,12 +3,12 @@
 Read this before working on the redesign of what a recipient sees after scanning the QR code: art
 directions, the stage, phases, compositions, the voice visual, trivia skins and the surprises.
 
-**Status (2026-12-01): phase 0 done, no application code written yet.** Everything under "Target
-architecture" and "Technical choices" is a plan. The code that exists today is described in
-`.claude/skills/frontend/references/gift-experience.md` and
-`.claude/skills/frontend/references/gift-reveal.md`; until a phase replaces a part, those two references
-are the truth for it. Each phase updates this file: what it built moves from plan to fact, with real file
-paths.
+**Status (2026-12-01): phases 0 and 1 done. Nothing a recipient or a creator sees has changed.** The
+foundations listed in "Built so far" exist and are tested, but no route renders them yet: the recipient
+still gets the experience described in `.claude/skills/frontend/references/gift-experience.md` and
+`.claude/skills/frontend/references/gift-reveal.md`, which stay the truth for it until a phase replaces a
+part. Everything else under "Target architecture" and "Technical choices" is still a plan. Each phase
+updates this file: what it built moves from plan to fact, with real file paths.
 
 ## Where the design lives
 
@@ -40,6 +40,67 @@ paths.
 - Prototype format: HTML with `{{ }}` templates, `<sc-if>`, `<sc-for>` and a `Component extends DCLogic`
   class (pseudo-React). The logic for phases, simulated voice, trivia and surprises is in that script and
   has to be ported to hooks.
+
+## Built so far (phase 1)
+
+Contract and API (details in `.claude/skills/backend/references/contracts.md` and
+`.claude/skills/backend/references/gifts.md`): `artDirection` on the gift (free default
+`WINTER_NOTEBOOK`, the other two paid), `imageMeta` on photo payloads, `voiceCurve` on voice notes.
+
+| File                                                            | What it is                                                                                             |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `apps/web/src/features/art-directions/directions.ts`            | Per direction: theme name, stage class, phase timings. No components yet                               |
+| `apps/web/src/features/art-directions/shared/tokens.css`        | Copy of `docs/design-system/design-tokens.css`, byte for byte                                          |
+| `apps/web/src/features/art-directions/shared/aliases.css`       | Hand-written: the prototype's short variable names as aliases of the tokens, under `.kd`               |
+| `apps/web/src/features/art-directions/shared/motion.css`        | Port of reference `k.css`. Also `surprises.css` (`s.css`) and `voice.css` (`v.css`) in the same folder |
+| `apps/web/src/features/art-directions/shared/stage.css`         | Hand-written: the frame around the stage and how the stage is centred in it                            |
+| `apps/web/test/design-css/port.ts`                              | The program that ports a reference stylesheet                                                          |
+| `apps/web/src/features/gift-experience/engine/timeline.ts`      | `memoriesOf`: cover, cards, surprise, end. Navigation rules stay in `stories.ts`, which accepts both   |
+| `apps/web/src/features/gift-experience/engine/phases.ts`        | The phase machine: `on`, `vis`, `off`, `cut`, `gap` (clean canvas), with its tokens and deadlines      |
+| `apps/web/src/features/gift-experience/engine/compose.ts`       | `pickCompositions`: scores the compositions a direction declares (`CompositionSpec`) for each card     |
+| `apps/web/src/features/gift-experience/engine/voice-level.ts`   | `levelAt`: reads a voice curve at a playback time                                                      |
+| `apps/web/src/features/gift-experience/stage/layout.ts`         | `stageLayout`: the three scale bands                                                                   |
+| `apps/web/src/features/gift-experience/stage/Stage.tsx`         | Frame + scaled stage; carries theme, phase and state classes; imports the shared stylesheets           |
+| `apps/web/src/features/gift-experience/stage/useStagePhases.ts` | Runs the phase machine: timers, the wait for exit animations (`exit-animations.ts`), hidden page       |
+| `apps/web/src/features/gift-experience/stage/useStageLayout.ts` | Measures the frame with a `ResizeObserver`. `media.ts` next to it: reduced motion and hidden page      |
+| `apps/web/src/features/gift-creator/voice-curve.ts`             | Editor: measures the loudness curve of a recording when it is uploaded                                 |
+
+How the ported stylesheets work:
+
+- `apps/web/test/design-css.test.ts` fails if a ported file differs from the port of its reference, if a
+  selector escapes `.kd`, if a keyframe lacks the `kd-` prefix, or if an alias gives a direction a value
+  other than the one in its prototype stylesheet. Port again with
+  `UPDATE_DESIGN_CSS=1 pnpm --filter web test design-css`. Never edit a ported file by hand; a deliberate
+  difference goes in a hand-written stylesheet next to it.
+- Scope: every selector is prefixed with `.kd`, the class of the frame that wraps the stage, so it matches
+  the stage itself and everything in it. The prototype's class names are untouched (`.stage`, `.k`, `.cp`,
+  `.on`, `.th-a`…).
+- Keyframes are renamed with the `kd-` prefix (`kd-out`, `kd-spin`…) so they cannot collide with the
+  site's (Tailwind has its own `spin`). The exit names of the navigation contract carry the prefix too
+  (`EXIT_ANIMATION_NAMES`).
+- The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
+  orientation), the direction class, the phase, `hid`, and the state classes of the memory.
+- The direction stylesheets (`a.css`, `b.css`, `c.css`) are not ported yet; each comes with its phase.
+  Their keyframe names must be passed to the port together with the shared ones.
+- Measured with a temporary page (2026-12-01): tokens, aliases, motion and stage compile in the Next.js
+  build into one separate stylesheet of about 7 KB gzip, loaded only where `Stage` is used.
+
+Things that only a browser shows (jsdom cannot):
+
+- The stage must be centred with absolute positioning. Centring it with grid or flex let a stage larger
+  than the frame overflow on one side: on a 375 × 667 screen the bottom was cut. Checked on six screen
+  sizes with a temporary page; phase 2 must add a browser test of it, because unit tests cannot see it.
+- Before hydration the stage is drawn at scale 1 (the layout needs a measurement). Phase 2 decides
+  whether that flash needs an inline script, once a real route shows it.
+
+Left out of phase 1 on purpose:
+
+- **Fonts.** Loading only the fonts of the gift's direction cannot be checked until a route uses a
+  direction, so each direction brings its fonts in its own phase.
+- **Face detection.** See "Choosing a composition": measured, too heavy, waiting for the owner.
+- **Auto-advance rules** (`auto.ts` in the plan). The prototype's auto mode lives in its control strip,
+  which is not product; whether the product advances by itself like stories is not decided.
+- `Chrome`, the interaction hooks and the memory shells: they come with the first direction.
 
 ## Starting point
 
@@ -87,17 +148,15 @@ Owner decisions, 2026-12-01:
   experience (2026-12-01).
 
 - **Photo analysis in the editor.** Confirmed on one condition: it never delays or blocks the upload
-  (2026-12-01). It runs in parallel with the upload and under a time limit; if the detector has not
-  loaded, fails or is slow, the photo uploads anyway and the card falls back to the neutral rotation. A
-  result that arrives after the photo or the card was removed is discarded. Phase 1 measures the weight
-  of the detector and the time per photo on a mid-range phone and reports to the owner before going on if
-  the download is excessive.
+  (2026-12-01). A result that arrives after the photo or the card was removed is discarded. The owner
+  asked to be told before going on if the download turned out excessive, and it did: see "Choosing a
+  composition". **Face detection is not built and waits for the owner's choice.**
 
 ## Target architecture (planned)
 
 The model of the Design System is **composition × animation × theme**, with engine, interactions and
-presentation kept apart. Nothing in this tree exists yet except the files the table in "Current to new"
-marks as kept.
+presentation kept apart. "Built so far" lists the parts of this tree that exist; the rest is the plan,
+and where the two differ (file names, what phase 1 left out) "Built so far" is right.
 
 ```
 packages/shared-types
@@ -180,36 +239,68 @@ Choice: CSS. Framer Motion stays in the editor and leaves the recipient path; co
 design's eight CSS pieces and `canvas-confetti` leaves that route (`PaymentSuccess` keeps using it). This
 departs from the `AnimatePresence` suggestion in `docs/design-system/MOTION_SYSTEM.md` section 2.
 
-### Choosing a composition (D2; photo analysis confirmed 2026-12-01, never blocking the upload)
+### Choosing a composition (D2)
 
-- When a photo is uploaded, the editor analyses it in the step where it already compresses it
-  (`apps/web/src/features/gift-creator/compress-image.ts`): a light face detector (MediaPipe Face
-  Detector, lazy-loaded, model hosted on our own site, editor only).
-- Result stored on the card: `imageMeta = { width, height, faces, shot, focusX, focusY }`, with `shot` one
-  of `closeUp`, `medium`, `wide`, `group`, `none`. Validated with Zod within ranges. It also gives the
-  **focal point** (centre of the faces → `--fy`), which the Design System left undecided.
-- The compose module is a pure function that scores each composition of the direction by shot,
-  orientation, number of faces and text length; it never repeats a composition on consecutive cards; ties
-  are broken by a hash of the card id, so the result is deterministic and can be rendered on the server.
-- Example for A: close-up of one person → arch; panorama or group → paper layers; medium shot → postcard.
-  Without a subject cut-out, the pop-out shows the whole photo inside the frame.
-- Cards without `imageMeta` (older ones): neutral rotation by index.
+Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compose.ts`, a pure function.
+
+- Each direction declares its compositions as `CompositionSpec`: how well each suits every shot and
+  orientation, the longest text it holds, and whether it needs a photo.
+- A card is scored by shot (when the photo has a `subject`), orientation and text length; text that does
+  not fit outweighs everything else.
+- Two cards in a row never get the same composition when another fits. Ties are settled by a hash of the
+  card id, so the result is the same on the server and in the browser, whatever the order of the specs.
+- A photo without `imageMeta` (older cards) takes its turn in a plain rotation. A card without a photo
+  only gets a composition declared for text; no direction has one designed yet.
+- Example for A (not built): close-up of one person → arch; panorama or group → paper layers; medium
+  shot → postcard. Without a subject cut-out, the pop-out shows the whole photo inside the frame.
+
+What the editor stores today: `imageMeta = { width, height, subject: null }`. The size is free (the photo
+is decoded to compress it, `apps/web/src/features/gift-creator/compress-image.ts`) and gives the
+orientation. `subject` (`faces`, `shot`, `focusX`, `focusY`) stays `null`: nobody looks for faces.
+
+**Face detection: measured, not built (2026-12-01).** MediaPipe Face Detector (`@mediapipe/tasks-vision`
+1.2.3) needs about 4.5 MB gzip in the creator's browser: 4.15 MB of WebAssembly, about 126 KB of
+JavaScript and a model of about 230 KB. That is far more than the rest of the editor, on a phone
+connection. Options put to the owner:
+
+1. No detection: compositions follow orientation and text, and the focal point is the design's default
+   (24 % from the top), later with a manual control in the editor like the prototype's. No download.
+2. A small cascade detector (frontal faces only, about 250 KB): lighter, less accurate, untested here.
+3. MediaPipe as planned: best detection, 4.5 MB once per creator session.
+4. Detection on the server after the upload: no download, but new work and cost in the API.
 
 ### Scaling in three bands (D5, confirmed 2026-12-01)
 
-Factor `s = min(width / 390, available height / 844)`:
+Built: `stageLayout` in `apps/web/src/features/gift-experience/stage/layout.ts`. Factor
+`s = min(width / 390, available height / 844)`, measured on the frame, not the window:
 
-1. **Standard phone** (0.85 ≤ s ≤ 1.15; from 360 × 780 to 430 × 932): uniform scaling of the 390 × 844
-   stage. Maximum fidelity.
-2. **Compact phone** (s < 0.85, for example iPhone SE at 375 × 667): it is not shrunk further; adaptive
-   layout through tokens (smaller frames, less decoration, the message never below 15 real pixels).
-3. **Tablet and desktop**: stage with a maximum scale of about 1.25, centred; the direction's background
-   and ambient motion fill the screen.
+1. **Standard** (0.85 ≤ s ≤ 1.15; from 360 × 780 to 430 × 932): uniform scaling of the 390 × 844 stage.
+   Maximum fidelity.
+2. **Compact** (s < 0.85, for example iPhone SE at 375 × 667): the scale stays at 0.85 and the stage
+   gives up the pixels that do not fit (390 × 784 on that phone). `Stage` exposes the band as
+   `data-kd-band` and the smallest font size that still measures 15 real pixels as `--kd-min-message`.
+   The adaptive rules of each composition (smaller frames, less decoration) are not written yet.
+3. **Large** (s > 1.15): stage at up to 1.25, centred; the direction's background fills the frame.
 
 In all three, the progress bar, the tap zones and the safe areas sit outside the scaled stage. The
 editor's preview (`embedded`) uses the same mechanism inside its container.
 
-### Voice with a precomputed curve (confirmed 2026-12-01)
+### Voice with a precomputed curve (confirmed 2026-12-01; editor side built)
+
+Built: `measureVoice` (`apps/web/src/features/gift-creator/voice-curve.ts`) and `levelAt`
+(`apps/web/src/features/gift-experience/engine/voice-level.ts`). `AudioInput` starts measuring when the
+upload starts, from the file still in memory; the recording is delivered when the upload ends, and the
+curve follows when it is ready (`onCurve`), for that recording only. It never throws, gives up after
+`VOICE_CURVE_TIMEOUT_MS`, and a recording that cannot be measured is saved without a curve. A level is
+the RMS of a stretch of samples × 4.5, limited to 1: the gain is applied when measuring, so the recipient
+only smooths. Format in `.claude/skills/backend/references/contracts.md`.
+
+Measured in headless Chromium on the development machine (2026-12-01), 15 s of Opus: decoding 80 to
+110 ms, off the main thread; computing the levels 1 to 5 ms with the CPU slowed six times. For the two
+minutes the recorder allows that is under a second here. Not measured on a real mid-range phone, nor with
+AAC or MP3 files.
+
+The recipient side (`useVoiceSignal`, the three smoothed signals) is not built.
 
 The editor decodes the audio in the browser when it is uploaded (the file is still local) and stores about
 20 RMS levels per second on the card. The recipient plays the `<audio>` element and reads the curve by
@@ -251,12 +342,8 @@ needs `pnpm verify:infra`.
 
 - **Phase 0 · Preparation (done, 2026-12-01).** Prototypes kept on the owner's machine, outside Git; this reference
   created, the owner's decisions recorded.
-- **Phase 1 · Foundations, no visible change.** Contract (`artDirection`, `imageMeta`, voice curve),
-  migration, paid capabilities, public endpoint. Tokens, motion catalogue, local fonts, the stage with its
-  three bands, the phases hook, the compose module, all with tests (simulate `getAnimations` in jsdom).
-  Photo and audio analysis in the editor. Backend references affected:
-  `.claude/skills/backend/references/contracts.md`, `.claude/skills/backend/references/endpoints.md`,
-  `.claude/skills/backend/references/database.md`, `.claude/skills/backend/references/gifts.md`.
+- **Phase 1 · Foundations, no visible change (done, 2026-12-01).** See "Built so far" for what exists and
+  what was left out (fonts, face detection, auto-advance).
 - **Phase 2 · Papel Recortado, complete.** Cover, arch (pop-out with fallback), paper layers, postcard,
   "paper sun" voice, trivia tiles, the four surprises in A (from the `Sorpresas` board), end screen,
   reduced motion, accessibility. Visual verification: Playwright screenshots at 390 × 844 of every memory
@@ -292,10 +379,11 @@ section 1).
 
 ## Change checklist
 
-- The phase that creates the `art-directions` feature adds it, in the same change, to the recipient
-  import rule in `apps/web/eslint.config.mjs`, to `apps/web/test/recipient-boundaries.test.ts` and to the
-  recipient path described in `.claude/skills/frontend/SKILL.md` and
-  `.claude/skills/frontend/references/architecture.md`.
+- `art-directions` is on the recipient path: the import rule in `apps/web/eslint.config.mjs` and
+  `apps/web/test/recipient-boundaries.test.ts` cover it. It imports nothing from other features;
+  `gift-experience` and `gift-reveal` import it.
+- A reference stylesheet changed or a new one is ported: add it to `PORTED` in
+  `apps/web/test/design-css.test.ts` and port again; never edit the ported file.
 - The comparison with the prototypes stays manual: they need `cdn.jsdelivr.net` and Google Fonts, so an
   automated test must not depend on them.
 - A phase that builds something described here rewrites that part of this file as fact, with file paths,

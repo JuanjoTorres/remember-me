@@ -374,14 +374,8 @@ describe('gifts', () => {
   });
 
   describe('what the editor measured in the files', () => {
-    const imageMeta = {
-      width: 1200,
-      height: 1600,
-      faces: 2,
-      shot: 'group',
-      focusX: 0.4,
-      focusY: 0.3,
-    };
+    const subject = { faces: 2, shot: 'group', focusX: 0.4, focusY: 0.3 };
+    const imageMeta = { width: 1200, height: 1600, subject };
     const voiceCurve = { rate: 20, levels: '00149cfkz' };
 
     it('keeps the measurements of a photo and the curve of a voice, and shows them', async () => {
@@ -416,8 +410,9 @@ describe('gifts', () => {
       const client = editor(app, gift.id, editToken);
       const imageUrl = mediaUrl(gift.id, 'photo.webp');
       for (const bad of [
-        { ...imageMeta, focusX: 2 },
-        { ...imageMeta, shot: 'selfie' },
+        { ...imageMeta, subject: { ...subject, focusX: 2 } },
+        { ...imageMeta, subject: { ...subject, shot: 'selfie' } },
+        { ...imageMeta, height: 0 },
       ]) {
         const response = await client
           .addCard({ type: 'PHOTO_TEXT', payload: { imageUrl, imageMeta: bad } })

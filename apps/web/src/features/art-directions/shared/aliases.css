@@ -1,0 +1,35 @@
+/*
+ * The prototype stylesheets use short variable names; the tokens of the Design System use long
+ * ones. Inside the stage frame each short name is an alias of its token, so the ported stylesheets
+ * work unchanged and a value is written once, in tokens.css. The table is in
+ * docs/design-system/DESIGN_SYSTEM.md, section 1; apps/web/test/design-css.test.ts checks that each
+ * alias gives every direction the value its prototype stylesheet has.
+ */
+.kd {
+  --bg: var(--k-bg);
+  --fg: var(--k-text);
+  --acc: var(--k-accent);
+  --onacc: var(--k-on-accent);
+  --c2: var(--k-secondary);
+  --c3: var(--k-tertiary);
+  --pap: var(--k-surface);
+  --pfg: var(--k-on-surface);
+  --pap2: var(--k-surface-alt);
+  --cutl: var(--k-cutout-stroke);
+  --line: var(--k-line);
+  --disp: var(--k-font-display);
+  --body: var(--k-font-body);
+  --mono: var(--k-font-label);
+  --ease: var(--k-enter-easing);
+  --dur: var(--k-enter-duration);
+  --env: var(--k-envelope);
+  --env2: var(--k-envelope-inside);
+  --env3: var(--k-envelope-flap);
+  --seal: var(--k-seal);
+  --box: var(--k-box);
+  --box2: var(--k-box-lid);
+  --rib: var(--k-ribbon);
+  --glow: var(--k-glow);
+  --foil: var(--k-scratch-surface);
+  --foil2: var(--k-scratch-pattern);
+}

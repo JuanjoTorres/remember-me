@@ -47,7 +47,8 @@ describe('card contracts', () => {
     ).toBe(false);
   });
 
-  const meta = { width: 1200, height: 1600, faces: 1, shot: 'closeUp', focusX: 0.5, focusY: 0.3 };
+  const subject = { faces: 1, shot: 'closeUp', focusX: 0.5, focusY: 0.3 };
+  const meta = { width: 1200, height: 1600, subject };
   const photo = 'https://media.example/gifts/a/photo.webp';
   const audio = 'https://media.example/gifts/a/voice.m4a';
 
@@ -55,10 +56,14 @@ describe('card contracts', () => {
     const card = (imageMeta: unknown) =>
       CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { imageUrl: photo, imageMeta } });
     expect(card(meta).data?.payload).toMatchObject({ imageMeta: meta });
-    expect(card({ ...meta, focusY: 1.2 }).success).toBe(false);
+    expect(card({ ...meta, subject: { ...subject, focusY: 1.2 } }).success).toBe(false);
     expect(card({ ...meta, width: 0 }).success).toBe(false);
-    expect(card({ ...meta, faces: -1 }).success).toBe(false);
-    expect(card({ ...meta, shot: 'selfie' }).success).toBe(false);
+    expect(card({ ...meta, subject: { ...subject, faces: -1 } }).success).toBe(false);
+    expect(card({ ...meta, subject: { ...subject, shot: 'selfie' } }).success).toBe(false);
+    // The size alone is enough: nobody looked for faces.
+    expect(card({ width: 1200, height: 1600 }).data?.payload).toMatchObject({
+      imageMeta: { width: 1200, height: 1600, subject: null },
+    });
   });
 
   it('drops the measurements of a photo that is not there', () => {

@@ -1,0 +1,26 @@
+/*
+ * Written by hand: how the stage of the prototype sits in a real screen. The prototype shows a
+ * fixed 390 × 844 stage on a board; here a frame fills the space it is given, paints the art
+ * direction's background and centres the stage, which Stage.tsx sizes and scales
+ * (apps/web/src/features/gift-experience/stage/layout.ts).
+ */
+.kd-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+/* The stage keeps its designed box and is scaled as a whole around the centre of the frame. It is
+   taken out of the flow because that box can be larger than the frame: a grid or a flex container
+   would let it overflow on one side only. Stage.tsx sets the transform, which must start with the
+   same translation. */
+.kd-frame > .stage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  transform-origin: center;
+}

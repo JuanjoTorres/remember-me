@@ -6,6 +6,8 @@ import {
   type CardInput,
   CardInputSchema,
   type CardType,
+  type ImageMeta,
+  type VoiceCurve,
 } from '@remember-me/shared-types';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
@@ -27,7 +29,11 @@ interface CardSheetProps {
 export interface CardFormState {
   text: string;
   imageUrl: string | null;
+  /** Measured in the photo of `imageUrl`; gone as soon as the photo changes. */
+  imageMeta: ImageMeta | null;
   audioUrl: string | null;
+  /** Measured in the recording of `audioUrl`; gone as soon as the recording changes. */
+  voiceCurve: VoiceCurve | null;
   caption: string;
   question: string;
   options: string[];
@@ -39,7 +45,9 @@ function initialState(card: Card | undefined): CardFormState {
   const base: CardFormState = {
     text: '',
     imageUrl: null,
+    imageMeta: null,
     audioUrl: null,
+    voiceCurve: null,
     caption: '',
     question: '',
     options: ['', ''],
@@ -49,12 +57,19 @@ function initialState(card: Card | undefined): CardFormState {
   if (!card) return base;
   switch (card.type) {
     case 'PHOTO_TEXT':
-      return { ...base, text: card.payload.text, imageUrl: card.payload.imageUrl };
+      return {
+        ...base,
+        text: card.payload.text,
+        imageUrl: card.payload.imageUrl,
+        imageMeta: card.payload.imageMeta,
+      };
     case 'AUDIO_NOTE':
       return {
         ...base,
         audioUrl: card.payload.audioUrl,
+        voiceCurve: card.payload.voiceCurve,
         imageUrl: card.payload.imageUrl,
+        imageMeta: card.payload.imageMeta,
         caption: card.payload.caption,
       };
     case 'TRIVIA':
@@ -62,15 +77,37 @@ function initialState(card: Card | undefined): CardFormState {
   }
 }
 
+/**
+ * Adds what was measured in a file to the form, unless the form has moved on to another file or
+ * to none: a measurement that arrives late must not describe a photo or a recording it is not of.
+ */
+export function withMeasurement(
+  form: CardFormState,
+  field: 'imageUrl' | 'audioUrl',
+  url: string,
+  measured: Partial<Pick<CardFormState, 'imageMeta' | 'voiceCurve'>>,
+): CardFormState {
+  return form[field] === url ? { ...form, ...measured } : form;
+}
+
 /** Builds the request for a card from the form; empty trivia answers are dropped. */
 export function toCardInput(type: CardType, form: CardFormState): unknown {
   switch (type) {
     case 'PHOTO_TEXT':
-      return { type, payload: { text: form.text, imageUrl: form.imageUrl } };
+      return {
+        type,
+        payload: { text: form.text, imageUrl: form.imageUrl, imageMeta: form.imageMeta },
+      };
     case 'AUDIO_NOTE':
       return {
         type,
-        payload: { audioUrl: form.audioUrl ?? '', imageUrl: form.imageUrl, caption: form.caption },
+        payload: {
+          audioUrl: form.audioUrl ?? '',
+          voiceCurve: form.voiceCurve,
+          imageUrl: form.imageUrl,
+          imageMeta: form.imageMeta,
+          caption: form.caption,
+        },
       };
     case 'TRIVIA': {
       // Empty options are dropped; the correct answer follows its option to the new position.
@@ -130,6 +167,15 @@ function CardForm({
   const onBusy = (busy: boolean) => setPending((count) => Math.max(0, count + (busy ? 1 : -1)));
   const set = <K extends keyof CardFormState>(key: K, value: CardFormState[K]) =>
     setForm((current) => ({ ...current, [key]: value }));
+  // A new photo or recording starts without measurements; they follow, for that file only.
+  const setImage = (imageUrl: string | null) =>
+    setForm((current) => ({ ...current, imageUrl, imageMeta: null }));
+  const setAudio = (audioUrl: string | null) =>
+    setForm((current) => ({ ...current, audioUrl, voiceCurve: null }));
+  const setImageMeta = (url: string, imageMeta: ImageMeta) =>
+    setForm((current) => withMeasurement(current, 'imageUrl', url, { imageMeta }));
+  const setVoiceCurve = (url: string, voiceCurve: VoiceCurve) =>
+    setForm((current) => withMeasurement(current, 'audioUrl', url, { voiceCurve }));
   const parsed = CardInputSchema.safeParse(toCardInput(draft.type, form));
 
   async function save() {
@@ -151,14 +197,16 @@ function CardForm({
             <AudioInput
               editor={editor}
               value={form.audioUrl}
-              onChange={(url) => set('audioUrl', url)}
+              onChange={setAudio}
+              onCurve={setVoiceCurve}
               onBusy={onBusy}
             />
           )}
           <ImagePicker
             editor={editor}
             value={form.imageUrl}
-            onChange={(url) => set('imageUrl', url)}
+            onChange={setImage}
+            onMeta={setImageMeta}
             onBusy={onBusy}
           />
         </>

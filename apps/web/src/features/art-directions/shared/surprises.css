@@ -1,0 +1,1562 @@
+/* Ported from docs/design-system/reference/s.css by apps/web/test/design-css/port.ts.
+   Do not edit: apps/web/test/design-css.test.ts fails if this file differs from the port. */
+/* Kardoo · s.css · Sorpresas v3 (sobre, caja, rasca, embarque) en las tres estéticas.
+   Estructura y secuencias aquí; los tokens (--env, --box, --rib, --seal, --foil…) vienen de a/b/c.css.
+   Estados del escenario: .xm-env | .xm-box | .xm-scr | .xm-pass  ·  pasos .s1 .s2 .s3  ·  .done  ·  .tk (toque)  */
+.kd .xs {
+  position: absolute;
+  inset: 0;
+}
+.kd .xtip {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  top: 72px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.35;
+  transition: opacity 0.4s;
+}
+.kd .done .xtip {
+  opacity: 0;
+}
+.kd .xin {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kd .xin > * {
+  pointer-events: auto;
+}
+.kd .xo {
+  position: absolute;
+  left: 32px;
+  width: 326px;
+  top: 230px;
+  transition:
+    opacity 0.6s,
+    transform 0.8s var(--ease);
+}
+.kd .done .xo {
+  opacity: 0;
+  transform: translateY(90px) scale(0.92);
+  pointer-events: none;
+}
+.kd .xfl {
+  animation: kd-xfloat 6.5s ease-in-out infinite;
+}
+@keyframes kd-xfloat {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.5deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(0.5deg);
+  }
+}
+.kd .s1 .xfl,
+.kd .done .xfl {
+  animation-play-state: paused;
+}
+.kd .xlnk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  display: flex;
+  justify-content: center;
+}
+.kd .xlnk button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.kd .stage.off .xlnk {
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+
+/* ---- premio (la sorpresa revelada) ---- */
+.kd .xp {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 120px;
+  padding: 20px;
+  background: var(--pap);
+  color: var(--pfg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(60px) scale(0.94);
+  transition:
+    opacity 0.7s,
+    transform 0.9s var(--ease);
+  pointer-events: none;
+}
+.kd .done .xp {
+  opacity: 1;
+  transform: none;
+}
+.kd .xp > * {
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 0.5s,
+    transform 0.6s var(--ease);
+}
+.kd .done .xp > * {
+  opacity: 1;
+  transform: none;
+}
+.kd .done .xp > :nth-child(1) {
+  transition-delay: 0.3s;
+}
+.kd .done .xp > :nth-child(2) {
+  transition-delay: 0.45s;
+}
+.kd .done .xp > :nth-child(3) {
+  transition-delay: 0.58s;
+}
+.kd .done .xp > :nth-child(4) {
+  transition-delay: 0.7s;
+}
+.kd .xpph {
+  height: 180px;
+}
+.kd .nf .xpph {
+  display: none;
+}
+.kd .xpt {
+  font-family: var(--disp);
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 0;
+}
+.kd .xpd {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.kd .xpm {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.kd .stage.off .xp {
+  transition:
+    opacity 0.4s,
+    transform 0.5s var(--oease, ease-in);
+  opacity: 0;
+  transform: translateY(-40px) scale(0.97);
+}
+.kd .th-c.off .xp {
+  transform: scale(1.04);
+}
+
+/* ---- confeti discreto ---- */
+.kd .xcf {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+.kd .done .xcf {
+  animation: kd-burst 1.9s ease-out both;
+}
+.kd .th-a .xcf {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: var(--c3);
+  width: 24px;
+  height: 24px;
+}
+.kd .th-a .xcf:nth-child(odd) {
+  background: var(--acc);
+}
+.kd .th-a .xcf.b3,
+.kd .th-a .xcf.b6 {
+  background: var(--c2);
+}
+.kd .th-b .xcf {
+  border-radius: 50%;
+  background: var(--acc);
+  width: 14px;
+  height: 14px;
+}
+.kd .th-b .xcf:nth-child(odd) {
+  background: var(--c2);
+}
+.kd .th-b .xcf.b3,
+.kd .th-b .xcf.b6 {
+  background: var(--c3);
+}
+.kd .th-c .xcf {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: var(--acc);
+  width: 14px;
+  height: 14px;
+}
+.kd .th-c.done .xcf {
+  animation-duration: 3.2s;
+}
+
+/* =========================== SOBRE =========================== */
+.kd .xenv {
+  position: relative;
+  height: 230px;
+  width: 100%;
+  display: block;
+  perspective: 900px;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.kd .xenv span {
+  position: absolute;
+  display: block;
+}
+.kd .xe-back {
+  inset: 0;
+  background: var(--env2);
+}
+.kd .xe-card {
+  left: 16px;
+  right: 16px;
+  top: 14px;
+  height: 200px;
+  background: var(--pap);
+  color: var(--pfg);
+  z-index: 2;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 22px;
+  font-family: var(--disp);
+  font-size: 24px;
+  transition: transform 0.9s var(--ease);
+}
+.kd .s3 .xe-card {
+  transform: translateY(-150px);
+}
+.kd .xe-front {
+  inset: 0;
+  background: var(--env);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+  z-index: 2;
+}
+.kd .xe-flap {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 132px;
+  background: var(--env3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.7s cubic-bezier(0.5, 0, 0.3, 1),
+    z-index 0s 0.35s;
+  z-index: 3;
+}
+.kd .s2 .xe-flap {
+  transform: rotateX(180deg);
+  z-index: 1;
+}
+.kd .xe-seal {
+  left: 50%;
+  top: 98px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: var(--seal);
+  z-index: 4;
+  transition:
+    transform 0.35s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.3s;
+  overflow: hidden;
+}
+.kd .xe-seal::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+  animation: kd-glint 7s ease-in-out infinite;
+}
+.kd .s1 .xe-seal {
+  transform: scale(1.5) rotate(28deg);
+  opacity: 0;
+}
+.kd .xe-deco {
+  z-index: 3;
+  pointer-events: none;
+}
+/* A · papel: sobre plano con sello-estrella y sombra dura; la solapa es cartulina */
+.kd .th-a .xe-back {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.28);
+}
+.kd .th-a .xe-seal {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  width: 84px;
+  height: 84px;
+  margin-left: -42px;
+  top: 88px;
+}
+.kd .th-a .xe-card {
+  font-style: italic;
+  color: var(--fg);
+}
+.kd .th-a .xe-deco {
+  left: 22px;
+  bottom: 18px;
+  width: 120px;
+  height: 4px;
+  background: var(--c3);
+  box-shadow:
+    0 12px 0 var(--c3),
+    0 24px 0 var(--c3);
+}
+/* B · cuaderno: sobre kraft con lacre, sello postal y matasellos que gira despacio */
+.kd .th-b .xenv {
+  filter: drop-shadow(0 3px 5px rgba(29, 19, 38, 0.3));
+}
+.kd .th-b .xe-back,
+.kd .th-b .xe-front,
+.kd .th-b .xe-flap {
+  background-image: repeating-linear-gradient(
+    93deg,
+    rgba(255, 255, 255, 0.09) 0 2px,
+    transparent 2px 7px
+  );
+}
+.kd .th-b .xe-front {
+  background-color: #d2b480;
+}
+.kd .th-b .xe-seal {
+  box-shadow:
+    inset 0 0 0 7px #8a2330,
+    0 2px 4px rgba(29, 19, 38, 0.4);
+}
+.kd .th-b .xe-card {
+  background: repeating-linear-gradient(#fffdf8 0 27px, #b9c6b4 27px 28px);
+  font-size: 30px;
+  padding: 16px;
+  color: var(--fg);
+}
+.kd .th-b .xe-deco {
+  right: 16px;
+  bottom: 16px;
+  width: 58px;
+  height: 70px;
+  background: #fffdf8;
+  outline: 2px dashed rgba(29, 19, 38, 0.35);
+  outline-offset: -5px;
+}
+.kd .th-b .xe-deco::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 9px;
+  width: 36px;
+  height: 40px;
+  background: var(--c2);
+  border-radius: 999px 999px 0 0;
+}
+.kd .th-b .xe-deco::after {
+  content: '';
+  position: absolute;
+  left: -64px;
+  top: -6px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  border: 2px solid rgba(29, 19, 38, 0.45);
+  background: repeating-linear-gradient(0deg, transparent 0 10px, rgba(29, 19, 38, 0.45) 10px 12px)
+    0 0/100% 50% no-repeat;
+  animation: kd-spin 60s linear infinite;
+}
+/* C · medianoche: sobre negro con filo dorado, lacre de lámina y polvo de oro */
+.kd .th-c .xenv {
+  filter: drop-shadow(0 0 1px #bca16b);
+}
+.kd .th-c .xe-back {
+  border: 1.5px solid var(--acc);
+}
+.kd .th-c .xe-front {
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.kd .th-c .xe-seal {
+  background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
+  background-size: 300% 100%;
+  animation: foil 5s linear infinite;
+  box-shadow: inset 0 0 0 5px rgba(16, 32, 27, 0.25);
+}
+.kd .th-c .xe-card {
+  background: #e6d9c4;
+  color: #10201b;
+  font-style: italic;
+  font-size: 26px;
+}
+.kd .th-c .xe-deco {
+  left: 50%;
+  top: 40px;
+  width: 1.5px;
+  height: 0;
+  background: var(--acc);
+  opacity: 0;
+}
+.kd .xdust {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f1dca0;
+  opacity: 0;
+  animation: kd-dust 7s linear infinite;
+  pointer-events: none;
+}
+@keyframes kd-dust {
+  0% {
+    transform: translateY(0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateY(-120px) translateX(12px) scale(1);
+    opacity: 0;
+  }
+}
+
+/* =========================== CAJA =========================== */
+.kd .xbox {
+  position: relative;
+  height: 320px;
+  width: 100%;
+  display: block;
+  cursor: pointer;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+}
+.kd .tk .xbox {
+  animation: kd-squash 0.32s ease-out;
+}
+@keyframes kd-squash {
+  30% {
+    transform: scale(1.04, 0.95);
+  }
+  60% {
+    transform: scale(0.98, 1.03);
+  }
+}
+.kd .xbox span {
+  position: absolute;
+  display: block;
+  transition:
+    transform 0.65s var(--ease),
+    opacity 0.5s;
+}
+.kd .xb-body {
+  left: 30px;
+  right: 30px;
+  bottom: 0;
+  height: 190px;
+  background: var(--box);
+}
+.kd .xb-in {
+  left: 34px;
+  right: 34px;
+  bottom: 120px;
+  height: 70px;
+  background: var(--pap);
+  opacity: 0;
+  transform: scaleY(0.2);
+  transform-origin: 50% 100%;
+}
+.kd .s3 .xb-in {
+  opacity: 1;
+  transform: none;
+}
+.kd .xb-lid {
+  left: 14px;
+  right: 14px;
+  bottom: 186px;
+  height: 56px;
+  background: var(--box2);
+  transform-origin: 30% 100%;
+}
+.kd .xb-rv {
+  left: 50%;
+  margin-left: -22px;
+  width: 44px;
+  bottom: 0;
+  height: 242px;
+  background: var(--rib);
+  transform-origin: 50% 100%;
+}
+.kd .xb-rh {
+  left: 30px;
+  right: 30px;
+  bottom: 78px;
+  height: 36px;
+  background: var(--rib);
+}
+.kd .xb-bow {
+  left: 50%;
+  margin-left: -60px;
+  bottom: 236px;
+  width: 120px;
+  height: 60px;
+}
+.kd .xb-bow i {
+  position: absolute;
+  top: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50% 50% 0 50%;
+  background: var(--rib);
+  transition:
+    transform 0.7s var(--ease),
+    opacity 0.5s;
+  animation: kd-bowbr 4s ease-in-out infinite;
+}
+.kd .xb-bow i:first-child {
+  left: 0;
+  transform-origin: 100% 100%;
+}
+.kd .xb-bow i:last-child {
+  right: 0;
+  transform-origin: 0 100%;
+  transform: scaleX(-1);
+  animation-delay: -2s;
+}
+@keyframes kd-bowbr {
+  0%,
+  100% {
+    scale: 1;
+  }
+  50% {
+    scale: 1.05 0.97;
+  }
+}
+.kd .stage.s1 .xb-bow i {
+  animation: none;
+}
+.kd .stage.s1 .xb-bow i:first-child {
+  transform: translate(-100px, -30px) rotate(-80deg);
+  opacity: 0;
+}
+.kd .stage.s1 .xb-bow i:last-child {
+  transform: scaleX(-1) translate(-100px, -30px) rotate(-80deg);
+  opacity: 0;
+}
+.kd .s1 .xb-rh {
+  transform: scaleX(0);
+}
+.kd .s1 .xb-rv {
+  transform: scaleY(0);
+}
+.kd .xb-glow {
+  left: 50%;
+  bottom: 190px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--glow);
+  opacity: 0;
+  transition:
+    transform 0.9s var(--ease),
+    opacity 0.6s;
+}
+.kd .s2 .xb-lid {
+  transform: translateY(-16px) rotate(-3deg);
+}
+.kd .s2 .xb-glow {
+  opacity: 0.55;
+  transform: scale(10);
+}
+.kd .s3 .xb-lid {
+  transform: translate(130px, -330px) rotate(48deg);
+  opacity: 0;
+}
+.kd .s3 .xb-glow {
+  opacity: 0.9;
+  transform: scale(46);
+}
+.kd .done .xb-glow {
+  opacity: 0;
+}
+.kd .xm-box .xp {
+  transform: translateY(190px) scale(0.5);
+}
+.kd .xm-box.done .xp {
+  transform: none;
+}
+/* A · papel: caja de cartulina, lazos de dos bucles recortados, interior crema */
+.kd .th-a .xb-lid {
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.3);
+}
+.kd .th-a .xb-body {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+/* B · cuaderno: paquete kraft atado con bramante y etiqueta «para ti» */
+.kd .th-b .xb-body,
+.kd .th-b .xb-lid {
+  background-image: repeating-linear-gradient(
+    93deg,
+    rgba(255, 255, 255, 0.09) 0 2px,
+    transparent 2px 7px
+  );
+  box-shadow: 0 2px 7px rgba(29, 19, 38, 0.3);
+}
+.kd .th-b .xb-rv {
+  width: 8px;
+  margin-left: -4px;
+}
+.kd .th-b .xb-rh {
+  height: 8px;
+  bottom: 92px;
+}
+.kd .th-b .xb-bow i {
+  width: 54px;
+  height: 44px;
+  top: 10px;
+  border-radius: 50%;
+  border: 5px solid var(--rib);
+  background: none;
+}
+.kd .th-b .xb-bow i:first-child {
+  left: 6px;
+  transform: rotate(-20deg);
+}
+.kd .th-b .xb-bow i:last-child {
+  right: 6px;
+  transform: rotate(20deg);
+}
+.kd .th-b .xb-lid::after {
+  content: 'para ti';
+  position: absolute;
+  right: 26px;
+  top: 26px;
+  padding: 6px 14px;
+  background: #fffdf8;
+  font-family: var(--disp);
+  font-size: 24px;
+  color: #1d1326;
+  transform: rotate(8deg);
+  box-shadow: 0 1px 3px rgba(29, 19, 38, 0.3);
+}
+.kd .th-b .xb-in {
+  background: repeating-linear-gradient(#fffdf8 0 9px, #b9c6b4 9px 10px);
+}
+/* C · medianoche: caja lacada con filo de oro, cinta ancha, interior que brilla */
+.kd .th-c .xb-body,
+.kd .th-c .xb-lid {
+  border: 1.5px solid var(--acc);
+}
+.kd .th-c .xb-rv {
+  width: 26px;
+  margin-left: -13px;
+}
+.kd .th-c .xb-rh {
+  height: 22px;
+  bottom: 84px;
+}
+.kd .th-c .xb-bow i {
+  width: 56px;
+  height: 48px;
+  top: 6px;
+  border: 1.5px solid var(--acc);
+  background: #bca16b;
+  border-radius: 50% 50% 8px 50%;
+}
+.kd .th-c .xb-glow {
+  background: radial-gradient(circle, #f1dca0 0 20%, rgba(241, 220, 160, 0) 70%);
+}
+.kd .th-c .xb-in {
+  background: #e6d9c4;
+}
+
+/* =========================== RASCA =========================== */
+.kd .xm-scr .xo {
+  top: 150px;
+}
+.kd .xscr {
+  position: relative;
+  height: 460px;
+  touch-action: none;
+}
+.kd .xscr canvas {
+  position: absolute;
+  inset: 0;
+  width: 326px;
+  height: 460px;
+  display: block;
+}
+.kd .xscr .cvA {
+  cursor: grab;
+  transition: opacity 0.9s;
+}
+.kd .xscr .cvA:active {
+  cursor: grabbing;
+}
+.kd .xscr .cvF {
+  pointer-events: none;
+}
+.kd .done .xscr .cvA {
+  opacity: 0;
+}
+.kd .xm-scr .xp {
+  top: 150px;
+  height: 460px;
+  justify-content: center;
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.kd .xm-scr .xp > * {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+.kd .xm-scr.done .xo {
+  opacity: 1;
+  transform: none;
+}
+.kd .xm-scr.done .xp {
+  animation: kd-settle 0.8s 0.3s var(--ease) both;
+}
+@keyframes kd-settle {
+  0% {
+    transform: none;
+  }
+  35% {
+    transform: scale(1.03) rotate(-0.6deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+.kd .th-b .xscr {
+  box-shadow: 0 2px 7px rgba(29, 19, 38, 0.28);
+}
+.kd .th-b.xm-scr .xp {
+  transform: rotate(-1deg);
+}
+.kd .th-c .xscr {
+  outline: 1.5px solid var(--acc);
+  outline-offset: -1px;
+}
+.kd .xm-scr .xtip {
+  top: 620px;
+}
+
+/* =========================== EMBARQUE =========================== */
+.kd .xpass {
+  position: relative;
+  height: 300px;
+}
+.kd .xp-main {
+  position: absolute;
+  inset: 0 0 70px 0;
+  background: var(--pap);
+  color: var(--pfg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+.kd .xp-h {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.kd .xp-row {
+  font-size: 12px;
+  letter-spacing: 0.1em;
+}
+.kd .xp-flap {
+  display: flex;
+  gap: 4px;
+  justify-content: center;
+  margin-top: 16px;
+  perspective: 600px;
+}
+.kd .xp-flap b {
+  position: relative;
+  width: 36px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--pap2);
+  font-family: var(--disp);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  overflow: hidden;
+  transform-style: preserve-3d;
+}
+.kd .xp-flap b::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 1px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.kd .xp-flap b.f0 {
+  animation: kd-flipA 0.13s linear;
+}
+.kd .xp-flap b.f1 {
+  animation: kd-flipB 0.13s linear;
+}
+@keyframes kd-flipA {
+  50% {
+    transform: rotateX(-90deg);
+  }
+}
+@keyframes kd-flipB {
+  50% {
+    transform: rotateX(-90deg);
+  }
+}
+.kd .xp-bar {
+  position: absolute;
+  left: 18px;
+  bottom: 12px;
+  width: 120px;
+  height: 26px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--pfg) 0 2px,
+    transparent 2px 5px,
+    var(--pfg) 5px 6px,
+    transparent 6px 9px,
+    var(--pfg) 9px 12px,
+    transparent 12px 14px
+  );
+  opacity: 0.75;
+}
+.kd .xp-route {
+  position: absolute;
+  right: 18px;
+  bottom: 16px;
+  width: 130px;
+  height: 22px;
+  border-bottom: 1.5px dashed var(--line);
+}
+.kd .xp-plane {
+  position: absolute;
+  left: 0;
+  bottom: 6px;
+  width: 22px;
+  height: 22px;
+  animation: kd-fly 9s ease-in-out infinite;
+}
+.kd .xp-plane svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+@keyframes kd-fly {
+  0% {
+    transform: translate(0, 2px) rotate(8deg);
+  }
+  50% {
+    transform: translate(108px, -4px) rotate(-4deg);
+  }
+  100% {
+    transform: translate(0, 2px) rotate(8deg);
+  }
+}
+.kd .s1 .xp-plane {
+  animation: kd-flyoff 1.3s cubic-bezier(0.5, 0, 0.6, 1) both;
+}
+@keyframes kd-flyoff {
+  to {
+    transform: translate(260px, -220px) rotate(-30deg);
+    opacity: 0;
+  }
+}
+.kd .xp-stub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  border: 0;
+  border-top: 2px dashed var(--line);
+  background: var(--pap2);
+  color: var(--pfg);
+  font: inherit;
+  font-size: 14px;
+  cursor: grab;
+  touch-action: none;
+  transform: translateX(var(--dx, 0px)) rotate(calc(var(--dx, 0px) / 22));
+  transform-origin: 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.kd .xp-stub.back {
+  transition: transform 0.5s var(--ease);
+}
+.kd .xp-stub::before,
+.kd .xp-stub::after {
+  content: '';
+  position: absolute;
+  top: -9px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.kd .xp-stub::before {
+  left: -8px;
+}
+.kd .xp-stub::after {
+  right: -8px;
+}
+.kd .s1 .xp-stub {
+  transition:
+    transform 0.8s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.8s;
+  transform: translate(280px, 200px) rotate(32deg);
+  opacity: 0;
+  pointer-events: none;
+}
+.kd .xp-stamp {
+  position: absolute;
+  right: 16px;
+  top: 44px;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid var(--acc);
+  color: var(--acc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-align: center;
+  line-height: 1.2;
+  transform: rotate(-14deg) scale(2.6);
+  opacity: 0;
+  transition:
+    transform 0.32s cubic-bezier(0.3, 1.5, 0.5, 1),
+    opacity 0.18s;
+  pointer-events: none;
+  z-index: 3;
+}
+.kd .s3 .xp-stamp {
+  opacity: 0.92;
+  transform: rotate(-14deg) scale(1);
+}
+.kd .xm-pass .xp {
+  top: 110px;
+}
+/* A · papel: banda de color, avión recortado de cartulina, sello-estrella */
+.kd .th-a .xp-main {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+  padding-top: 48px;
+}
+.kd .th-a .xp-h {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 32px;
+  background: var(--acc);
+  color: var(--onacc);
+  padding: 0 18px;
+}
+.kd .th-a .xp-stub {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+.kd .th-a .xp-plane svg {
+  fill: var(--c2);
+}
+.kd .th-a .xp-stamp {
+  border: 0;
+  background: var(--c3);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  color: var(--fg);
+  width: 110px;
+  height: 110px;
+  top: 36px;
+  font-size: 10px;
+}
+.kd .th-a .xp-flap b {
+  background: var(--c3);
+}
+/* B · cuaderno: billete mecanografiado, talón kraft, sello de tinta que gira despacio */
+.kd .th-b .xp-main,
+.kd .th-b .xp-stub {
+  font-family: var(--mono);
+}
+.kd .th-b .xp-main {
+  box-shadow: 0 2px 7px rgba(29, 19, 38, 0.3);
+}
+.kd .th-b .xp-stub {
+  background: #c3a36b
+    repeating-linear-gradient(93deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 7px);
+}
+.kd .th-b .xp-flap b {
+  font-family: var(--disp);
+  font-size: 34px;
+  color: var(--acc);
+  background: #f4ebdd;
+}
+.kd .th-b .xp-plane svg {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kd .th-b .xp-stamp {
+  font-family: var(--mono);
+  border-color: var(--c2);
+  color: var(--c2);
+  background: rgba(255, 253, 248, 0.6);
+}
+/* C · medianoche: pasaje nocturno con filo de oro y avión de línea dorada */
+.kd .th-c .xp-main {
+  border: 1.5px solid var(--acc);
+  border-bottom: 0;
+}
+.kd .th-c .xp-h {
+  color: var(--acc);
+}
+.kd .th-c .xp-stub {
+  border: 1.5px solid var(--acc);
+  border-top: 1.5px dashed var(--acc);
+  letter-spacing: 0.06em;
+}
+.kd .th-c .xp-stub::before,
+.kd .th-c .xp-stub::after {
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.kd .th-c .xp-flap b {
+  border: 1px solid var(--acc);
+  font-style: italic;
+}
+.kd .th-c .xp-plane svg {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kd .th-c .xp-bar {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--acc) 0 2px,
+    transparent 2px 5px,
+    var(--acc) 5px 6px,
+    transparent 6px 9px,
+    var(--acc) 9px 12px,
+    transparent 12px 14px
+  );
+}
+.kd .th-c .xp-stamp {
+  border-width: 1.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kd .xfl,
+  .kd .xb-bow i,
+  .kd .xp-plane,
+  .kd .xe-seal::after,
+  .kd .xdust {
+    animation: none !important;
+  }
+}
+
+/* =====================================================================
+   v4 · Caja: movimiento físico del objeto, la tapa y el lazo
+   reposo  → la tapa da un respingo cada 5 s (hay algo dentro)
+   toque 1 → la caja se aplasta y rebota; el lazo sale despedido
+   toque 2 → la tapa queda suelta y traquetea
+   toque 3 → la tapa sale volando en arco, el cuerpo acusa el retroceso
+   ===================================================================== */
+@keyframes kd-squash {
+  0% {
+    transform: none;
+  }
+  22% {
+    transform: scale(1.08, 0.9) translateY(10px);
+  }
+  48% {
+    transform: scale(0.94, 1.08) translateY(-12px);
+  }
+  74% {
+    transform: scale(1.02, 0.98);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes kd-lidpeek {
+  0%,
+  82%,
+  100% {
+    transform: none;
+  }
+  88% {
+    transform: translateY(-7px) rotate(-1.5deg);
+  }
+  94% {
+    transform: translateY(0) rotate(0.8deg);
+  }
+}
+@keyframes kd-lidrattle {
+  0%,
+  100% {
+    transform: translateY(-16px) rotate(-3deg);
+  }
+  25% {
+    transform: translateY(-25px) rotate(2deg);
+  }
+  50% {
+    transform: translateY(-14px) rotate(-1deg);
+  }
+  75% {
+    transform: translateY(-22px) rotate(3.5deg);
+  }
+}
+@keyframes kd-recoil {
+  0% {
+    transform: none;
+  }
+  30% {
+    transform: scale(1.05, 0.9);
+  }
+  62% {
+    transform: scale(0.98, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+.kd .xb-body {
+  transform-origin: 50% 100%;
+}
+.kd .s3 .xb-lid {
+  transform: translate(150px, -340px) rotate(64deg);
+  transition:
+    transform 0.8s cubic-bezier(0.3, 0.6, 0.4, 1),
+    opacity 0.5s 0.3s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kd .stage.vis.xm-box:not(.s1) .xb-lid {
+    animation: kd-lidpeek 5s ease-in-out infinite;
+  }
+  .kd .stage.xm-box.s2:not(.s3) .xb-lid {
+    animation: kd-lidrattle 0.9s ease-in-out infinite;
+  }
+  .kd .stage.xm-box.s3 .xb-body {
+    animation: kd-recoil 0.5s ease-out;
+  }
+}
+/* el premio llega de forma distinta en cada modalidad:
+   sobre → la carta sube y se despliega · embarque → abate como un panel de salidas
+   (caja: salta desde dentro · rasca: ya estaba debajo y solo se asienta) */
+.kd .xm-env .xp {
+  transform-origin: 50% 0;
+  transform: translateY(120px) scaleY(0.3);
+}
+.kd .xm-pass .xp {
+  transform-origin: 50% 0;
+  transform: perspective(900px) rotateX(-82deg);
+}
+.kd .done.xm-env .xp,
+.kd .done.xm-pass .xp {
+  transform: none;
+}
+.kd .stage.off.xm-env .xp,
+.kd .stage.off.xm-pass .xp {
+  transform: translateY(-40px) scale(0.97);
+}
+
+/* =====================================================================
+   v5 · Sorpresas: legibilidad, respuesta inmediata y reposo con intención
+   ===================================================================== */
+.kd .xp-h {
+  font-size: 12px;
+}
+.kd .xp-stamp,
+.kd .th-a .xp-stamp {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+/* respuesta al dedo, antes de que empiece la secuencia */
+.kd .xenv:active .xe-seal {
+  transform: scale(0.9);
+}
+.kd .xp-stub:active {
+  filter: brightness(0.95);
+}
+.kd .xscr .cvA:active {
+  filter: brightness(1.05);
+}
+@keyframes kd-flappeek {
+  0%,
+  84%,
+  100% {
+    transform: none;
+  }
+  91% {
+    transform: rotateX(-16deg);
+  }
+}
+@keyframes kd-stubn {
+  0%,
+  84%,
+  100% {
+    translate: 0 0;
+  }
+  90% {
+    translate: 9px 0;
+  }
+  95% {
+    translate: -2px 0;
+  }
+}
+@keyframes kd-envjolt {
+  0% {
+    transform: none;
+  }
+  40% {
+    transform: scale(0.96) rotate(-1deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* sobre: la solapa se levanta un instante, como si no estuviera bien cerrada */
+  .kd .stage.vis.xm-env:not(.s1) .xe-flap {
+    animation: kd-flappeek 6s ease-in-out infinite;
+  }
+  .kd .stage.xm-env.s1:not(.s3) .xenv {
+    animation: kd-envjolt 0.32s ease-out;
+  }
+  /* embarque: el talón da un tirón corto hacia donde hay que arrancarlo */
+  .kd .stage.vis.xm-pass:not(.s1) .xp-stub:not(:active) {
+    animation: kd-stubn 5s ease-in-out infinite;
+  }
+}
+
+/* ---- v8 · caja: lazo corregido (el bucle derecho caía encima del izquierdo) e indicación bajo el regalo ---- */
+.kd .xb-bow i:last-child {
+  left: 100%;
+  right: auto;
+}
+.kd .th-b .xb-bow i:last-child {
+  left: auto;
+  right: 6px;
+}
+.kd .th-c .xb-bow i:first-child {
+  left: 4px;
+}
+.kd .th-c .xb-bow i:last-child {
+  left: calc(100% - 4px);
+}
+/* A · lazo de papel: dos bucles con hueco, nudo y dos caídas sobre la tapa */
+.kd .th-a .xb-bow {
+  bottom: 232px;
+}
+.kd .th-a .xb-bow i {
+  top: -6px;
+  width: 66px;
+  height: 62px;
+  border-radius: 50% 50% 4px 50%;
+  background: radial-gradient(ellipse 26% 24% at 46% 50%, var(--bg) 96%, transparent 100%)
+    var(--rib);
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.kd .th-a .xb-bow i:first-child {
+  left: -6px;
+  transform: rotate(-12deg);
+}
+.kd .th-a .xb-bow i:last-child {
+  left: calc(100% + 6px);
+  transform: scaleX(-1) rotate(-12deg);
+}
+.kd .th-a .xb-bow::before,
+.kd .th-a .xb-bow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transition:
+    transform 0.5s var(--ease),
+    opacity 0.35s;
+}
+.kd .th-a .xb-bow::before {
+  top: calc(100% - 8px);
+  width: 104px;
+  height: 58px;
+  margin-left: -52px;
+  background: var(--rib);
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    100% 100%,
+    82% 80%,
+    72% 100%,
+    50% 22%,
+    28% 100%,
+    18% 80%,
+    0 100%
+  );
+}
+.kd .th-a .xb-bow::after {
+  bottom: -12px;
+  width: 36px;
+  height: 32px;
+  margin-left: -18px;
+  border-radius: 10px;
+  background: #b98f56;
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.kd .th-a.s1 .xb-bow::before,
+.kd .th-a.s1 .xb-bow::after {
+  opacity: 0;
+  transform: translateY(-26px) scale(0.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kd .stage.vis.xm-box:not(.s1) .xb-bow {
+    animation: kd-lidpeek 5s ease-in-out infinite;
+  }
+}
+/* la indicación de la caja va debajo del regalo y con el cuerpo del mensaje */
+.kd .xtip {
+  font-size: 17px;
+}
+.kd .xm-box .xtip {
+  top: 596px;
+}
+.kd .xm-scr .xtip {
+  top: 630px;
+}
+
+/* ---- v10 · la caja se lee como un regalo en las tres estéticas: más cúbica, tapa con vuelo, papel estampado y lazo con bucles, nudo y caídas ---- */
+.kd .xb-body {
+  left: 50px;
+  right: 50px;
+  height: 176px;
+}
+.kd .xb-lid {
+  left: 36px;
+  right: 36px;
+  bottom: 172px;
+  height: 50px;
+}
+.kd .xb-in {
+  left: 54px;
+  right: 54px;
+  bottom: 108px;
+  height: 66px;
+}
+.kd .xb-rv {
+  height: 222px;
+}
+.kd .xb-rh {
+  left: 50px;
+  right: 50px;
+  bottom: 70px;
+}
+.kd .xb-glow {
+  bottom: 176px;
+}
+.kd .xb-bow {
+  bottom: 212px;
+}
+.kd .xb-bow::before,
+.kd .xb-bow::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transition:
+    transform 0.5s var(--ease),
+    opacity 0.35s;
+}
+.kd .stage.s1 .xb-bow::before,
+.kd .stage.s1 .xb-bow::after {
+  opacity: 0;
+  transform: translateY(-26px) scale(0.6);
+}
+/* A y C: bucles llenos con hueco, nudo y dos caídas */
+.kd .th-a .xb-bow,
+.kd .th-c .xb-bow {
+  bottom: 212px;
+}
+.kd .th-a .xb-bow i,
+.kd .th-c .xb-bow i {
+  top: -6px;
+  width: 66px;
+  height: 62px;
+  border: 0;
+  border-radius: 50% 50% 4px 50%;
+  background: radial-gradient(ellipse 26% 24% at 46% 50%, var(--bg) 96%, transparent 100%)
+    var(--rib);
+}
+.kd .th-a .xb-bow i:first-child,
+.kd .th-c .xb-bow i:first-child {
+  left: -6px;
+  transform: rotate(-12deg);
+}
+.kd .th-a .xb-bow i:last-child,
+.kd .th-c .xb-bow i:last-child {
+  left: calc(100% + 6px);
+  transform: scaleX(-1) rotate(-12deg);
+}
+.kd .th-a .xb-bow::before,
+.kd .th-c .xb-bow::before {
+  top: calc(100% - 8px);
+  width: 104px;
+  height: 54px;
+  margin-left: -52px;
+  background: var(--rib);
+  clip-path: polygon(
+    40% 0,
+    60% 0,
+    100% 100%,
+    82% 80%,
+    72% 100%,
+    50% 22%,
+    28% 100%,
+    18% 80%,
+    0 100%
+  );
+}
+.kd .th-a .xb-bow::after,
+.kd .th-c .xb-bow::after {
+  bottom: -12px;
+  width: 36px;
+  height: 32px;
+  margin-left: -18px;
+  border-radius: 10px;
+  background: #b98f56;
+}
+.kd .th-a .xb-bow::after {
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.kd .th-c .xb-bow::after {
+  background: #e3cd95;
+  box-shadow: 0 0 0 1.5px #10201b;
+}
+/* papel de regalo */
+.kd .th-a .xb-body {
+  background-image:
+    radial-gradient(circle, var(--box2) 0 5px, transparent 5.6px),
+    radial-gradient(circle, var(--box2) 0 5px, transparent 5.6px);
+  background-size: 36px 36px;
+  background-position:
+    0 0,
+    18px 18px;
+}
+.kd .th-c .xb-body {
+  background-image:
+    radial-gradient(circle, rgba(188, 161, 107, 0.6) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle, rgba(188, 161, 107, 0.6) 0 1.3px, transparent 1.8px);
+  background-size: 22px 22px;
+  background-position:
+    0 0,
+    11px 11px;
+}
+.kd .th-c .xb-rh {
+  bottom: 76px;
+}
+/* B: paquete de kraft atado con cordel rojo: dos bucles de cordel, nudo y dos cabos */
+.kd .th-b .xb-bow i {
+  width: 64px;
+  height: 40px;
+  top: 18px;
+  border-width: 4px;
+}
+.kd .th-b .xb-bow i:first-child {
+  left: -4px;
+  transform: rotate(-26deg);
+}
+.kd .th-b .xb-bow i:last-child {
+  left: auto;
+  right: -4px;
+  transform: rotate(26deg);
+}
+.kd .th-b .xb-bow::after {
+  bottom: -6px;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--rib);
+}
+.kd .th-b .xb-bow::before {
+  top: calc(100% - 2px);
+  width: 84px;
+  height: 44px;
+  margin-left: -42px;
+  background: var(--rib);
+  clip-path: polygon(47% 0, 53% 0, 100% 90%, 95% 100%, 50% 14%, 5% 100%, 0 90%);
+}
+.kd .th-b .xb-rh {
+  bottom: 84px;
+}
+.kd .th-b .xb-body {
+  background-image:
+    repeating-linear-gradient(93deg, rgba(255, 255, 255, 0.09) 0 2px, transparent 2px 7px),
+    radial-gradient(circle, rgba(255, 253, 248, 0.55) 0 2.2px, transparent 2.8px);
+  background-size:
+    auto,
+    30px 30px;
+}
+
+/* ---- v11 · sobre: el texto de la carta se separa de los bordes (antes quedaba pegado arriba y a la izquierda) ---- */
+.kd .xenv .xe-card {
+  padding: 40px 24px 0;
+  text-align: center;
+}
+.kd .th-b .xenv .xe-card {
+  padding: 44px 28px 0;
+  text-align: left;
+}
+.kd .xenv .xe-card span {
+  position: static;
+  display: inline;
+}
+.kd .s3 .xenv .xe-card {
+  transform: translateY(-142px);
+}

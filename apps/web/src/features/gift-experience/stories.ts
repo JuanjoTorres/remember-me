@@ -3,6 +3,12 @@ import type { Card, PublicGift } from '@remember-me/shared-types';
 /** One screen of the experience: the cover, each card of the story, then the surprise. */
 export type Step = { kind: 'cover' } | { kind: 'card'; card: Card } | { kind: 'reveal' };
 
+/**
+ * A screen of the redesigned experience, which adds a closing screen after the surprise. The rules
+ * below work on both lists.
+ */
+export type Memory = Step | { kind: 'end' };
+
 export function stepsOf(gift: Pick<PublicGift, 'cards'>): Step[] {
   return [
     { kind: 'cover' },
@@ -23,7 +29,7 @@ export type StoryAction =
 export const initialStory: StoryState = { index: 0, solved: [] };
 
 /** Whether the recipient may leave the current step forwards. */
-export function canAdvance(steps: Step[], state: StoryState): boolean {
+export function canAdvance(steps: readonly Memory[], state: StoryState): boolean {
   const step = steps[state.index];
   if (!step || state.index >= steps.length - 1) return false;
   return !(
@@ -33,7 +39,11 @@ export function canAdvance(steps: Step[], state: StoryState): boolean {
   );
 }
 
-export function storyReducer(steps: Step[], state: StoryState, action: StoryAction): StoryState {
+export function storyReducer(
+  steps: readonly Memory[],
+  state: StoryState,
+  action: StoryAction,
+): StoryState {
   switch (action.type) {
     case 'next':
       return canAdvance(steps, state) ? { ...state, index: state.index + 1 } : state;
@@ -53,8 +63,8 @@ export interface MediaToPreload {
   audio: string[];
 }
 
-function mediaOf(step: Step | undefined, revealImageUrl: string | null): MediaToPreload {
-  if (!step || step.kind === 'cover') return { images: [], audio: [] };
+function mediaOf(step: Memory | undefined, revealImageUrl: string | null): MediaToPreload {
+  if (!step || step.kind === 'cover' || step.kind === 'end') return { images: [], audio: [] };
   if (step.kind === 'reveal') return { images: revealImageUrl ? [revealImageUrl] : [], audio: [] };
   const { card } = step;
   if (card.type === 'TRIVIA') return { images: [], audio: [] };
@@ -66,7 +76,7 @@ function mediaOf(step: Step | undefined, revealImageUrl: string | null): MediaTo
 
 /** Media of the steps that follow the current one, nearest first. */
 export function mediaAhead(
-  steps: Step[],
+  steps: readonly Memory[],
   index: number,
   revealImageUrl: string | null,
   ahead = 2,

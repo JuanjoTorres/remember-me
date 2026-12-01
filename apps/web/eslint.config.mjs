@@ -35,6 +35,7 @@ export default defineConfig([
       'src/app/(gift)/**/*.{ts,tsx}',
       'src/features/gift-experience/**/*.{ts,tsx}',
       'src/features/gift-reveal/**/*.{ts,tsx}',
+      'src/features/art-directions/**/*.{ts,tsx}',
     ],
     rules: { 'no-restricted-imports': ['error', recipientPathRestrictions] },
   },

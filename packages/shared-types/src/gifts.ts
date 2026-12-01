@@ -37,18 +37,26 @@ export type PhotoShot = z.infer<typeof PhotoShotSchema>;
 export const IMAGE_META_MAX_FACES = 20;
 const unit = z.number().min(0).max(1);
 
-/**
- * Facts about a photo, measured by the editor in the browser. The recipient page picks a
- * composition and a focal point from them. Optional everywhere: a photo without them still shows.
- */
-export const ImageMetaSchema = z.object({
-  width: z.number().int().min(1).max(20000),
-  height: z.number().int().min(1).max(20000),
+/** Who is in a photo and where, found by looking for faces. */
+export const PhotoSubjectSchema = z.object({
   faces: z.number().int().min(0).max(IMAGE_META_MAX_FACES),
   shot: PhotoShotSchema,
   /** Where the subject is, as a fraction of the width and of the height. */
   focusX: unit,
   focusY: unit,
+});
+export type PhotoSubject = z.infer<typeof PhotoSubjectSchema>;
+
+/**
+ * Facts about a photo, measured by the editor in the browser. The recipient page picks a
+ * composition and a focal point from them. Optional everywhere: a photo without them still shows.
+ */
+export const ImageMetaSchema = z.object({
+  /** Size in pixels of the stored image, which gives its orientation. */
+  width: z.number().int().min(1).max(20000),
+  height: z.number().int().min(1).max(20000),
+  /** `null` when nobody looked for faces in the photo, which is not the same as finding none. */
+  subject: PhotoSubjectSchema.nullable().default(null),
 });
 export type ImageMeta = z.infer<typeof ImageMetaSchema>;
 

@@ -72,9 +72,17 @@ panel, or how the edit token is kept.
 
 ## Media
 
-- Images: `compressImage` (`apps/web/src/features/gift-creator/compress-image.ts`) scales the longest edge
+- Images: `prepareImage` (`apps/web/src/features/gift-creator/compress-image.ts`) scales the longest edge
   down to `MEDIA_LIMITS.imageMaxEdge`, re-encodes as JPEG, and keeps the original file if the result is not
-  smaller or the browser cannot decode it. `fitWithin` is the pure part. The server converts to WebP.
+  smaller or the browser cannot decode it. It also returns the size the stored image will have (`null` if
+  it could not decode). `fitWithin` is the pure part. The server converts to WebP.
+- Measurements of the files (`.claude/skills/frontend/references/design-system.md`): `ImagePicker` reports
+  the photo's size through `onMeta`; `AudioInput` measures the loudness curve of the recording
+  (`apps/web/src/features/gift-creator/voice-curve.ts`) next to the upload and reports it through
+  `onCurve`, possibly after the upload ended. Neither may delay or fail an upload (owner decision,
+  2026-12-01). `CardSheet` keeps them in the form (`imageMeta`, `voiceCurve`), clears them when the file
+  changes, and `withMeasurement` ignores a measurement of a file the form no longer has. The reveal photo
+  is not measured.
 - Audio: recording is offered only when `canRecord()` is true (MediaRecorder supports `RECORDING_TYPE`).
   It stops by itself after `MAX_RECORDING_MS`. Files larger than `MEDIA_LIMITS.audioMaxBytes` are refused
   before upload. Closing the form while recording releases the microphone and discards the take.
