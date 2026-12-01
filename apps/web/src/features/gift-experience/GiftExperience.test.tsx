@@ -36,6 +36,7 @@ function gift(template: RevealTemplate, overrides: Partial<PublicGift> = {}): Pu
   return {
     slug: 'x9k2bd7m',
     locale: 'en',
+    artDirection: 'WINTER_NOTEBOOK',
     recipientName: 'Sarah',
     senderName: 'Juan',
     watermark: true,
@@ -44,7 +45,7 @@ function gift(template: RevealTemplate, overrides: Partial<PublicGift> = {}): Pu
         id: 'c1',
         position: 0,
         type: 'PHOTO_TEXT',
-        payload: { text: 'Remember this day?', imageUrl: null },
+        payload: { text: 'Remember this day?', imageUrl: null, imageMeta: null },
       },
       {
         id: 'c2',

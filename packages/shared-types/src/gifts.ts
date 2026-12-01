@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  ArtDirectionSchema,
   CardTypeSchema,
   PlanCapabilitiesSchema,
   PlanSchema,
@@ -27,23 +28,92 @@ const mediaUrl = z.url({ protocol: /^https?$/ }).max(500);
 
 export const CARD_TEXT_MAX = 280;
 
+// --- What the API measures in a file after it is uploaded ----------------------------------
+
+/** How much of the frame the people in a photo take. `none`: no face was found. */
+export const PhotoShotSchema = z.enum(['closeUp', 'medium', 'wide', 'group', 'none']);
+export type PhotoShot = z.infer<typeof PhotoShotSchema>;
+
+export const IMAGE_META_MAX_FACES = 20;
+const unit = z.number().min(0).max(1);
+
+/** Who is in a photo and where, found by looking for faces. */
+export const PhotoSubjectSchema = z.object({
+  faces: z.number().int().min(0).max(IMAGE_META_MAX_FACES),
+  shot: PhotoShotSchema,
+  /** Where the subject is, as a fraction of the width and of the height. */
+  focusX: unit,
+  focusY: unit,
+});
+export type PhotoSubject = z.infer<typeof PhotoSubjectSchema>;
+
+/**
+ * Facts about a photo, measured by the API after the upload. The recipient page picks a
+ * composition and a focal point from them. Optional everywhere: a photo without them still shows.
+ * The API writes them into the cards; what a request says about them is ignored.
+ */
+export const ImageMetaSchema = z.object({
+  /** Size in pixels of the stored image, which gives its orientation. */
+  width: z.number().int().min(1).max(20000),
+  height: z.number().int().min(1).max(20000),
+  /** `null` when faces were not looked for in the photo, which is not the same as finding none. */
+  subject: PhotoSubjectSchema.nullable().default(null),
+});
+export type ImageMeta = z.infer<typeof ImageMetaSchema>;
+
+/** Loudness levels per second of audio that a voice curve may hold at most. */
+export const VOICE_CURVE_MAX_RATE = 20;
+/** Five minutes at the highest rate; a longer recording is sampled at a lower one. */
+export const VOICE_CURVE_MAX_LEVELS = 6000;
+/** One character per level: a base 36 digit, "0" for silence and "z" for the loudest. */
+export const VOICE_CURVE_LEVEL_MAX = 35;
+
+/**
+ * Loudness of a voice note over time, measured by the API after the upload, so the recipient's
+ * phone can move with the voice without analysing audio. Written by the API, like `ImageMeta`.
+ */
+export const VoiceCurveSchema = z.object({
+  /** Levels per second. */
+  rate: z.number().int().min(1).max(VOICE_CURVE_MAX_RATE),
+  levels: z
+    .string()
+    .min(1)
+    .max(VOICE_CURVE_MAX_LEVELS)
+    .regex(/^[0-9a-z]+$/),
+});
+export type VoiceCurve = z.infer<typeof VoiceCurveSchema>;
+
+/** A photo that is not there has nothing measured about it. */
+const withoutOrphanMeta = <T extends { imageUrl: string | null; imageMeta: ImageMeta | null }>(
+  payload: T,
+): T =>
+  payload.imageUrl === null && payload.imageMeta !== null
+    ? { ...payload, imageMeta: null }
+    : payload;
+
 // --- Card payloads -------------------------------------------------------------------------
 
 export const PhotoTextPayloadSchema = z
   .object({
     imageUrl: mediaUrl.nullable().default(null),
+    imageMeta: ImageMetaSchema.nullable().default(null),
     text: text(CARD_TEXT_MAX).default(''),
   })
   .refine((payload) => payload.imageUrl !== null || payload.text.length > 0, {
     message: 'A card needs a photo or some text',
-  });
+  })
+  .transform(withoutOrphanMeta);
 export type PhotoTextPayload = z.infer<typeof PhotoTextPayloadSchema>;
 
-export const AudioNotePayloadSchema = z.object({
-  audioUrl: mediaUrl,
-  imageUrl: mediaUrl.nullable().default(null),
-  caption: text(140).default(''),
-});
+export const AudioNotePayloadSchema = z
+  .object({
+    audioUrl: mediaUrl,
+    voiceCurve: VoiceCurveSchema.nullable().default(null),
+    imageUrl: mediaUrl.nullable().default(null),
+    imageMeta: ImageMetaSchema.nullable().default(null),
+    caption: text(140).default(''),
+  })
+  .transform(withoutOrphanMeta);
 export type AudioNotePayload = z.infer<typeof AudioNotePayloadSchema>;
 
 export const TriviaPayloadSchema = z
@@ -99,6 +169,7 @@ export const UpdateGiftRequestSchema = z
     recipientName: text(40),
     senderName: text(40),
     locale: LocaleSchema,
+    artDirection: ArtDirectionSchema,
     reveal: RevealSchema.partial(),
   })
   .partial();
@@ -116,6 +187,7 @@ export const GiftEditorViewSchema = z.object({
   plan: PlanSchema,
   capabilities: PlanCapabilitiesSchema,
   locale: LocaleSchema,
+  artDirection: ArtDirectionSchema,
   recipientName: z.string(),
   senderName: z.string(),
   reveal: RevealSchema,
@@ -150,6 +222,7 @@ export type CreateGiftResponse = z.infer<typeof CreateGiftResponseSchema>;
 export const PublicGiftSchema = z.object({
   slug: z.string(),
   locale: LocaleSchema,
+  artDirection: ArtDirectionSchema,
   recipientName: z.string(),
   senderName: z.string(),
   cards: z.array(CardSchema),

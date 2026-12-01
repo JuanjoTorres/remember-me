@@ -155,6 +155,7 @@
       "CARD_TYPE": "Las notas de voz y la trivia forman parte de la experiencia completa.",
       "AUDIO_UPLOAD": "Las notas de voz forman parte de la experiencia completa.",
       "REVEAL_TEMPLATE": "El rasca y gana, la tarjeta de embarque y la caja regalo forman parte de la experiencia completa.",
+      "ART_DIRECTION": "Este estilo forma parte de la experiencia completa.",
       "QR_FORMAT": "El QR en calidad de impresión forma parte de la experiencia completa.",
       "CUSTOM_SLUG": "El enlace personalizado se añade con la experiencia completa.",
       "WATERMARK": "Mejora este regalo para quitar «Created with {brand}» del final.",
@@ -195,7 +196,8 @@
       "EXTRA_CARDS": "Más de {max} tarjetas",
       "VOICE_NOTE": "Nota de voz",
       "TRIVIA": "Trivia",
-      "PREMIUM_REVEAL": "Revelación premium"
+      "PREMIUM_REVEAL": "Revelación premium",
+      "PREMIUM_ART_DIRECTION": "Estilo premium"
     },
     "featureForever": "Un recuerdo eterno: no caduca nunca",
     "featureForeverHint": "Los regalos gratuitos se eliminan {months, plural, one {# mes} other {# meses}} después de publicarse.",

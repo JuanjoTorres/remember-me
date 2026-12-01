@@ -22,6 +22,8 @@ const RECIPIENT_FILES = [
   'src/app/(gift)/[code]/for/[name]/page.tsx',
   'src/features/gift-experience/Stories.tsx',
   'src/features/gift-reveal/ScratchCard.tsx',
+  'src/features/art-directions/registry.ts',
+  'src/features/art-directions/paper-cut/Arch.tsx',
 ];
 
 describe('recipient path boundaries (lint rule)', () => {
@@ -48,7 +50,7 @@ describe('recipient path boundaries (lint rule)', () => {
   it(
     'lets the recipient path use its own features and shared code',
     async () => {
-      const code = `import a from '@/features/gift-reveal/Reveal';\nimport b from '@/features/shared/api';\nexport default [a, b];\n`;
+      const code = `import a from '@/features/gift-reveal/Reveal';\nimport b from '@/features/shared/api';\nimport c from '@/features/art-directions/directions';\nexport default [a, b, c];\n`;
       expect(await restrictedImports('src/app/(gift)/[code]/page.tsx', code)).toEqual([]);
     },
     LINT_TIMEOUT_MS,

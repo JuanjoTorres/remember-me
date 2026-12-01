@@ -19,6 +19,7 @@ Next.js App Router, React, TypeScript strict, Tailwind CSS 4, framer-motion, Tan
 | `apps/web/src/features/checkout`        | Upgrade triggers, upgrade sheet, custom link field, payment return        |
 | `apps/web/src/features/gift-experience` | Recipient stories: server loader, labels, reducer, cards, preloading      |
 | `apps/web/src/features/gift-reveal`     | The surprise step: one component per reveal template                      |
+| `apps/web/src/features/art-directions`  | Recipient Design System: tokens, ported stylesheets, per-direction data   |
 | `apps/web/src/features/shared`          | API client, brand, formatters, `Providers`, UI primitives in `ui`         |
 | `apps/web/src/config`                   | `env.ts`: the only place that reads environment variables                 |
 | `apps/web/src/i18n`                     | Locale resolution and the next-intl request config                        |
@@ -43,8 +44,9 @@ refuses to boot with an invalid environment.
 | `app/(gift)`      | `gift-experience`, `gift-reveal`, `shared`                     |
 | `gift-creator`    | `checkout`, `shared`                                           |
 | `checkout`        | `shared` (it does not import `gift-creator` today; keep it so) |
-| `gift-experience` | `gift-reveal`, `shared`                                        |
+| `gift-experience` | `gift-reveal`, `art-directions`, `shared`                      |
 | `gift-reveal`     | nothing from other features today                              |
+| `art-directions`  | nothing from other features                                    |
 | `shared`          | `apps/web/src/config/env.ts` only                              |
 
 Only the recipient rows are enforced by tooling; the rest is the convention the code follows today.
@@ -54,7 +56,7 @@ it has no import of `gift-creator`.
 ## The recipient boundary
 
 - Rule: `no-restricted-imports` in `apps/web/eslint.config.mjs`, applied to `src/app/(gift)/**`,
-  `src/features/gift-experience/**` and `src/features/gift-reveal/**`. It blocks `@/features/gift-creator`,
+  `src/features/gift-experience/**`, `src/features/gift-reveal/**` and `src/features/art-directions/**`. It blocks `@/features/gift-creator`,
   `@/features/checkout`, `stripe`, `@stripe/*`, and relative paths that reach into those two features
   (always use the `@/features` alias so the rule can see the import).
 - Test of the rule: `apps/web/test/recipient-boundaries.test.ts` lints snippets and expects one error per

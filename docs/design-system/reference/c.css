@@ -1,0 +1,1083 @@
+/* C · Correo de Medianoche — tokens, materiales y composiciones */
+.th-c {
+  --bg: #192e28;
+  --fg: #e6d9c4;
+  --disp: 'Bodoni Moda', Georgia, serif;
+  --body: 'Jost', system-ui, sans-serif;
+  --acc: #bca16b;
+  --onacc: #10201b;
+  --c2: #2c4a40;
+  --c3: #702b36;
+  --pap: #10201b;
+  --pfg: #e6d9c4;
+  --pap2: #162922;
+  --ph1: #2c4a40;
+  --ph2: #c9c2ae;
+  --phl: #e6d9c4;
+  --cutl: #bca16b;
+  --cutw: 2.5;
+  --line: rgba(188, 161, 107, 0.45);
+  --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --dur: 1.3s;
+  --env: #10201b;
+  --env2: #0b1713;
+  --env3: #702b36;
+  --seal: #bca16b;
+  --box: #10201b;
+  --box2: #162922;
+  --rib: #bca16b;
+  --glow: #f1dca0;
+  --foil: #bca16b;
+  --foil2: #e3cd95;
+  background-image: radial-gradient(rgba(188, 161, 107, 0.35) 0.8px, transparent 1.1px);
+  background-size: 22px 22px;
+}
+.th-c .up {
+  --f: translateY(70px);
+}
+.th-c .dn {
+  --f: translateY(-90px);
+}
+.th-c .pp {
+  --f: scale(0.7);
+}
+.th-c .lf {
+  --f: translateX(-60px);
+}
+.th-c .rt {
+  --f: translateX(60px);
+}
+.arch {
+  border-radius: 999px 999px 0 0;
+}
+.gl {
+  border: 1.5px solid var(--acc);
+}
+.fil {
+  box-shadow:
+    0 0 0 5px var(--bg),
+    0 0 0 6.5px var(--acc);
+}
+.popf {
+  background: var(--c2);
+  border: 1.5px solid var(--acc);
+}
+.th-c .msg {
+  text-align: center;
+}
+.th-c .big::first-line {
+  font-style: italic;
+}
+.eye {
+  font-size: 12px;
+  letter-spacing: 0.34em;
+  color: var(--acc);
+  margin: 0;
+  text-align: center;
+}
+.rays {
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(188, 161, 107, 0.8) 0 0.5deg, transparent 0.5deg 10deg);
+  -webkit-mask: radial-gradient(circle, transparent 46%, #000 47%, #000 69%, transparent 70%);
+  mask: radial-gradient(circle, transparent 46%, #000 47%, #000 69%, transparent 70%);
+  animation: spin 80s linear infinite;
+}
+.g {
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st {
+  width: 18px;
+  height: 18px;
+}
+.hangl {
+  left: 50%;
+  bottom: 100%;
+  width: 1px;
+  height: 500px;
+  background: var(--acc);
+}
+@keyframes foil {
+  0%,
+  55% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: 0 0;
+  }
+}
+.foil {
+  background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
+  background-size: 300% 100%;
+  animation: foil 5s linear infinite;
+}
+
+/* 0 portada */
+.c0 {
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+.c0-rays {
+  left: -5px;
+  top: 210px;
+  width: 400px;
+  height: 400px;
+}
+.c0 p,
+.c0 h1 {
+  position: relative;
+  margin: 0;
+}
+.c0 h1 {
+  font-family: var(--disp);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 62px;
+  line-height: 1;
+}
+.c0 .from {
+  font-size: 13px;
+  letter-spacing: 0.3em;
+}
+.c0 .tap {
+  margin-top: 190px;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+}
+.c0-seal {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  padding: 18px;
+  margin-bottom: 8px;
+}
+.c0-seal .star {
+  background: var(--onacc);
+}
+/* 1 arco */
+.c1-rays {
+  left: -60px;
+  right: -60px;
+  top: -90px;
+  aspect-ratio: 1/1;
+}
+.c1-base {
+  left: -30px;
+  right: -30px;
+  bottom: 0;
+  height: 1.5px;
+  background: var(--acc);
+}
+.c1-h {
+  left: 76%;
+  top: -70px;
+  width: 44px;
+}
+/* 2 luna llena */
+.c2c {
+  gap: 40px;
+  padding-top: 130px;
+  justify-content: flex-start;
+}
+.c2c .fw {
+  width: 230px;
+}
+.c2-moon {
+  aspect-ratio: 1/1;
+  border-radius: 50%;
+  --f: translateY(240px);
+  --dur: 2s;
+}
+.c2-ring {
+  inset: -16px;
+  border-radius: 50%;
+}
+/* 3 página completa */
+.c3c {
+  justify-content: flex-end;
+  padding: 0;
+}
+.c3-fil {
+  inset: 14px;
+  pointer-events: none;
+}
+.c3-pan {
+  position: relative;
+  background: rgba(16, 32, 27, 0.86);
+  padding: 26px 34px 60px;
+  border-top: 1.5px solid var(--acc);
+}
+/* 4 iris */
+.c4-r {
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+}
+.c4-r1 {
+  width: 118%;
+  aspect-ratio: 1/1;
+  transform: translate(-50%, -50%);
+}
+.c4c .ph {
+  border-radius: 50%;
+  aspect-ratio: 1/1;
+}
+.c4-svg {
+  inset: -16%;
+  width: 132%;
+  height: 132%;
+}
+/* 5 constelación */
+.c5c .fw {
+  width: 190px;
+  margin-right: 60px;
+}
+.c5-svg {
+  left: -70px;
+  top: -70px;
+  width: 390px;
+  height: 440px;
+  overflow: visible;
+}
+.c5c .tw {
+  position: absolute;
+}
+/* 6 medallón */
+.c6c .popf {
+  border-radius: 50%;
+  aspect-ratio: 4/5;
+}
+.c6c .clipb {
+  left: 0;
+  right: 0;
+  border-radius: 0 0 999px 999px/0 0 60% 60%;
+  height: 120%;
+}
+.nc .c6c .popf {
+  aspect-ratio: 4/5;
+}
+.c6-l {
+  top: 10%;
+  width: 60px;
+  height: 80%;
+}
+.c6-l.a {
+  left: -58px;
+}
+.c6-l.b {
+  right: -58px;
+  transform: scaleX(-1);
+}
+/* 7 díptico */
+.c7-fw {
+  height: 380px;
+  width: 320px;
+}
+.c7-a {
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 300px;
+}
+.c7-b {
+  right: 0;
+  bottom: 0;
+  width: 150px;
+  height: 300px;
+}
+.c7-ln {
+  left: 159px;
+  top: 40px;
+  width: 1.5px;
+  height: 300px;
+  background: var(--acc);
+}
+/* 8 constelación de tres */
+.c8-fw {
+  height: 460px;
+  width: 330px;
+}
+.c8-svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.c8-a {
+  left: 0;
+  top: 40px;
+  width: 140px;
+  height: 180px;
+  padding: 5px;
+}
+.c8-b {
+  right: 0;
+  top: 150px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  padding: 5px;
+}
+.c8-c {
+  left: 20px;
+  bottom: 0;
+  width: 160px;
+  height: 120px;
+  padding: 5px;
+}
+.c8-a .ph {
+  border-radius: 999px 999px 0 0;
+}
+.c8-b .ph {
+  border-radius: 50%;
+}
+.c8-fw .ph {
+  width: 100%;
+  height: 100%;
+}
+/* 9 secuencia */
+.c9-win {
+  position: relative;
+  overflow: hidden;
+}
+.c9c .cy {
+  --f: scale(1.08);
+  --x: none;
+}
+.c9-n {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-top: 16px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  color: var(--acc);
+}
+.tone2 {
+  --ph1: #702b36;
+  --ph2: #e6d9c4;
+}
+.tone3 {
+  --ph1: #23324a;
+  --ph2: #c9c2ae;
+}
+.tone4 {
+  --ph1: #3a4a40;
+  --ph2: #bca16b;
+}
+
+/* ---- voz ---- */
+.vc .hub {
+  top: 310px;
+}
+.vc .ring {
+  border: 1.5px solid var(--acc);
+}
+.vc .r3 {
+  width: 330px;
+  height: 330px;
+  opacity: 0.5;
+}
+.vc .r2 {
+  width: 262px;
+  height: 262px;
+  opacity: 0.8;
+}
+.vc .r1 {
+  width: 196px;
+  height: 196px;
+}
+.vc .halo {
+  position: absolute;
+  left: -200px;
+  top: -200px;
+  width: 400px;
+  height: 400px;
+  opacity: calc(0.15 + var(--a, 0) * 0.85);
+}
+.vc .vph {
+  position: absolute;
+  left: -78px;
+  top: -78px;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  border: 1.5px solid var(--acc);
+}
+.vc .play {
+  left: 157px;
+  top: 486px;
+}
+.nf .v0 .play,
+.nf .v2 .play {
+  top: 272px;
+}
+.vc .prog {
+  left: 95px;
+  top: 596px;
+  width: 200px;
+  height: 1.5px;
+}
+.vc .time {
+  left: 0;
+  right: 0;
+  top: 610px;
+  text-align: center;
+}
+.vc .cap {
+  top: 650px;
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 22px;
+}
+.vc .pulse {
+  width: 18px;
+  height: 18px;
+}
+.v1.vc .bars {
+  left: 24px;
+  right: 24px;
+  top: 300px;
+  height: 150px;
+  gap: 9px;
+}
+.v1.vc .bar {
+  flex: none;
+  width: 3px;
+  border-radius: 0;
+}
+.v1.vc .vph {
+  left: 127px;
+  top: 90px;
+  width: 136px;
+  height: 136px;
+}
+.hor {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 374px;
+  height: 1.5px;
+  background: var(--line);
+}
+.v2.vc .disc {
+  position: absolute;
+  left: -150px;
+  top: -150px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, #10201b 0 5px, #1f3a32 5px 6px), #10201b;
+  border: 1.5px solid var(--acc);
+}
+.v2.vc .disc::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(
+    transparent 0 8%,
+    rgba(188, 161, 107, 0.35) 12%,
+    transparent 16%,
+    transparent 58%,
+    rgba(188, 161, 107, 0.25) 62%,
+    transparent 66%
+  );
+}
+.v2.vc .vph {
+  left: -56px;
+  top: -56px;
+  width: 112px;
+  height: 112px;
+}
+.v2.vc .r3 {
+  width: 340px;
+  height: 340px;
+}
+
+/* ---- trivia ---- */
+.tc .q {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 34px;
+  text-align: center;
+}
+.tc .answers .ans {
+  animation: in 1s var(--ease) both;
+  --f: translateY(20px);
+  transition:
+    opacity 0.6s,
+    background 0.6s,
+    color 0.6s,
+    transform 0.6s;
+}
+.tc .ans:nth-child(2) {
+  animation-delay: 0.25s;
+}
+.tc .ans:nth-child(3) {
+  animation-delay: 0.5s;
+}
+.tc .ans:nth-child(4) {
+  animation-delay: 0.75s;
+}
+.tc .bk {
+  display: none;
+}
+.tc .hint {
+  letter-spacing: 0.1em;
+}
+.tc .okmsg {
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 26px;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--acc);
+}
+.tc.v0 .answers {
+  position: relative;
+  padding-left: 8px;
+}
+.tc.v0 .answers::before {
+  content: '';
+  position: absolute;
+  left: 25px;
+  top: 28px;
+  bottom: 28px;
+  width: 1.5px;
+  background: var(--line);
+}
+.tc.v0 .ans {
+  padding-left: 54px;
+}
+.tc.v0 .ans::before {
+  content: '';
+  position: absolute;
+  left: 6px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  margin-top: -12px;
+  background: var(--acc);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  transition:
+    transform 0.8s var(--ease),
+    opacity 0.8s;
+}
+.tc.v0 .ans.no {
+  opacity: 0.4;
+}
+.tc.v0 .ans.no .fr {
+  text-decoration: line-through;
+}
+.tc.v0 .ans.no::before {
+  transform: translateY(22px) scale(0.4);
+  opacity: 0.5;
+}
+.tc.v0 .ans.si::before {
+  transform: scale(1.9) rotate(90deg);
+}
+.tc.v0 .ans.si {
+  color: var(--acc);
+}
+.tc.v1 .answers {
+  grid-template-columns: 1fr 1fr;
+}
+.tc.v1 .ans {
+  min-height: 140px;
+  border: 1.5px solid var(--acc);
+  background: var(--pap);
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-top: 44px;
+}
+.tc.v1 .ans::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  width: 28px;
+  height: 28px;
+  margin-left: -14px;
+  border-radius: 50%;
+  background: var(--c3);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 0.5s,
+    opacity 0.5s;
+}
+.tc.v1 .ans.no {
+  opacity: 0.35;
+  transform: rotateY(18deg) scale(0.96);
+}
+.tc.v1 .ans.no::before {
+  transform: scale(1.6);
+  opacity: 0;
+}
+.tc.v1 .ans.si {
+  background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
+  background-size: 300% 100%;
+  animation: foil 4s linear infinite;
+  color: var(--onacc);
+}
+.tc.v1 .ans.si::before {
+  background: var(--onacc);
+}
+.tc.won .ans:not(.si) {
+  opacity: 0.25;
+}
+.cf {
+  background: var(--acc);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  width: 16px;
+  height: 16px;
+}
+.th-c.won .cf,
+.th-c.done .cf {
+  animation-duration: 3.2s;
+}
+
+/* ---- revelación ---- */
+.rgc .prize {
+  border: 1.5px solid var(--acc);
+  box-shadow:
+    0 0 0 5px var(--pap),
+    0 0 0 6.5px var(--acc);
+}
+.rgc .pt {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 36px;
+}
+.rgc .pd {
+  color: var(--acc);
+  letter-spacing: 0.3em;
+}
+.rgc .pph {
+  border-radius: 999px 999px 0 0;
+  width: 150px;
+  height: 170px;
+  align-self: center;
+  border: 1.5px solid var(--acc);
+}
+.rgc .tip {
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.rgc .env-back {
+  border: 1.5px solid var(--acc);
+}
+.rgc .env-front {
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.rgc .env {
+  filter: drop-shadow(0 0 1px #bca16b);
+}
+.rgc .seal {
+  background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
+  background-size: 300% 100%;
+  animation: foil 5s linear infinite;
+  box-shadow: inset 0 0 0 5px rgba(16, 32, 27, 0.25);
+}
+.rgc .env-card {
+  background: #e6d9c4;
+  color: #10201b;
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 26px;
+  text-align: center;
+  padding-top: 20px;
+}
+.rgc .p-main {
+  border: 1.5px solid var(--acc);
+  border-bottom: 0;
+}
+.rgc .p-h {
+  color: var(--acc);
+}
+.rgc .p-dest,
+.rgc .p-q {
+  font-style: italic;
+}
+.rgc .p-main::after {
+  content: '';
+  position: absolute;
+  left: 28px;
+  right: 28px;
+  bottom: 20px;
+  height: 14px;
+  border-bottom: 1.5px dashed var(--acc);
+  background:
+    radial-gradient(circle at 4px 100%, #bca16b 4px, transparent 4.5px),
+    radial-gradient(circle at calc(100% - 4px) 100%, #f1dca0 4px, transparent 4.5px);
+}
+.rgc .p-stub {
+  border: 1.5px solid var(--acc);
+  border-top: 1.5px dashed var(--acc);
+  letter-spacing: 0.06em;
+}
+.rgc .b-body,
+.rgc .b-lid {
+  border: 1.5px solid var(--acc);
+}
+.rgc .b-rv {
+  width: 26px;
+  margin-left: -13px;
+}
+.rgc .b-rh {
+  height: 22px;
+  bottom: 84px;
+}
+.rgc .b-bow::before,
+.rgc .b-bow::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  width: 56px;
+  height: 48px;
+  border: 1.5px solid var(--acc);
+  background: #bca16b;
+  border-radius: 50% 50% 8px 50%;
+}
+.rgc .b-bow::before {
+  left: 2px;
+}
+.rgc .b-bow::after {
+  right: 2px;
+  transform: scaleX(-1);
+}
+.rgc .b-glow {
+  background: radial-gradient(circle, #f1dca0 0 20%, rgba(241, 220, 160, 0) 70%);
+}
+
+/* ---- v3 · OFF de Correo de Medianoche: «se disuelve». Nada cae ni se recoge:
+   la composición se desenfoca y se apaga como una vela, el oro se retrae. 0,9 s. ---- */
+.th-c.off {
+  --odur: 0.9s;
+  --oease: cubic-bezier(0.4, 0, 0.6, 1);
+}
+.th-c.off .k {
+  animation-name: outc;
+  --o: scale(1.05);
+}
+.th-c.off .msg {
+  --o: translateY(10px) scale(1.02);
+}
+.th-c.off .rays {
+  transition: opacity 0.6s;
+  opacity: 0;
+}
+.th-c.off .tw {
+  animation: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+/* ---- v4 · ambiente en VISIBLE: deriva lenta y destellos de vela, de uno en uno ---- */
+.c4c {
+  gap: 64px;
+}
+@keyframes sealgl {
+  0%,
+  70%,
+  100% {
+    box-shadow:
+      inset 0 0 0 3px rgba(0, 0, 0, 0.25),
+      0 0 0 0 rgba(241, 220, 160, 0);
+  }
+  85% {
+    box-shadow:
+      inset 0 0 0 3px rgba(0, 0, 0, 0.25),
+      0 0 12px 3px rgba(241, 220, 160, 0.55);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .th-c.vis .c8-b {
+    animation: kfl 9s ease-in-out infinite;
+  }
+  .th-c.vis .c8-a {
+    animation: kfl 11s ease-in-out infinite reverse;
+  }
+  .th-c.vis.tc.v1 .ans::before {
+    animation: sealgl 6s ease-in-out infinite;
+  }
+  .th-c.vis.tc.v1 .ans:nth-child(2)::before {
+    animation-delay: -1.5s;
+  }
+  .th-c.vis.tc.v1 .ans:nth-child(3)::before {
+    animation-delay: -3s;
+  }
+  .th-c.vis.tc.v1 .ans:nth-child(4)::before {
+    animation-delay: -4.5s;
+  }
+}
+
+/* ---- v5 · legibilidad, formas y postal recuperada ---- */
+.c0-rays {
+  opacity: 0.42;
+}
+.c8-c {
+  border: 0;
+  padding: 1.5px;
+  background: var(--acc);
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 calc(100% - 16px),
+    0 16px
+  );
+}
+.c8-c .ph {
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 calc(100% - 16px),
+    0 16px
+  );
+}
+.c10-fw {
+  width: 324px;
+  height: 424px;
+}
+.c10-card {
+  inset: 0;
+  background: #10201b;
+}
+.c10-air {
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: repeating-linear-gradient(
+    135deg,
+    #702b36 0 10px,
+    #10201b 10px 20px,
+    #bca16b 20px 30px,
+    #10201b 30px 40px
+  );
+}
+.c10-fil {
+  left: 16px;
+  top: 16px;
+  width: 292px;
+  height: 392px;
+}
+.c10-moon {
+  left: 40px;
+  top: 44px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: #e6d9c4;
+  box-shadow: inset -13px 5px 0 0 #b9ae98;
+}
+.c10-phw {
+  left: 87px;
+  top: 92px;
+  width: 150px;
+  height: 190px;
+}
+.c10-ph {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 5px #10201b,
+    0 0 0 6.5px var(--acc);
+}
+.c10-hills {
+  left: 16px;
+  top: 266px;
+  width: 292px;
+}
+.c10-st {
+  right: 30px;
+  top: 36px;
+  width: 50px;
+  height: 62px;
+}
+.c10-stf {
+  width: 100%;
+  height: 100%;
+  padding: 13px 7px;
+  outline: 2.5px dotted #10201b;
+  outline-offset: -5px;
+}
+.c10-stf .star {
+  background: #10201b;
+}
+.c10-pm {
+  right: 22px;
+  top: 108px;
+  width: 70px;
+  height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+}
+.c10-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed var(--fg);
+}
+.c10-ttl {
+  left: 0;
+  right: 0;
+  top: 326px;
+  margin: 0;
+  text-align: center;
+  font-style: italic;
+  font-size: 32px;
+}
+.th-c .snw {
+  width: 3px;
+  height: 3px;
+  opacity: 0.8;
+  animation-duration: 15s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .th-c.vis .c10-moon {
+    animation: kfl 10s ease-in-out infinite;
+  }
+}
+
+/* ---- v7 · familia sello en C, sobria: sello de lino con festón fino y ventana circular; marco recto con ventana en arco ---- */
+.c8-b {
+  width: 146px;
+  height: 146px;
+  border: 0;
+  border-radius: 0;
+  --frc: #e6d9c4;
+}
+.c8-b .ph {
+  width: 100%;
+  height: auto;
+  box-shadow: 0 0 0 1.5px #bca16b;
+}
+.c8-a {
+  border-radius: 0;
+  padding: 9px;
+  background: #10201b;
+}
+.c8-a .ph {
+  box-shadow: 0 0 0 1.5px #bca16b;
+}
+
+/* ---- v10 · arco con rayos: la aureola entra girando; el adorno cuelga de su hilo y se mece desde arriba; el mensaje baja un poco ---- */
+.c1-rin {
+  --f: scale(0.35) rotate(-50deg);
+  --dur: 1.7s;
+}
+.c1c .msg {
+  margin-top: 16px;
+}
+@keyframes c1sw {
+  0%,
+  100% {
+    transform: rotate(-1.3deg);
+  }
+  50% {
+    transform: rotate(1.3deg);
+  }
+}
+.c1-h .sw {
+  transform-origin: 50% -430px;
+  animation: c1sw 5.5s ease-in-out infinite;
+}
+/* ---- v10 · constelación: hilo → foto → hilo → foto → hilo → foto ---- */
+@keyframes c8dr {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes c8un {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 1;
+  }
+}
+.c8l {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: c8dr 0.45s ease-in-out both;
+}
+.c8l.l2 {
+  animation-delay: 1s;
+}
+.c8l.l3 {
+  animation-delay: 1.9s;
+}
+.c8-fw .c8-a,
+.c8-fw .c8-b,
+.c8-fw .c8-c {
+  --dur: 0.9s;
+}
+.c8-fw .c8-a {
+  animation-delay: 0.3s;
+}
+.c8-fw .c8-b {
+  animation-delay: 1.25s;
+}
+.c8-fw .c8-c {
+  animation-delay: 2.15s;
+}
+.th-c.off .c8l {
+  animation: c8un 0.5s ease-in both;
+  animation-delay: 0s;
+}
+/* ---- v10 · trivia: el oro del acierto se extiende desde el lacre en vez de aparecer de golpe ---- */
+.tc.v1 .ans.si {
+  background: var(--pap);
+  animation: none;
+}
+.tc.v1 .ans .fr {
+  position: relative;
+  z-index: 1;
+}
+.tc.v1 .ans::before {
+  z-index: 1;
+}
+.tc.v1 .ans::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
+  background-size: 300% 100%;
+  clip-path: circle(0 at 50% 30px);
+  transition: clip-path 1.6s cubic-bezier(0.45, 0, 0.3, 1);
+  pointer-events: none;
+}
+.tc.v1 .ans.si::after {
+  clip-path: circle(112% at 50% 30px);
+  animation: foil 4s 1.6s linear infinite;
+}
+.tc.v1 .ans.si {
+  transition:
+    color 0.6s 0.7s,
+    opacity 0.6s,
+    transform 0.6s;
+}

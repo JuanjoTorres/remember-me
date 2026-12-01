@@ -4,14 +4,17 @@ Read this before changing uploads, media processing, object storage, or QR code 
 
 ## Media: files
 
-| File                                              | Role                                                            |
-| ------------------------------------------------- | --------------------------------------------------------------- |
-| `apps/api/src/modules/media/media.controller.ts`  | Two upload routes, grant guard, per-route size limit            |
-| `apps/api/src/modules/media/media.service.ts`     | `upload`, `deleteAllOf`, the `gift.deleted` subscription        |
-| `apps/api/src/modules/media/media-processing.ts`  | `processImage`, `processAudio` and the content sniffers         |
-| `apps/api/src/modules/media/object-storage.ts`    | `ObjectStorage` abstraction (`put`, `delete`)                   |
-| `apps/api/src/modules/media/s3-object-storage.ts` | The only implementation: S3 API (Cloudflare R2, S3Mock locally) |
-| `apps/api/src/modules/media/media.module.ts`      | Binds `ObjectStorage` to `S3ObjectStorage`                      |
+| File                                                      | Role                                                                         |
+| --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `apps/api/src/modules/media/media.controller.ts`          | Two upload routes, grant guard, per-route size limit                         |
+| `apps/api/src/modules/media/media.service.ts`             | `upload`, `deleteAllOf`, the `gift.deleted` subscription                     |
+| `apps/api/src/modules/media/media-processing.ts`          | `processImage`, `processAudio` and the content sniffers                      |
+| `apps/api/src/modules/media/object-storage.ts`            | `ObjectStorage` abstraction (`get`, `put`, `delete`)                         |
+| `apps/api/src/modules/media/media-measurement.service.ts` | The background queue that measures files and answers `gift.media-used`       |
+| `apps/api/src/modules/media/voice-curve.ts`               | `measureVoice`: ffmpeg decodes a recording, then levels and encoding         |
+| `apps/api/src/modules/media/face-detector.ts`             | `detectSubject`: YuNet through `onnxruntime-web`; `subjectOf` names the shot |
+| `apps/api/src/modules/media/s3-object-storage.ts`         | The only implementation: S3 API (Cloudflare R2, S3Mock locally)              |
+| `apps/api/src/modules/media/media.module.ts`              | Binds `ObjectStorage` to `S3ObjectStorage`                                   |
 
 ## Upload flow (`MediaService.upload`)
 
@@ -29,7 +32,41 @@ Read this before changing uploads, media processing, object storage, or QR code 
    the ceiling `MAX_ASSETS_PER_GIFT` (`CONFLICT` when reached). Parallel uploads cannot pass it.
 6. The object is written to storage. If that fails the row is deleted and the error propagates, so no row
    exists without an object.
-7. The response URL is `MEDIA_PUBLIC_URL` plus the storage key.
+7. The file is handed to `MediaMeasurementService.schedule` with its bytes. Nothing waits for it.
+8. The response URL is `MEDIA_PUBLIC_URL` plus the storage key.
+
+## Measurement (owner decision, 2026-12-01)
+
+What a file tells the recipient page is measured here, in the background, and reaches the cards through
+events. An upload and a card save never wait for it and never fail because of it.
+
+- **Queue.** One file at a time, in memory, in the process that received the upload
+  (`MediaMeasurementService`). At most `MAX_WAITING` files wait (each holds its bytes); one more is not
+  queued. On shutdown the file being measured is finished and those waiting are dropped (they are measured when a
+  card that uses them is saved). `idle()` resolves when it is empty (tests use it).
+- **Result.** Stored in `media_assets.measurement` and announced with `media.measured`. A file with
+  nothing to tell (a recording that cannot be decoded) is stored with both fields `null`, announced to
+  nobody and not tried again. A failure that is not about the file (storage, database, a failing
+  subscriber, ffmpeg missing or stopped for taking too long) is logged and leaves the row as it was, so
+  the file is measured again when a card that uses it is saved. A face detector that fails announces the
+  size without a subject and stores nothing, for the same reason.
+- **Asked by a gift.** `gift.media-used` (a card was saved with files that have nothing measured) is
+  answered by `answer`: a measured file is announced again; an unmeasured one is read from storage and
+  measured. This is what covers a card saved before or after its measurement, a queue that was full, and
+  a process that restarted with files waiting. Only files of the gift that asks are answered.
+- **Photos.** `imageMeta`: the size of the stored WebP, and `subject` from the faces YuNet finds in it
+  (`facesOf`, `distinctFaces`, `subjectOf`). The model file and its licence are in the `assets` folder of
+  the API (`apps/api/assets/README.md`); it is loaded on the first photo and kept, about 200 MB of memory
+  with its runtime. `MEDIA_FACE_DETECTION=off` skips it and `subject` is then `null`, as it is when the
+  detector fails. Faces are located, nobody is recognised, and only a count, a kind of shot and one point
+  are kept. The thresholds that name the shot were set from five sample photos of the owner.
+- **Voice.** `voiceCurve`: `measureVoice` writes the recording to a temporary file and runs the ffmpeg
+  binary of the `ffmpeg-static` package, with the container fixed by the stored extension, the first
+  sound track only, mono at 8 kHz, at most `VOICE_MEASURE_MAX_SECONDS`, and a time limit after which it
+  is killed. `ffmpeg-static` downloads its binary when installed, which is why it is allowed to run its
+  install script in `pnpm-workspace.yaml`; the same binary runs in tests, in CI and in the image.
+- Not measured: the reveal photo, and files uploaded before this existed until a card that uses them is
+  saved again.
 
 ## Processing
 
@@ -84,12 +121,39 @@ keeps the gift (see `.claude/skills/backend/references/gifts.md`).
 - The response is a file download, never cached (`private, no-store`), because a grant can go stale.
 - A QR downloaded before a custom link was applied still works: the old slug becomes an alias.
 
+### Known limits (second review, 2026-12-01; none decided yet by the owner)
+
+- Face detection runs in the API's own thread: while a photo is looked at, every other request waits,
+  about 70 ms a photo and about 450 ms for the first one after a start (twice that on a busy machine).
+  A worker thread would remove it. Voice measurement runs in a child process and does not stall.
+- A card saved while the queue is full, during a restart or while a tool is failing stays without its
+  measurement until it is saved again; nothing retries by itself, so a gift can be published and locked
+  with cards that never get one. A periodic repair job would close this.
+- A tool that keeps failing is tried in full on every save of a card that uses the file: no backoff, no
+  limit of attempts. A recording that makes ffmpeg hit its time limit counts as such a failure.
+- How ffmpeg failures are told apart (killed or not started: try again; exit code: nothing to tell) has
+  no test of its own; `apps/api/test/media-measurement-failures.test.ts` replaces `measureVoice` whole.
+- `answer` republishes the stored measurement as it is. If the contract changes so that old rows stop
+  matching it, the publish fails on every save (logged with the memory driver, redelivered without end
+  with redis). Validate or discard such rows when the contract changes.
+- `scripts/smoke.sh` expects a face in its portrait, so it fails against a host with
+  `MEDIA_FACE_DETECTION=off`.
+- In `apps/api/test/media-qr.test.ts`, "reaches a card that was saved before the measurement finished"
+  does not hold the queue; only the queue test forces the order.
+- The ffmpeg binary is GPL and is downloaded from GitHub when dependencies are installed, with no
+  checksum in the lockfile. The arm64 image has never been built with it.
+
 ## Decisions
 
-None recorded yet.
+- 2026-12-01: files are measured by the API in the background, not by the editor; faces are looked for
+  with YuNet after it proved itself on the owner's sample photos. See "Measurement".
 
 ## Change checklist
 
+- Measurement: the pure parts have unit tests next to them (`voice-curve.test.ts`, `face-detector.test.ts`
+  in `apps/api/src/modules/media`); the flow is in the "measurement" block of
+  `apps/api/test/media-qr.test.ts`, with the files of `apps/api/test/fixtures` (never a photo or a
+  recording of a real person: the repository is public). `scripts/smoke.sh` proves it inside the image.
 - Limits: `MEDIA_LIMITS` in `packages/shared-types/src/media.ts` (the web reads them too);
   `MAX_ASSETS_PER_GIFT` in `apps/api/src/modules/media/media.service.ts`.
 - New accepted format or extension: `apps/api/src/modules/media/media-processing.ts` and

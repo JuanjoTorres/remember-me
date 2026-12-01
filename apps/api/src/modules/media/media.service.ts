@@ -12,6 +12,7 @@ import { GiftDeletedEvent } from '../../shared/events/contracts.js';
 import { EventBus } from '../../shared/events/event-bus.js';
 import { AppError } from '../../shared/http/app-error.js';
 import { PrismaService } from '../../shared/prisma/prisma.service.js';
+import { MediaMeasurementService } from './media-measurement.service.js';
 import { processAudio, processImage } from './media-processing.js';
 import { ObjectStorage } from './object-storage.js';
 
@@ -24,6 +25,7 @@ export class MediaService implements OnModuleInit {
     private readonly prisma: PrismaService,
     private readonly storage: ObjectStorage,
     private readonly events: EventBus,
+    private readonly measurement: MediaMeasurementService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -76,6 +78,8 @@ export class MediaService implements OnModuleInit {
       await this.prisma.mediaAsset.delete({ where: { id: asset.id } });
       throw error;
     }
+    // Measured after the answer, never before it: an upload does not wait for it.
+    this.measurement.schedule(asset, media.body);
     return {
       url: `${this.env.MEDIA_PUBLIC_URL}/${storageKey}`,
       kind,

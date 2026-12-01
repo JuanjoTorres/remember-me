@@ -1,0 +1,528 @@
+{
+  "meta": {
+    "name": "Kardoo recipient experience design tokens",
+    "version": "7",
+    "date": "2026-11-30",
+    "source": "Kardoo art-direction prototype, iteration 6. Values are copied from the prototype stylesheets in ./reference.",
+    "note": "Three art directions share one token vocabulary. A direction only changes values, never names."
+  },
+  "shared": {
+    "stage": {
+      "referenceWidth": 390,
+      "referenceHeight": 844,
+      "overflow": "hidden"
+    },
+    "layout": {
+      "compositionPaddingBlock": 56,
+      "compositionPaddingInline": 30,
+      "compositionGap": 22,
+      "frameWidth": {
+        "portrait": 260,
+        "landscape": 320,
+        "square": 290
+      },
+      "photoAspect": {
+        "portrait": "3 / 4",
+        "landscape": "4 / 3",
+        "square": "1 / 1"
+      },
+      "popOutFrameAspect": {
+        "default": "1 / 1",
+        "landscape": "4 / 3"
+      },
+      "popOutSubjectHeight": "145% of the frame height",
+      "photoFocus": {
+        "x": "50%",
+        "y": "24%",
+        "adjustable": "per photo, custom property --fy"
+      },
+      "touchTargetMin": 44
+    },
+    "type": {
+      "message": {
+        "size": 17,
+        "lineHeight": 1.45
+      },
+      "messageLong": {
+        "size": 15,
+        "lineHeight": 1.38,
+        "appliesWhen": "text close to the 280 character limit"
+      },
+      "leadFirstLineScale": 1.7,
+      "labelMin": 12,
+      "contrastMin": {
+        "text": 4.5,
+        "largeText24pxAndUp": 3
+      }
+    },
+    "mask": {
+      "arch": "border-radius: 999px 999px 0 0",
+      "circle": "border-radius: 50%",
+      "blob": "border-radius: 47% 53% 44% 56% / 52% 45% 55% 48%",
+      "leaf": "border-radius: 0 64px 0 64px",
+      "notch": "octagon, 16px corner cut (clip-path)",
+      "tornCorner": "clip-path: polygon(0 0, 100% 0, 100% 68%, 92% 75%, 88% 86%, 79% 91%, 75% 100%, 0 100%)",
+      "deckle": "12px white border whose outer edge is a row of 12px semicircles (mask)",
+      "polaroid": "padding 12px 12px 46px"
+    },
+    "motion": {
+      "enterStagger": 0.2,
+      "enterDelays": [0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8],
+      "exitDelayByEnterDelay": {
+        "d8-d9": 0,
+        "d6-d7": 0.04,
+        "d4-d5": 0.09,
+        "d2-d3": 0.14,
+        "d1": 0.19,
+        "none": 0.22,
+        "message": 0
+      },
+      "cleanCanvasGap": 0.12,
+      "cutFade": 0.28,
+      "exitSafetyMargin": 0.7,
+      "autoAdvanceHold": 2.6,
+      "voiceAutoAdvancePause": 0.9,
+      "voiceSmoothing": {
+        "fast": 0.42,
+        "medium": 0.14,
+        "slow": 0.055
+      },
+      "voiceRmsGain": 4.5
+    },
+    "stampFrame": {
+      "outer": {
+        "default": "scalloped edge, 14px scallops, padding 1.15 x scallop",
+        "fine": "10px scallops",
+        "wavy": "24px scallops",
+        "perforated": "13px frame with 12px perforation bites"
+      },
+      "window": {
+        "default": "rectangle",
+        "circle": "border-radius 50%, aspect 1 / 1",
+        "oval": "border-radius 50%",
+        "arch": "border-radius 999px 999px 0 0"
+      },
+      "caption": {
+        "size": 12,
+        "letterSpacing": "0.2em",
+        "uppercase": true,
+        "content": "memory number or a name; one line"
+      },
+      "frameColor": {
+        "paperCut": "#FFFAF0 (tan #D3AD77 on the prize)",
+        "winterNotebook": "#FFFDF8",
+        "midnightPost": "#E6D9C4 with a 1.5px gold line around the window"
+      },
+      "rule": "at most one stamp frame per composition; outer shape and window combine freely"
+    }
+  },
+  "directions": {
+    "paperCut": {
+      "label": "A · Papel Recortado",
+      "themeClass": "th-a",
+      "color": {
+        "background": "#EEDDC1",
+        "text": "#1D1326",
+        "accent": "#77353D",
+        "onAccent": "#F6EBD6",
+        "secondary": "#35594A",
+        "tertiary": "#D3AD77",
+        "surface": "#F6EBD6",
+        "onSurface": "#1D1326",
+        "surfaceAlt": "#EEDDC1",
+        "cutoutStroke": "#F6EBD6",
+        "line": "rgba(29, 19, 38, 0.25)",
+        "frame": "#FFFAF0",
+        "snow": "#FFFAF0",
+        "brandEmber": "#E8553D",
+        "accentDark": "#5E2630",
+        "accentLight": "#8A4048",
+        "secondaryDark": "#2A483B",
+        "envelope": "#77353D",
+        "envelopeInside": "#5E2630",
+        "envelopeFlap": "#8A4048",
+        "seal": "#D3AD77",
+        "box": "#77353D",
+        "boxLid": "#5E2630",
+        "ribbon": "#D3AD77",
+        "glow": "#F6EBD6",
+        "scratchSurface": "#D3AD77",
+        "scratchPattern": "#77353D"
+      },
+      "font": {
+        "display": "'Fraunces', Georgia, serif",
+        "body": "'Outfit', system-ui, sans-serif",
+        "weights": {
+          "display": 600,
+          "displayItalic": 400,
+          "body": 400,
+          "bodyMedium": 500
+        }
+      },
+      "typeScale": {
+        "coverTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 60,
+          "lineHeight": 1
+        },
+        "endTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 44,
+          "lineHeight": 1
+        },
+        "eyebrow": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.3em",
+          "uppercase": true
+        },
+        "ribbon": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.28em",
+          "uppercase": true
+        },
+        "postcardTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 40,
+          "lineHeight": 1
+        },
+        "question": {
+          "family": "display",
+          "weight": 600,
+          "size": 30,
+          "lineHeight": 1.15
+        },
+        "answer": {
+          "family": "body",
+          "size": 17
+        },
+        "successMessage": {
+          "family": "display",
+          "style": "italic",
+          "size": 22
+        },
+        "prizeTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 34,
+          "lineHeight": 1.05
+        },
+        "prizeDetail": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.2em",
+          "uppercase": true
+        },
+        "prizeMessage": {
+          "family": "body",
+          "size": 16,
+          "lineHeight": 1.45
+        },
+        "voiceTime": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.14em"
+        },
+        "voiceCaption": {
+          "family": "body",
+          "size": 16,
+          "lineHeight": 1.4
+        }
+      },
+      "surface": {
+        "shadow": "0 3px 0 rgba(29, 19, 38, 0.22)",
+        "shadowStrong": "0 4px 0 rgba(29, 19, 38, 0.3)",
+        "photoBorder": "8px solid #FFFAF0",
+        "cutoutStrokeWidth": 5,
+        "restRotationRange": "-6deg to 6deg"
+      },
+      "motion": {
+        "enterDuration": 0.9,
+        "enterEasing": "cubic-bezier(0.2, 1.25, 0.4, 1)",
+        "visibleAfter": 2.4,
+        "exitDuration": 0.45,
+        "exitEasing": "cubic-bezier(0.6, 0, 0.85, 0.3)",
+        "exitGesture": "translateY(-70px) rotate(-4deg) scale(0.95)",
+        "exitGestureEven": "translateY(-84px) rotate(5deg) scale(0.95)",
+        "textEnter": "rise 20px behind a mask"
+      }
+    },
+    "winterNotebook": {
+      "label": "B · Cuaderno de Invierno",
+      "themeClass": "th-b",
+      "color": {
+        "background": "#FBF6EF",
+        "backgroundGrid": "#E3D6C3",
+        "text": "#1D1326",
+        "accent": "#A62B36",
+        "onAccent": "#F4EBDD",
+        "secondary": "#214E38",
+        "tertiary": "#C3A36B",
+        "surface": "#FFFDF8",
+        "onSurface": "#1D1326",
+        "surfaceAlt": "#F4EBDD",
+        "cutoutStroke": "#FFFDF8",
+        "line": "rgba(29, 19, 38, 0.35)",
+        "frame": "#FFFDF8",
+        "accentDark": "#8A2330",
+        "sage": "#637D69",
+        "ruledLine": "#B9C6B4",
+        "sepia": "#8C7B6B",
+        "sepiaDark": "#5E5248",
+        "tapeKraft": "rgba(195, 163, 107, 0.8)",
+        "tapeRed": "rgba(166, 43, 54, 0.7)",
+        "tapeGreen": "rgba(99, 125, 105, 0.75)",
+        "envelope": "#C3A36B",
+        "envelopeInside": "#A98B55",
+        "envelopeFlap": "#B4955C",
+        "seal": "#A62B36",
+        "box": "#C3A36B",
+        "boxLid": "#B4955C",
+        "ribbon": "#A62B36",
+        "glow": "#FFFDF8",
+        "scratchSurface": "#6B6470",
+        "scratchPattern": "#4B3F57"
+      },
+      "font": {
+        "display": "'Caveat', cursive",
+        "body": "'Libre Caslon Text', Georgia, serif",
+        "mono": "'Special Elite', monospace",
+        "weights": {
+          "display": 600,
+          "displayRegular": 500,
+          "body": 400
+        }
+      },
+      "typeScale": {
+        "coverTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 76,
+          "lineHeight": 0.95
+        },
+        "endTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 44,
+          "lineHeight": 1
+        },
+        "eyebrow": {
+          "family": "mono",
+          "size": 12,
+          "letterSpacing": "0.2em"
+        },
+        "message": {
+          "family": "body",
+          "style": "italic",
+          "size": 17,
+          "lineHeight": 1.45
+        },
+        "handwrittenMessage": {
+          "family": "display",
+          "size": 30,
+          "lineHeight": "28px",
+          "long": 23
+        },
+        "postcardLine": {
+          "family": "display",
+          "size": 25,
+          "lineHeight": "31px"
+        },
+        "question": {
+          "family": "display",
+          "weight": 600,
+          "size": 38,
+          "lineHeight": 1.02
+        },
+        "answer": {
+          "family": "body",
+          "style": "italic",
+          "size": 17
+        },
+        "answerTyped": {
+          "family": "mono",
+          "size": 16
+        },
+        "successMessage": {
+          "family": "display",
+          "size": 34,
+          "lineHeight": 1
+        },
+        "prizeTitle": {
+          "family": "display",
+          "weight": 600,
+          "size": 44
+        },
+        "prizeDetail": {
+          "family": "mono",
+          "size": 12,
+          "letterSpacing": "0.2em",
+          "uppercase": true
+        },
+        "prizeMessage": {
+          "family": "body",
+          "style": "italic",
+          "size": 16,
+          "lineHeight": 1.45
+        }
+      },
+      "surface": {
+        "shadow": "0 2px 7px rgba(29, 19, 38, 0.28)",
+        "polaroidPadding": "12px 12px 46px",
+        "photoBorder": "8px to 12px solid #FFFDF8",
+        "tapeSize": "92px by 26px",
+        "cutoutStrokeWidth": 5,
+        "restRotationRange": "-6deg to 6deg",
+        "minimumOverlap": "15%",
+        "ruledLineSpacing": 28,
+        "gridSpacing": 18
+      },
+      "motion": {
+        "enterDuration": 0.9,
+        "enterEasing": "cubic-bezier(0.3, 1.1, 0.4, 1)",
+        "visibleAfter": 3.0,
+        "exitDuration": 0.55,
+        "exitEasing": "cubic-bezier(0.45, 0, 1, 0.55)",
+        "exitGesture": "translateY(110px) rotate(7deg)",
+        "exitGestureEven": "translateY(130px) rotate(-9deg)",
+        "textEnter": "handwriting wipe left to right, 1.4s after a 1s delay; erased right to left in 0.4s on exit",
+        "tapeSlap": "scale 1.8 to 1",
+        "stampThump": "scale 2 to 1"
+      }
+    },
+    "midnightPost": {
+      "label": "C · Correo de Medianoche",
+      "themeClass": "th-c",
+      "color": {
+        "background": "#192E28",
+        "backgroundDots": "rgba(188, 161, 107, 0.35)",
+        "text": "#E6D9C4",
+        "accent": "#BCA16B",
+        "onAccent": "#10201B",
+        "secondary": "#2C4A40",
+        "tertiary": "#702B36",
+        "surface": "#10201B",
+        "onSurface": "#E6D9C4",
+        "surfaceAlt": "#162922",
+        "cutoutStroke": "#BCA16B",
+        "line": "rgba(188, 161, 107, 0.45)",
+        "duotoneLight": "#C9C2AE",
+        "goldLight": "#F1DCA0",
+        "brandGold": "#E9B44C",
+        "envelope": "#10201B",
+        "envelopeInside": "#0B1713",
+        "envelopeFlap": "#702B36",
+        "seal": "#BCA16B",
+        "box": "#10201B",
+        "boxLid": "#162922",
+        "ribbon": "#BCA16B",
+        "glow": "#F1DCA0",
+        "scratchSurface": "#BCA16B",
+        "scratchPattern": "#E3CD95"
+      },
+      "font": {
+        "display": "'Bodoni Moda', Georgia, serif",
+        "body": "'Jost', system-ui, sans-serif",
+        "weights": {
+          "display": 400,
+          "body": 400,
+          "bodyMedium": 500
+        }
+      },
+      "typeScale": {
+        "coverTitle": {
+          "family": "display",
+          "style": "italic",
+          "size": 62,
+          "lineHeight": 1
+        },
+        "endTitle": {
+          "family": "display",
+          "style": "italic",
+          "size": 44,
+          "lineHeight": 1
+        },
+        "eyebrow": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.34em",
+          "uppercase": true
+        },
+        "postcardTitle": {
+          "family": "display",
+          "style": "italic",
+          "size": 32
+        },
+        "question": {
+          "family": "display",
+          "style": "italic",
+          "size": 34,
+          "lineHeight": 1.15
+        },
+        "answer": {
+          "family": "body",
+          "size": 17
+        },
+        "successMessage": {
+          "family": "display",
+          "style": "italic",
+          "size": 26,
+          "lineHeight": 1.15
+        },
+        "prizeTitle": {
+          "family": "display",
+          "style": "italic",
+          "size": 36
+        },
+        "prizeDetail": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.3em",
+          "uppercase": true
+        },
+        "prizeMessage": {
+          "family": "body",
+          "size": 16,
+          "lineHeight": 1.45
+        },
+        "voiceTime": {
+          "family": "body",
+          "size": 12,
+          "letterSpacing": "0.2em"
+        },
+        "voiceCaption": {
+          "family": "display",
+          "style": "italic",
+          "size": 21
+        }
+      },
+      "surface": {
+        "shadow": "none",
+        "lineWidth": 1.5,
+        "doubleFillet": "0 0 0 5px <background>, 0 0 0 6.5px #BCA16B",
+        "cutoutStrokeWidth": 2.5,
+        "photoMaxShareOfScreen": "40%",
+        "raysOpacityBehindText": 0.42
+      },
+      "motion": {
+        "enterDuration": 1.3,
+        "enterEasing": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "visibleAfter": 3.2,
+        "exitDuration": 0.9,
+        "exitEasing": "cubic-bezier(0.4, 0, 0.6, 1)",
+        "exitGesture": "scale(1.05) with 5px blur and fade",
+        "textEnter": "fade in from a 7px blur over 1.6s",
+        "shortTravel": {
+          "up": 70,
+          "down": 90,
+          "side": 60,
+          "popScale": 0.7
+        }
+      }
+    }
+  }
+}

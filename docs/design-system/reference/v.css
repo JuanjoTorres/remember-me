@@ -1,0 +1,362 @@
+/* Kardoo · v.css · Notas de voz v3: tres lenguajes que reaccionan a la señal.
+   El escenario recibe --a (rápida), --a2 (media), --a3 (lenta) en 0…1, --p (progreso) y --rot (grados).
+   En producción las tres salen de un AnalyserNode con tres constantes de suavizado. */
+.wz {
+  position: absolute;
+  inset: 0;
+}
+.wz .play {
+  left: 157px;
+  top: 600px;
+}
+.wz .prog {
+  left: 95px;
+  top: 706px;
+  width: 200px;
+}
+.wz .time {
+  left: 0;
+  right: 0;
+  top: 720px;
+  text-align: center;
+}
+.wz .cap {
+  top: 752px;
+  font-size: 16px;
+}
+.wz .endm {
+  top: 690px;
+}
+.nt .wz .cap {
+  display: none;
+}
+.st-pause .wz .react {
+  opacity: 0.55;
+}
+.wz .react {
+  transition: opacity 0.5s;
+}
+
+/* ===== A · Sol de papel: capas concéntricas que se abren con la voz y rayos que giran con su energía ===== */
+.wa .hub {
+  position: absolute;
+  left: 195px;
+  top: 330px;
+  width: 0;
+  height: 0;
+}
+.wa .lay {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a3, 0) * 0.28));
+}
+.wa .ray {
+  width: 290px;
+  height: 290px;
+  background: repeating-conic-gradient(var(--c3) 0 5deg, transparent 5deg 14deg);
+  -webkit-mask: radial-gradient(circle, transparent 44%, #000 45%);
+  mask: radial-gradient(circle, transparent 44%, #000 45%);
+  transform: translate(-50%, -50%) rotate(calc(var(--rot, 0) * 1deg))
+    scale(calc(1 + var(--a3, 0) * 0.3));
+}
+.wa .l2 {
+  width: 236px;
+  height: 236px;
+  background: var(--c2);
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a2, 0) * 0.18));
+}
+.wa .l1 {
+  width: 180px;
+  height: 180px;
+  background: var(--acc);
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a, 0) * 0.12));
+}
+.wa .vph {
+  position: absolute;
+  left: -66px;
+  top: -66px;
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--pap);
+  transform: scale(calc(1 + var(--a, 0) * 0.06)) translateY(calc(var(--a2, 0) * -6px));
+}
+.nf .wa .vph {
+  display: none;
+}
+.wa .pst {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  transform: rotate(calc(var(--rot, 0) * -0.5deg)) scale(calc(0.55 + var(--a2, 0) * 1.1));
+}
+.wa .pst .star {
+  background: var(--c2);
+}
+.wa .pst.s2 .star {
+  background: var(--acc);
+}
+.wa .pst.s3 .star {
+  background: var(--c3);
+}
+.wa .play {
+  background: var(--pap);
+  color: var(--acc);
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.25);
+}
+.th-a.off .wa .lay {
+  transition:
+    transform 0.5s cubic-bezier(0.6, 0, 0.85, 0.3),
+    opacity 0.4s;
+  transform: translate(-50%, -50%) scale(0.2);
+  opacity: 0;
+}
+
+/* ===== B · Trazo de lápiz: la voz escribe en la libreta; lo que no es voz no deja marca ===== */
+.wb .sheet {
+  position: absolute;
+  left: 24px;
+  top: 150px;
+  width: 342px;
+  height: 420px;
+  background: repeating-linear-gradient(#fffdf8 0 27px, #b9c6b4 27px 28px);
+  box-shadow: 0 2px 7px rgba(29, 19, 38, 0.28);
+  transform: rotate(-1deg);
+}
+.wb .sheet::before {
+  content: '';
+  position: absolute;
+  left: 34px;
+  top: 0;
+  bottom: 0;
+  width: 1.5px;
+  background: rgba(166, 43, 54, 0.55);
+}
+.wb .wsvg {
+  position: absolute;
+  left: 44px;
+  top: 120px;
+  width: 290px;
+  height: 200px;
+  overflow: visible;
+}
+.wb .pen {
+  fill: none;
+  stroke: var(--fg);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+}
+.wb .pen2 {
+  stroke: var(--acc);
+  stroke-width: 1.4;
+  opacity: 0.55;
+}
+.wb .pencil {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  transform: translate(-4px, -30px) rotate(calc(-40deg + var(--a, 0) * 10deg));
+  transition:
+    left 0.12s linear,
+    top 0.1s linear;
+}
+.wb .pencil svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.wb .vph {
+  position: relative;
+  width: 100%;
+  transform: rotate(calc(5deg + var(--a2, 0) * 3deg));
+}
+.wb .vph .ph {
+  height: 112px;
+}
+.nf .wb .vph {
+  display: none;
+}
+.wb .tp {
+  position: absolute;
+  left: 36px;
+  top: -12px;
+  transform: rotate(-24deg);
+}
+.wb .doo {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  transform: rotate(calc(-8deg + var(--a, 0) * 16deg)) scale(calc(0.9 + var(--a2, 0) * 0.25));
+}
+.wb .doo svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wb .lbl {
+  position: absolute;
+  left: 46px;
+  top: 56px;
+  font-family: var(--disp);
+  font-size: 28px;
+  line-height: 1;
+  color: var(--fg);
+}
+.wb .play {
+  border-radius: 10px;
+  box-shadow: 0 4px 0 #6e1b24;
+}
+.wb .time {
+  font-family: var(--mono);
+}
+.wb .cap {
+  font-style: italic;
+}
+.wb .endm {
+  font-family: var(--mono);
+}
+.st-end .wb .pencil {
+  transform: translate(-4px, -30px) rotate(-40deg) translateY(-10px);
+  opacity: 0.5;
+}
+
+/* ===== C · Constelación que respira: cada estrella es una sílaba; la luna es quien habla ===== */
+.wc .hub {
+  position: absolute;
+  left: 195px;
+  top: 330px;
+  width: 0;
+  height: 0;
+}
+.wc .halo {
+  position: absolute;
+  left: -200px;
+  top: -200px;
+  width: 400px;
+  height: 400px;
+  opacity: calc(0.12 + var(--a3, 0) * 0.7);
+}
+.wc .ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  border: 1.5px solid var(--acc);
+}
+.wc .r1 {
+  width: 196px;
+  height: 196px;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a2, 0) * 0.22));
+  opacity: calc(0.5 + var(--a2, 0) * 0.5);
+}
+.wc .r2 {
+  width: 260px;
+  height: 260px;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a3, 0) * 0.3));
+  opacity: calc(0.25 + var(--a3, 0) * 0.5);
+}
+.wc .vph {
+  position: absolute;
+  left: -78px;
+  top: -78px;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  border: 1.5px solid var(--acc);
+  box-shadow: 0 0 calc(8px + var(--a2, 0) * 46px)
+    rgba(241, 220, 160, calc(0.2 + var(--a2, 0) * 0.5));
+}
+.nf .wc .vph {
+  display: none;
+}
+.wc .csvg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: 620px;
+  overflow: visible;
+}
+.wc .ln {
+  stroke: var(--acc);
+  stroke-width: 1;
+  fill: none;
+  opacity: calc(0.18 + var(--a2, 0) * 0.62);
+}
+.wc .stx {
+  fill: #f1dca0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(calc(0.6 + var(--a, 0) * var(--w, 1.2)));
+}
+.wc .stx.m {
+  transform: scale(calc(0.6 + var(--a2, 0) * var(--w, 1.2)));
+}
+.wc .stx.s {
+  transform: scale(calc(0.6 + var(--a3, 0) * var(--w, 1.2)));
+}
+.wdust {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #f1dca0;
+  opacity: 0;
+  animation: wdust 8s linear infinite;
+  pointer-events: none;
+}
+@keyframes wdust {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: calc(0.2 + var(--a2, 0) * 0.8);
+  }
+  100% {
+    transform: translateY(-140px) translateX(10px);
+    opacity: 0;
+  }
+}
+.wc .time {
+  letter-spacing: 0.2em;
+}
+.wc .cap {
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 21px;
+}
+.wc .prog {
+  height: 1.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wdust {
+    animation: none;
+  }
+}
+
+/* ---- v10 · B: sin lápiz. La voz queda escrita en la hoja como una fila de trazos de tinta, de izquierda a derecha ---- */
+.wb .pen {
+  stroke-width: 3.4;
+  opacity: 0.92;
+}
+.wb .pen2 {
+  stroke: var(--fg);
+  stroke-width: 2.2;
+  opacity: 0.3;
+}
+.wb .lbl {
+  right: 132px;
+}

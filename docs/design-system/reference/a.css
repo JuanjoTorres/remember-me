@@ -1,0 +1,938 @@
+/* A · Papel Recortado — tokens, materiales y composiciones */
+.th-a {
+  --bg: #eeddc1;
+  --fg: #1d1326;
+  --disp: 'Fraunces', Georgia, serif;
+  --body: 'Outfit', system-ui, sans-serif;
+  --acc: #77353d;
+  --onacc: #f6ebd6;
+  --c2: #35594a;
+  --c3: #d3ad77;
+  --pap: #f6ebd6;
+  --pfg: #1d1326;
+  --pap2: #eeddc1;
+  --ph1: #b79f85;
+  --ph2: #8f7862;
+  --phl: #1d1326;
+  --cutl: #f6ebd6;
+  --line: rgba(29, 19, 38, 0.25);
+  --ease: cubic-bezier(0.2, 1.25, 0.4, 1);
+  --env: #77353d;
+  --env2: #5e2630;
+  --env3: #8a4048;
+  --seal: #d3ad77;
+  --box: #77353d;
+  --box2: #5e2630;
+  --rib: #d3ad77;
+  --glow: #f6ebd6;
+  --foil: #d3ad77;
+  --foil2: #77353d;
+}
+.arch {
+  border-radius: 999px 999px 0 0;
+}
+.sh {
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.popf {
+  background: var(--acc);
+}
+.rib {
+  left: -14%;
+  right: -14%;
+  bottom: -8px;
+  height: 42px;
+  background: var(--c2);
+  color: var(--pap);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.sprig {
+  fill: var(--c2);
+}
+.sprig .by {
+  fill: #e8553d;
+}
+
+/* 0 portada */
+.a0 {
+  align-items: center;
+  text-align: center;
+  color: var(--onacc);
+  gap: 10px;
+  padding-top: 250px;
+}
+.a0-sun {
+  left: 130px;
+  top: 140px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: var(--c3);
+}
+.a0-arch {
+  left: 55px;
+  top: 230px;
+  width: 280px;
+  height: 700px;
+  background: var(--acc);
+}
+.a0-st {
+  left: 34px;
+  top: 120px;
+  width: 76px;
+  height: 76px;
+}
+.a0-st .star {
+  background: var(--c2);
+}
+.a0 p,
+.a0 h1 {
+  position: relative;
+  margin: 0;
+}
+.a0 .eye {
+  font-size: 12px;
+  letter-spacing: 0.3em;
+  color: var(--c3);
+}
+.a0 h1 {
+  font-size: 60px;
+  line-height: 1;
+  font-weight: 600;
+}
+.a0 h1 i {
+  font-weight: 400;
+}
+.a0 .tap {
+  margin-top: 120px;
+  font-size: 14px;
+}
+/* 1 arco */
+.a1-sun {
+  right: -70px;
+  top: -76px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: var(--c3);
+}
+.a1-st {
+  left: -36px;
+  top: 10px;
+  width: 46px;
+  height: 46px;
+}
+.a1-sp {
+  left: -40px;
+  bottom: 6px;
+  width: 84px;
+}
+/* 2 capas de papel */
+.a2-l {
+  left: 50%;
+  top: 40%;
+  border-radius: 50% 50% 46% 54%/55% 48% 52% 45%;
+}
+.a2-l1 {
+  width: 240px;
+  height: 320px;
+  margin: -160px 0 0 -120px;
+  box-shadow:
+    0 0 0 700px var(--c3),
+    inset 0 5px 0 rgba(29, 19, 38, 0.25);
+}
+.a2-l2 {
+  width: 284px;
+  height: 366px;
+  margin: -183px 0 0 -142px;
+  box-shadow:
+    0 0 0 700px var(--c2),
+    inset 0 5px 0 rgba(29, 19, 38, 0.25);
+}
+.a2-l3 {
+  width: 328px;
+  height: 412px;
+  margin: -206px 0 0 -164px;
+  box-shadow:
+    0 0 0 700px var(--acc),
+    inset 0 5px 0 rgba(29, 19, 38, 0.25);
+}
+.a2-msg {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  top: 590px;
+  color: var(--onacc);
+}
+/* 3 media luna */
+.a3 {
+  justify-content: flex-end;
+  padding-bottom: 80px;
+}
+.a3-moon {
+  right: -150px;
+  top: 80px;
+  width: 350px;
+  height: 350px;
+  border-radius: 50%;
+}
+.a3-dot {
+  left: 36px;
+  top: 150px;
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.a3-msg {
+  max-width: 290px;
+}
+/* 4 tríptico */
+.a4-b {
+  top: -2px;
+  bottom: -2px;
+  width: 12px;
+  background: var(--bg);
+  animation: a4b 1.3s 0.2s ease-in-out both;
+}
+@keyframes a4b {
+  from {
+    width: 36%;
+  }
+}
+.a4-b.b1 {
+  left: calc(33.3% - 6px);
+}
+.a4-b.b2 {
+  right: calc(33.3% - 6px);
+}
+.a4-st {
+  right: -22px;
+  bottom: -22px;
+  width: 60px;
+  height: 60px;
+}
+/* 5 colgante */
+.a5 {
+  padding-top: 150px;
+}
+.a5-hang {
+  transform-origin: 50% -320px;
+}
+.a5-str {
+  left: 50%;
+  bottom: 100%;
+  width: 2px;
+  height: 420px;
+  margin-left: -1px;
+  background: var(--fg);
+}
+.a5-cap {
+  left: 50%;
+  top: -12px;
+  width: 44px;
+  height: 20px;
+  margin-left: -22px;
+  background: var(--c3);
+}
+.a5 .popf {
+  border-radius: 50%;
+  background: var(--c2);
+  box-shadow: 0 0 0 8px var(--c3);
+}
+.a5 .clipb {
+  left: 0;
+  right: 0;
+  border-radius: 0 0 999px 999px;
+}
+/* 6 nombre detrás */
+.a6 {
+  justify-content: flex-end;
+  padding-bottom: 56px;
+}
+.a6-blk {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 300px;
+  background: var(--c2);
+}
+.a6-name {
+  left: -10px;
+  top: 150px;
+  font-size: 190px;
+  line-height: 1;
+  font-style: italic;
+  color: var(--acc);
+  white-space: nowrap;
+}
+.a6-clip {
+  left: 30px;
+  right: 30px;
+  top: 170px;
+  height: 380px;
+  overflow: hidden;
+}
+.nc .a6-clip {
+  display: none;
+}
+.a6-ph {
+  display: none;
+  left: 65px;
+  top: 220px;
+  width: 260px;
+  height: 330px;
+}
+.nc .a6-ph {
+  display: block;
+}
+.a6-msg {
+  color: var(--pap);
+  min-height: 190px;
+}
+/* 7 dúo */
+.a7-fw {
+  height: 400px;
+  width: 320px;
+}
+.a7-a {
+  left: 0;
+  top: 0;
+  width: 190px;
+  height: 260px;
+  box-shadow: 0 0 0 8px var(--acc);
+}
+.a7-b {
+  right: 0;
+  bottom: 0;
+  width: 180px;
+  height: 220px;
+  border-radius: 0 0 999px 999px;
+  box-shadow: 0 0 0 8px var(--c2);
+}
+.a7-st {
+  right: 30px;
+  top: 30px;
+  width: 64px;
+  height: 64px;
+}
+.a7-st .star {
+  background: var(--c3);
+}
+/* 8 trío */
+.a8 {
+  background: var(--c2);
+  color: var(--pap);
+}
+.a8-fw {
+  height: 430px;
+  width: 330px;
+}
+.a8-sheet {
+  inset: 10px 0 0 6px;
+  background: var(--pap);
+}
+.a8-a {
+  left: 22px;
+  top: 34px;
+  width: 176px;
+  height: 230px;
+  border: 8px solid #fffaf0;
+}
+.a8-b {
+  right: 10px;
+  top: 190px;
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  border: 8px solid #fffaf0;
+}
+.a8-c {
+  left: 40px;
+  bottom: 14px;
+  width: 150px;
+  height: 120px;
+  border: 8px solid #fffaf0;
+}
+.a8-st {
+  right: 26px;
+  top: 16px;
+  width: 70px;
+  height: 70px;
+}
+.a8-st .star {
+  background: var(--c3);
+}
+/* 9 carrusel */
+.a9-sun {
+  left: -50px;
+  bottom: -40px;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  background: var(--c3);
+}
+.a9-win {
+  position: relative;
+  overflow: hidden;
+  background: var(--acc);
+}
+.a9 .cy {
+  --f: translateX(100%);
+  --x: translateX(-100%);
+}
+.tone2 {
+  --ph1: #a8957c;
+  --ph2: #77353d;
+}
+.tone3 {
+  --ph1: #c9b8a0;
+  --ph2: #35594a;
+}
+.tone4 {
+  --ph1: #9c8c78;
+  --ph2: #5e2630;
+}
+.a9-n {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 14px;
+}
+.a9-n i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+
+/* ---- voz ---- */
+.hub {
+  position: absolute;
+  left: 195px;
+  top: 330px;
+  width: 0;
+  height: 0;
+}
+.va .r3 {
+  width: 340px;
+  height: 340px;
+  background: var(--c3);
+}
+.va .r2 {
+  width: 270px;
+  height: 270px;
+  background: var(--c2);
+}
+.va .r1 {
+  width: 200px;
+  height: 200px;
+  background: var(--acc);
+}
+.va .vph {
+  position: absolute;
+  left: -75px;
+  top: -75px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 6px var(--pap);
+}
+.va .play {
+  left: 157px;
+  top: 372px;
+  background: var(--pap);
+  color: var(--acc);
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.25);
+}
+.nf .v0 .play {
+  top: 292px;
+}
+.pulse {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  transform: scale(calc(0.6 + var(--a, 0) * 1.1));
+}
+.va .prog {
+  left: 95px;
+  top: 566px;
+  width: 200px;
+}
+.va .time {
+  left: 0;
+  right: 0;
+  top: 580px;
+  text-align: center;
+}
+.va .cap {
+  top: 624px;
+}
+.va .endm {
+  top: 520px;
+}
+.v1 .vph {
+  position: absolute;
+  left: 115px;
+  top: 96px;
+  width: 160px;
+  height: 200px;
+}
+.v1 .bars {
+  left: 36px;
+  top: 330px;
+  width: 318px;
+  height: 170px;
+  gap: 5px;
+}
+.v1 .bar {
+  border-radius: 0;
+}
+.v1 .bar:nth-child(3n) {
+  background: var(--c2);
+}
+.v1 .bar:nth-child(3n + 1) {
+  background: var(--c3);
+}
+.nf .v1 .bars {
+  top: 200px;
+  height: 260px;
+}
+.v2 .disc {
+  position: absolute;
+  left: -150px;
+  top: -150px;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  background: conic-gradient(var(--acc) 0 25%, var(--c2) 0 50%, var(--c3) 0 75%, var(--pap) 0);
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.22);
+}
+.v2 .r3 {
+  width: 330px;
+  height: 330px;
+  background: var(--c3);
+  --g: 0.2;
+}
+.v2 .vph {
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+}
+.v2 .hole {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: var(--pap);
+}
+
+/* ---- trivia ---- */
+.ta .q {
+  font-weight: 600;
+}
+.ta .answers .ans {
+  animation: in 0.7s var(--ease) both;
+  --f: translateY(60px) rotate(6deg);
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+  transition:
+    transform 0.4s var(--ease),
+    opacity 0.4s;
+}
+.ta .ans:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.ta .ans:nth-child(3) {
+  animation-delay: 0.3s;
+}
+.ta .ans:nth-child(4) {
+  animation-delay: 0.45s;
+}
+.ta .ans:nth-child(1) {
+  background: var(--acc);
+  color: var(--onacc);
+}
+.ta .ans:nth-child(2) {
+  background: var(--c2);
+  color: var(--onacc);
+}
+.ta .ans:nth-child(3) {
+  background: var(--c3);
+}
+.ta .ans:nth-child(4) {
+  background: var(--pap);
+}
+.ta .bk {
+  display: none;
+  position: absolute;
+  right: -12px;
+  top: -16px;
+  width: 48px;
+  height: 48px;
+  background: var(--c3);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+}
+.ta .ans.si .bk {
+  display: block;
+  animation: in 0.6s 0.2s var(--ease) both;
+  --f: scale(0) rotate(-90deg);
+}
+.ta.v0 .answers {
+  grid-template-columns: 1fr 1fr;
+}
+.ta.v0 .ans {
+  min-height: 130px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ta.v0 .ans:nth-child(1) {
+  border-radius: 999px 999px 0 0;
+}
+.ta.v0 .ans:nth-child(2) {
+  border-radius: 50%;
+}
+.ta.v0 .ans:nth-child(4) {
+  border-radius: 0 0 999px 999px;
+}
+@keyframes afall {
+  30% {
+    transform: rotate(-8deg);
+  }
+  100% {
+    transform: translateY(16px) rotate(7deg);
+    opacity: 0.4;
+  }
+}
+.ta.v0 .ans.no {
+  animation: afall 0.7s both;
+  text-decoration: line-through;
+}
+.ta.v1 .ans {
+  margin: 0 -40px;
+  padding-left: 56px;
+}
+.ta.v1 .ans:nth-child(even) {
+  --f: translateX(240px);
+}
+.ta.v1 .ans:nth-child(odd) {
+  --f: translateX(-240px);
+}
+@keyframes aout {
+  20% {
+    transform: translateX(10px);
+  }
+  100% {
+    transform: translateX(-62%);
+    opacity: 0.5;
+  }
+}
+.ta.v1 .ans.no {
+  animation: aout 0.7s both;
+  text-decoration: line-through;
+}
+.ta .ans.si {
+  transform: scale(1.05);
+  z-index: 2;
+}
+.ta.won .ans:not(.si) {
+  opacity: 0.3;
+}
+.ta .okmsg {
+  align-self: center;
+  transform: translateY(16px) rotate(-2deg);
+  background: var(--pap);
+  padding: 14px 20px;
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 22px;
+  text-align: center;
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+}
+.ta.won .okmsg {
+  transform: rotate(-2deg);
+}
+.cf {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: var(--c3);
+  width: 26px;
+  height: 26px;
+}
+.cf:nth-child(odd) {
+  background: var(--acc);
+}
+.cf.b3,
+.cf.b6 {
+  background: var(--c2);
+}
+
+/* ---- revelación ---- */
+.rg {
+  background: var(--c2);
+  color: var(--pap);
+}
+.rg .prize {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+.rg .pd {
+  color: var(--acc);
+}
+.rg .pph {
+  border-radius: 999px 999px 0 0;
+  width: 150px;
+  height: 170px;
+  align-self: center;
+}
+.rg .seal {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  width: 84px;
+  height: 84px;
+  margin-left: -42px;
+  top: 88px;
+}
+.rg .env-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 22px;
+  font-family: var(--disp);
+  font-style: italic;
+  font-size: 24px;
+  color: var(--fg);
+}
+.rg .p-main {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+.rg .p-main::after {
+  content: '';
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--c3);
+}
+.rg .p-stub {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+.rg .b-bow::before,
+.rg .b-bow::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 60px;
+  height: 60px;
+  border-radius: 50% 50% 0 50%;
+  background: var(--rib);
+}
+.rg .b-bow::before {
+  left: 0;
+}
+.rg .b-bow::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+.rg .b-lid {
+  box-shadow: 0 3px 0 rgba(29, 19, 38, 0.3);
+}
+
+/* ---- v3 · OFF de Papel Recortado: «se recoge». Las piezas se levantan de la
+   mesa como si una mano las retirase, con un giro corto y seco. 0,45 s. ---- */
+.th-a.off {
+  --odur: 0.45s;
+  --oease: cubic-bezier(0.6, 0, 0.85, 0.3);
+}
+.th-a.off .k {
+  --o: translateY(-70px) rotate(-4deg) scale(0.95);
+}
+.th-a.off .k:nth-child(even) {
+  --o: translateY(-84px) rotate(5deg) scale(0.95);
+}
+.th-a.off .k.lf {
+  --o: translateX(-170px) rotate(-7deg);
+}
+.th-a.off .k.rt {
+  --o: translateX(170px) rotate(7deg);
+}
+.th-a.off .k.pp {
+  --o: scale(0.3) rotate(25deg);
+}
+.th-a.off .k.msg {
+  --o: translateY(26px);
+}
+
+/* ---- v4 · ambiente en VISIBLE (uno o dos elementos por composición, nunca todo a la vez) ---- */
+@media (prefers-reduced-motion: no-preference) {
+  .th-a.vis .a2-l1 {
+    animation: kbr 6s ease-in-out infinite;
+  }
+  .th-a.vis .a2-l3 {
+    animation: kbr 9s ease-in-out infinite reverse;
+  }
+  .th-a.vis .a8-b {
+    animation: kfl 7s ease-in-out infinite;
+  }
+  .th-a.vis .a8-c {
+    animation: ksw 9s ease-in-out infinite;
+  }
+  .th-a.vis .tsun {
+    animation: kbr 6s ease-in-out infinite;
+  }
+}
+
+/* ---- v5 · legibilidad, formas y postal recuperada ---- */
+.a0 .eye {
+  color: var(--onacc);
+}
+.a8-a {
+  border-radius: 999px 999px 0 0;
+}
+.a8-c {
+  border-radius: 0 64px 0 64px;
+}
+.a10 {
+  background: var(--c3);
+}
+.a10-fw {
+  width: 320px;
+  height: 430px;
+}
+.a10-card {
+  inset: 0;
+  background: var(--pap);
+}
+.a10-scene {
+  left: 14px;
+  right: 14px;
+  top: 14px;
+  height: 240px;
+  overflow: hidden;
+  background: var(--c2);
+}
+.a10-moon {
+  left: 34px;
+  top: 30px;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--pap);
+}
+.a10-h1 {
+  left: -90px;
+  top: 120px;
+  width: 310px;
+  height: 240px;
+  border-radius: 50%;
+  background: #2a483b;
+}
+.a10-h2 {
+  left: 90px;
+  top: 140px;
+  width: 320px;
+  height: 240px;
+  border-radius: 50%;
+  background: var(--acc);
+}
+.a10-t1 {
+  left: 24px;
+  top: 96px;
+  width: 44px;
+  height: 80px;
+  background: var(--c3);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.a10-t2 {
+  left: 60px;
+  top: 122px;
+  width: 32px;
+  height: 58px;
+  background: var(--pap);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.a10-sn {
+  left: -50px;
+  top: 196px;
+  width: 420px;
+  height: 200px;
+  border-radius: 50%;
+  background: var(--pap);
+}
+.a10-ttl {
+  left: 22px;
+  top: 272px;
+  margin: 0;
+  font-size: 40px;
+  line-height: 1;
+  font-weight: 600;
+  color: var(--acc);
+}
+.a10-ttl i {
+  font-weight: 400;
+}
+.a10-ln {
+  left: 22px;
+  right: 22px;
+  top: 334px;
+  height: 2px;
+  background: var(--c3);
+}
+.a10-no {
+  left: 22px;
+  top: 350px;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  color: #4b3f57;
+}
+.a10-ph {
+  right: -16px;
+  top: -34px;
+  width: 156px;
+  height: 190px;
+  --t: rotate(6deg);
+  --f: scale(1.9) rotate(6deg);
+  filter: drop-shadow(0 3px 0 rgba(29, 19, 38, 0.22));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .th-a.vis .a10-moon {
+    animation: kfl 8s ease-in-out infinite;
+  }
+}
+
+/* ---- v6 · «capas de papel»: la foto se ajusta a la ventana, no al escenario, para que la cara quepa en el hueco ---- */
+.stage .a2 .ph.full {
+  inset: auto;
+  left: 50%;
+  top: 40%;
+  width: 252px;
+  height: 332px;
+  margin: -166px 0 0 -126px;
+}
+
+/* ---- v7 · familia sello en A: trío con sello cuadrado de ventana circular; premio con sello ondulado de ventana en arco ---- */
+.a8-b {
+  width: 150px;
+  height: 150px;
+  border: 0;
+  border-radius: 0;
+  --frc: #fffaf0;
+  filter: drop-shadow(0 3px 0 rgba(29, 19, 38, 0.22));
+}
+.a10-ph {
+  --frc: #fffaf0;
+  height: 206px;
+}
+.xpst .ph {
+  background: var(--ph1);
+}

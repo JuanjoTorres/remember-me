@@ -1,7 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import {
   type CardInput,
   checkAddCard,
+  checkArtDirection,
   checkRevealTemplate,
   type CreateGiftRequest,
   type CreateGiftResponse,
@@ -10,6 +11,7 @@ import {
   freeGiftExpiry,
   type GiftEditorView,
   type GiftLockedDetails,
+  type ImageMeta,
   MAX_CARDS_HARD_LIMIT,
   planOf,
   type PlanCheck,
@@ -17,12 +19,17 @@ import {
   type PublicGift,
   parseLink,
   type UpdateGiftRequest,
+  type VoiceCurve,
 } from '@remember-me/shared-types';
 import { GiftGrantService } from '../../shared/auth/gift-grant.service.js';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 import { Prisma } from '../../generated/prisma/client.js';
-import { GiftDeletedEvent, PaymentUnappliedEvent } from '../../shared/events/contracts.js';
+import {
+  GiftDeletedEvent,
+  GiftMediaUsedEvent,
+  PaymentUnappliedEvent,
+} from '../../shared/events/contracts.js';
 import { EventBus } from '../../shared/events/event-bus.js';
 import { AppError } from '../../shared/http/app-error.js';
 import { PrismaService } from '../../shared/prisma/prisma.service.js';
@@ -61,6 +68,37 @@ function locked(scope: GiftLockedDetails['scope'], message: string): AppError {
   return new AppError('GIFT_LOCKED', message, details);
 }
 
+/**
+ * What is measured in a file (the size and subject of a photo, the curve of a voice) is written
+ * by the media module, never by the editor: whatever a request says about it is dropped. A card
+ * keeps what was measured while it points at the same file. Returns the card to store and the
+ * files it uses that have nothing measured yet.
+ */
+function withStoredMeasurements(
+  card: CardInput,
+  stored?: Prisma.JsonValue,
+): { card: CardInput; unmeasured: string[] } {
+  if (card.type === 'TRIVIA') return { card, unmeasured: [] };
+  const before = (stored ?? {}) as {
+    imageUrl?: string | null;
+    imageMeta?: ImageMeta | null;
+    audioUrl?: string;
+    voiceCurve?: VoiceCurve | null;
+  };
+  const { imageUrl } = card.payload;
+  const imageMeta =
+    imageUrl !== null && before.imageUrl === imageUrl ? (before.imageMeta ?? null) : null;
+  // A size without a subject is asked for again: the faces may not have been looked for yet.
+  const unmeasured = imageUrl !== null && (imageMeta?.subject ?? null) === null ? [imageUrl] : [];
+  if (card.type === 'PHOTO_TEXT') {
+    return { card: { ...card, payload: { ...card.payload, imageMeta } }, unmeasured };
+  }
+  const { audioUrl } = card.payload;
+  const voiceCurve = before.audioUrl === audioUrl ? (before.voiceCurve ?? null) : null;
+  if (voiceCurve === null) unmeasured.push(audioUrl);
+  return { card: { ...card, payload: { ...card.payload, imageMeta, voiceCurve } }, unmeasured };
+}
+
 /** What a request to the editor endpoints presents. */
 export interface EditAccess {
   /** The gift's edit token. */
@@ -91,6 +129,8 @@ function publishData(gift: Pick<GiftWithCards, 'isPremium'>, now = new Date()) {
 
 @Injectable()
 export class GiftsService {
+  private readonly logger = new Logger('Gifts');
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly grants: GiftGrantService,
@@ -146,6 +186,12 @@ export class GiftsService {
           'This reveal is part of the full experience',
         );
       }
+      if (changes.artDirection && planApplies(current)) {
+        assertPlanAllows(
+          checkArtDirection(planOf(current), changes.artDirection),
+          'This look is part of the full experience',
+        );
+      }
       if (current.status === 'PUBLISHED' && reveal?.headline === '') {
         throw new AppError('GIFT_INCOMPLETE', 'A published gift needs its surprise', {
           missing: ['REVEAL_HEADLINE'],
@@ -157,6 +203,7 @@ export class GiftsService {
           recipientName: changes.recipientName,
           senderName: changes.senderName,
           locale: changes.locale,
+          artDirection: changes.artDirection,
           revealTemplate: reveal?.template,
           revealHeadline: reveal?.headline,
           revealMessage: reveal?.message,
@@ -169,9 +216,10 @@ export class GiftsService {
     return this.view(updated, access);
   }
 
-  async addCard(giftId: string, access: EditAccess, card: CardInput): Promise<GiftEditorView> {
+  async addCard(giftId: string, access: EditAccess, input: CardInput): Promise<GiftEditorView> {
     await this.authorize(giftId, access);
-    this.mediaPolicy(giftId).assertCard(card);
+    this.mediaPolicy(giftId).assertCard(input);
+    const { card, unmeasured } = withStoredMeasurements(input);
 
     await this.prisma.$transaction(async (tx) => {
       // Locked so that two concurrent requests cannot both pass the card limit.
@@ -192,6 +240,7 @@ export class GiftsService {
         data: { giftId, type: card.type, payload: card.payload, position: lastPosition + 1 },
       });
     });
+    await this.askForMeasurements(giftId, unmeasured);
     return this.view(await this.load(giftId), access);
   }
 
@@ -199,21 +248,24 @@ export class GiftsService {
     giftId: string,
     access: EditAccess,
     cardId: string,
-    card: CardInput,
+    input: CardInput,
   ): Promise<GiftEditorView> {
     await this.authorize(giftId, access);
-    this.mediaPolicy(giftId).assertCard(card);
-    await this.prisma.$transaction(async (tx) => {
+    this.mediaPolicy(giftId).assertCard(input);
+    const unmeasured = await this.prisma.$transaction(async (tx) => {
       // Locked, like every other edit: the window closing is decided on one consistent read.
       const gift = await this.lock(tx, giftId);
       this.assertEditable(gift, access);
       const existing = gift.cards.find((candidate) => candidate.id === cardId);
       if (!existing) throw new AppError('NOT_FOUND', 'Card not found');
-      if (existing.type !== card.type) {
+      if (existing.type !== input.type) {
         throw new AppError('VALIDATION_ERROR', 'The type of a card cannot change');
       }
+      const { card, unmeasured } = withStoredMeasurements(input, existing.payload);
       await tx.giftCard.update({ where: { id: cardId }, data: { payload: card.payload } });
+      return unmeasured;
     });
+    await this.askForMeasurements(giftId, unmeasured);
     return this.view(await this.load(giftId), access);
   }
 
@@ -278,6 +330,7 @@ export class GiftsService {
         const proFeatures = proFeaturesOf({
           cards: gift.cards,
           reveal: { template: gift.revealTemplate },
+          artDirection: gift.artDirection,
         });
         if (!gift.isPremium && proFeatures.length > 0) {
           // Editing was free; what the gift ended up using is paid for here, once.
@@ -403,6 +456,51 @@ export class GiftsService {
         giftId,
         reason: 'GIFT_NOT_FOUND',
       });
+    }
+  }
+
+  /**
+   * Writes what the media module measured in a file into every card of the gift that uses it.
+   * It is not an edit: it also reaches a published or locked gift. Running it again with the same
+   * values changes nothing, and a gift or a card that is gone is simply not written.
+   */
+  async applyMeasurement(
+    giftId: string,
+    url: string,
+    imageMeta: ImageMeta | null,
+    voiceCurve: VoiceCurve | null,
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      // The row lock keeps a card being saved at the same time from overwriting this.
+      const locked = await tx.$queryRaw<
+        unknown[]
+      >`SELECT id FROM gifts WHERE id = ${giftId}::uuid FOR UPDATE`;
+      if (locked.length === 0) return;
+      const cards = await tx.giftCard.findMany({ where: { giftId } });
+      for (const card of cards) {
+        if (card.type === 'TRIVIA') continue;
+        const payload = card.payload as Prisma.JsonObject;
+        const next: Prisma.JsonObject = { ...payload };
+        if (imageMeta !== null && payload['imageUrl'] === url) next['imageMeta'] = imageMeta;
+        if (voiceCurve !== null && card.type === 'AUDIO_NOTE' && payload['audioUrl'] === url) {
+          next['voiceCurve'] = voiceCurve;
+        }
+        if (JSON.stringify(next) === JSON.stringify(payload)) continue;
+        await tx.giftCard.update({ where: { id: card.id }, data: { payload: next } });
+      }
+    });
+  }
+
+  /**
+   * Tells the media module which files a saved card uses without measurements. A card is saved
+   * whether or not this works: what is missing arrives later, or the card is shown without it.
+   */
+  private async askForMeasurements(giftId: string, urls: string[]): Promise<void> {
+    if (urls.length === 0) return;
+    try {
+      await this.events.publish(GiftMediaUsedEvent, { giftId, urls });
+    } catch (error) {
+      this.logger.warn(`Could not ask for the measurements of ${giftId}: ${String(error)}`);
     }
   }
 

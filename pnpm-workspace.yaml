@@ -6,6 +6,7 @@ allowBuilds:
   '@prisma/engines': true
   '@swc/core': true
   cpu-features: false
+  ffmpeg-static: true
   prisma: true
   protobufjs: false
   sharp: true

@@ -75,6 +75,11 @@ panel, or how the edit token is kept.
 - Images: `compressImage` (`apps/web/src/features/gift-creator/compress-image.ts`) scales the longest edge
   down to `MEDIA_LIMITS.imageMaxEdge`, re-encodes as JPEG, and keeps the original file if the result is not
   smaller or the browser cannot decode it. `fitWithin` is the pure part. The server converts to WebP.
+- The editor measures nothing in the files and sends no `imageMeta` or `voiceCurve`: the API measures
+  each upload in the background and writes the result into the cards (owner decision, 2026-12-01;
+  `.claude/skills/backend/references/media-qr.md`). The card in the editor's state may therefore lack a
+  measurement that the next `GET` already has; the editor does not use them, the preview reads the gift
+  again.
 - Audio: recording is offered only when `canRecord()` is true (MediaRecorder supports `RECORDING_TYPE`).
   It stops by itself after `MAX_RECORDING_MS`. Files larger than `MEDIA_LIMITS.audioMaxBytes` are refused
   before upload. Closing the form while recording releases the microphone and discards the take.

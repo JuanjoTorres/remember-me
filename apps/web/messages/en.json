@@ -155,6 +155,7 @@
       "CARD_TYPE": "Voice notes and trivia are part of the full experience.",
       "AUDIO_UPLOAD": "Voice notes are part of the full experience.",
       "REVEAL_TEMPLATE": "The scratch card, the boarding pass and the gift box are part of the full experience.",
+      "ART_DIRECTION": "This look is part of the full experience.",
       "QR_FORMAT": "The print-quality QR code is part of the full experience.",
       "CUSTOM_SLUG": "A custom link comes with the full experience.",
       "WATERMARK": "Upgrade this gift to remove “Created with {brand}” from the end.",
@@ -195,7 +196,8 @@
       "EXTRA_CARDS": "More than {max} cards",
       "VOICE_NOTE": "Voice note",
       "TRIVIA": "Trivia",
-      "PREMIUM_REVEAL": "Premium reveal"
+      "PREMIUM_REVEAL": "Premium reveal",
+      "PREMIUM_ART_DIRECTION": "Premium look"
     },
     "featureForever": "An eternal memory: it never expires",
     "featureForeverHint": "Free gifts are deleted {months, plural, one {# month} other {# months}} after they are published.",

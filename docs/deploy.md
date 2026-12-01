@@ -93,6 +93,10 @@ How to check a dump by restoring it into a scratch database is in
 - **Expired gifts:** every night (03:15 UTC) the API deletes drafts older than 7 days and free gifts
   published more than three months ago, with their files in R2. Paid gifts are never deleted. Look for
   `GiftLifecycle` in the API logs.
+- **Measuring uploads:** after each upload the API measures the file in the background (the size and
+  faces of a photo, the loudness of a voice note). Looking for faces takes about 200 MB of memory in the
+  API once the first photo arrives; `MEDIA_FACE_DETECTION=off` in the host `.env` switches it off. Look
+  for `MediaMeasurement` in the API logs.
 - **Anniversary email:** switched off for now (technical debt). The API schedules no email job, so
   `MAIL_DRIVER` stays `log` and no mail provider has to be set up.
 - **Guessing links:** a client that opens 30 links leading to no gift within ten minutes is refused every

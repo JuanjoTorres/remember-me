@@ -27,9 +27,11 @@
   3. El webhook de Stripe en `payments` emite `PaymentSucceededEvent` (con el `customerEmail` del comprador); el módulo `gifts` se suscribe para activar `isPremium = true`, quitar la caducidad y publicar el regalo.
   4. Idempotencia obligatoria en webhooks guardando `eventId` en la tabla `payment_webhook_logs`.
 - **Multimedia y QR:** Optimización de imágenes a WebP con `sharp`, subida de imágenes y audios (M4A/MP3) a almacenamiento compatible S3 (**Cloudflare R2**), y generación de códigos QR dinámicos apuntando al enlace del regalo, `<WEB_ORIGIN>/<código>` o `<WEB_ORIGIN>/<código>/for/<nombre>`.
+- **Medición de los archivos (decisión del propietario, 2026-12-01):** lo que la experiencia del destinatario necesita saber de una foto (tamaño, caras, punto de interés) y de una nota de voz (curva de volumen) lo mide el módulo `media` en segundo plano después de la subida y llega a las tarjetas por eventos. Ni una subida ni un guardado esperan a la medición ni fallan por ella; el editor no mide nada. Detalle en `.claude/skills/backend/references/media-qr.md`.
 
 ## 4. Reglas de Arquitectura del Frontend (`apps/web`)
-- **Feature-Sliced / Feature-Based (`src/features/`):** `gift-creator`, `gift-experience`, `gift-reveal`, `checkout` y `shared/`.
+- **Feature-Sliced / Feature-Based (`src/features/`):** `gift-creator`, `gift-experience`, `gift-reveal`, `art-directions`, `checkout` y `shared/`.
+- **Design System del destinatario (decisión del propietario, 2026-12-01):** la experiencia del destinatario se rediseña por fases con tres direcciones artísticas: Cuaderno de Invierno (gratuita), Papel Recortado y Correo de Medianoche (de pago). Su material visual vive en la feature `art-directions`, que forma parte de la ruta del destinatario y cumple sus mismas prohibiciones de importación; hoy contiene los tokens, las hojas de estilo portadas y los datos de cada dirección, y todavía ninguna ruta la muestra. Una dirección de pago cuenta como función `PRO` al publicar. El diseño está en `docs/design-system/` y el plan, las decisiones y el estado de cada fase en `.claude/skills/frontend/references/design-system.md`.
 - **Ruta crítica del QR (`app/(gift)`: `/[code]` y `/[code]/for/[name]`):**
   - Layout aislado a pantalla completa (`100dvh`), ultra ligero; prohibido importar componentes del editor (`gift-creator`) o librerías de Stripe aquí.
   - Precarga en segundo plano (`usePreloadMedia`) de imágenes y audios de las tarjetas siguientes mientras el usuario visualiza la actual.
@@ -49,7 +51,7 @@ El conocimiento detallado del repo vive en `.claude/skills/<área>/`: un `SKILL.
 | Si vas a tocar… | Skill | Ejemplos de referencias |
 | --- | --- | --- |
 | `apps/api/**`, `packages/shared-types/**` | `backend` | `endpoints.md`, `payments.md`, `events.md`, `database.md`, `contracts.md`, `config-env.md` |
-| `apps/web/**` | `frontend` | `routes.md`, `gift-creator.md`, `checkout.md`, `gift-experience.md`, `i18n-and-brand.md`, `ui-system.md` |
+| `apps/web/**` | `frontend` | `routes.md`, `gift-creator.md`, `checkout.md`, `gift-experience.md`, `design-system.md`, `i18n-and-brand.md`, `ui-system.md` |
 | `deploy/**`, `.github/**`, `scripts/**`, `compose.yaml`, Dockerfiles, `docs/deploy.md`, o cualquier operación en un servidor | `ops` | `environments.md`, `pipeline.md`, `stack.md`, `operations.md`, `local.md` |
 
 - **Cargar antes de editar:** antes de modificar un archivo de un área hay que cargar su skill y abrir solo la referencia que corresponde al cambio. El hook `.claude/hooks/skill-gate.mjs` (configurado en `.claude/settings.json`) rechaza la edición si la skill no se ha cargado en la sesión. Un cambio que cruza áreas (p. ej. un endpoint nuevo y su pantalla) carga las dos.

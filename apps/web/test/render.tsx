@@ -25,6 +25,7 @@ export function giftView(overrides: Partial<GiftEditorView> = {}): GiftEditorVie
     plan,
     capabilities: PLAN_CAPABILITIES[plan],
     locale: 'en',
+    artDirection: 'WINTER_NOTEBOOK',
     recipientName: 'Ana',
     senderName: 'Juan',
     reveal: { template: 'BASIC', headline: 'Lisbon!', message: '', detail: '', imageUrl: null },
@@ -47,6 +48,6 @@ export function photoCards(count: number): GiftEditorView['cards'] {
     id: `00000000-0000-4000-8000-00000000000${position}`,
     position,
     type: 'PHOTO_TEXT' as const,
-    payload: { text: `Card ${position + 1}`, imageUrl: null },
+    payload: { text: `Card ${position + 1}`, imageUrl: null, imageMeta: null },
   }));
 }

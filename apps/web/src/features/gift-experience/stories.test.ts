@@ -6,13 +6,19 @@ const photo = (id: string, imageUrl: string | null): Card => ({
   id,
   position: 0,
   type: 'PHOTO_TEXT',
-  payload: { text: id, imageUrl },
+  payload: { text: id, imageUrl, imageMeta: null },
 });
 const audio = (id: string): Card => ({
   id,
   position: 0,
   type: 'AUDIO_NOTE',
-  payload: { audioUrl: `${id}.m4a`, imageUrl: `${id}.webp`, caption: '' },
+  payload: {
+    audioUrl: `${id}.m4a`,
+    voiceCurve: null,
+    imageUrl: `${id}.webp`,
+    imageMeta: null,
+    caption: '',
+  },
 });
 const trivia = (id: string): Card => ({
   id,

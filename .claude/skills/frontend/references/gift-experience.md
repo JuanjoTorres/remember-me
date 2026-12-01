@@ -109,7 +109,9 @@ cancelled by garbage collection. The reveal photo is included when the reveal is
 
 ## Decisions
 
-None recorded yet.
+- 2026-12-01: this feature will be rebuilt on the recipient Design System, in phases. The decisions and the plan
+  are in `.claude/skills/frontend/references/design-system.md`; this file describes the code as it is
+  today.
 
 ## Change checklist
 

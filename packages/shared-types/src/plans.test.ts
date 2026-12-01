@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkAddCard,
+  checkArtDirection,
+  DEFAULT_ART_DIRECTION,
   checkQrFormat,
   checkRevealTemplate,
   PLAN_CAPABILITIES,
@@ -52,7 +54,13 @@ describe('plan capabilities', () => {
     const photos = Array.from({ length: PLAN_CAPABILITIES.FREE.maxCards ?? 0 }, () => ({
       type: 'PHOTO_TEXT' as const,
     }));
-    expect(proFeaturesOf({ cards: photos, reveal: { template: 'BASIC' } })).toEqual([]);
+    expect(
+      proFeaturesOf({
+        cards: photos,
+        reveal: { template: 'BASIC' },
+        artDirection: DEFAULT_ART_DIRECTION,
+      }),
+    ).toEqual([]);
   });
 
   it('lists each paid feature a gift uses, once', () => {
@@ -61,14 +69,34 @@ describe('plan capabilities', () => {
       { length: (PLAN_CAPABILITIES.FREE.maxCards ?? 0) + 1 },
       () => photo,
     );
-    expect(proFeaturesOf({ cards: overTheLimit, reveal: { template: 'BASIC' } })).toEqual([
-      'EXTRA_CARDS',
-    ]);
+    expect(
+      proFeaturesOf({
+        cards: overTheLimit,
+        reveal: { template: 'BASIC' },
+        artDirection: DEFAULT_ART_DIRECTION,
+      }),
+    ).toEqual(['EXTRA_CARDS']);
     expect(
       proFeaturesOf({
         cards: [{ type: 'AUDIO_NOTE' }, { type: 'AUDIO_NOTE' }, { type: 'TRIVIA' }],
         reveal: { template: 'TICKET' },
+        artDirection: 'MIDNIGHT_POST',
       }),
-    ).toEqual(['VOICE_NOTE', 'TRIVIA', 'PREMIUM_REVEAL']);
+    ).toEqual(['VOICE_NOTE', 'TRIVIA', 'PREMIUM_REVEAL', 'PREMIUM_ART_DIRECTION']);
+  });
+
+  it('gives FREE the winter notebook only, and PREMIUM the three art directions', () => {
+    expect(DEFAULT_ART_DIRECTION).toBe('WINTER_NOTEBOOK');
+    expect(checkArtDirection('FREE', 'WINTER_NOTEBOOK')).toEqual({ allowed: true });
+    for (const artDirection of ['PAPER_CUT', 'MIDNIGHT_POST'] as const) {
+      expect(checkArtDirection('FREE', artDirection)).toEqual({
+        allowed: false,
+        capability: 'ART_DIRECTION',
+      });
+      expect(checkArtDirection('PREMIUM', artDirection)).toEqual({ allowed: true });
+      expect(proFeaturesOf({ cards: [], reveal: { template: 'BASIC' }, artDirection })).toEqual([
+        'PREMIUM_ART_DIRECTION',
+      ]);
+    }
   });
 });

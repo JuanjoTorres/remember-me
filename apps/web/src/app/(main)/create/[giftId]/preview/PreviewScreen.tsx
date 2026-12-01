@@ -22,6 +22,7 @@ export function toPreviewGift(gift: GiftEditorView): PublicGift {
   return {
     slug: gift.slug,
     locale: gift.locale,
+    artDirection: gift.artDirection,
     recipientName: gift.recipientName,
     senderName: gift.senderName,
     cards: gift.cards,

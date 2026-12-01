@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import {
   ApiErrorSchema,
   CreateGiftResponseSchema,
+  DEFAULT_ART_DIRECTION,
   DRAFT_TTL_DAYS,
   EDIT_GRACE_HOURS,
   freeGiftExpiry,
@@ -20,7 +21,11 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { GRANT_TTL_SECONDS } from '../src/shared/auth/gift-grant.service.js';
 import { GiftsService } from '../src/modules/gifts/gifts.service.js';
-import { GiftDeletedEvent, PaymentSucceededEvent } from '../src/shared/events/contracts.js';
+import {
+  GiftDeletedEvent,
+  MediaMeasuredEvent,
+  PaymentSucceededEvent,
+} from '../src/shared/events/contracts.js';
 import { EventBus } from '../src/shared/events/event-bus.js';
 import { PrismaService } from '../src/shared/prisma/prisma.service.js';
 import { createTestApp } from './create-test-app.js';
@@ -194,6 +199,7 @@ describe('gifts', () => {
       ['a voice note', 'VOICE_NOTE'],
       ['a trivia', 'TRIVIA'],
       ['a premium reveal', 'PREMIUM_REVEAL'],
+      ['a paid art direction', 'PREMIUM_ART_DIRECTION'],
     ] as const)('asks for payment when the gift has %s', async (_what, feature) => {
       const { gift, client } = await readyDraft();
       if (feature === 'EXTRA_CARDS') {
@@ -204,6 +210,9 @@ describe('gifts', () => {
       if (feature === 'TRIVIA') await client.addCard(triviaCard).expect(201);
       if (feature === 'PREMIUM_REVEAL') {
         await client.update({ reveal: { template: 'TICKET' } }).expect(200);
+      }
+      if (feature === 'PREMIUM_ART_DIRECTION') {
+        await client.update({ artDirection: 'PAPER_CUT' }).expect(200);
       }
 
       const response = await client.publish().expect(402);
@@ -305,6 +314,44 @@ describe('gifts', () => {
       await client.update({ reveal: { template: 'BASIC' } }).expect(200);
     });
 
+    it('blocks the paid art directions on a free gift', async () => {
+      const { client, gift } = await publishedGift();
+      expect(gift.artDirection).toBe(DEFAULT_ART_DIRECTION);
+      for (const artDirection of ['PAPER_CUT', 'MIDNIGHT_POST']) {
+        const response = await client.update({ artDirection }).expect(402);
+        expect(response.body).toMatchObject({
+          code: 'PREMIUM_REQUIRED',
+          details: { capability: 'ART_DIRECTION' },
+        });
+      }
+      await client.update({ artDirection: DEFAULT_ART_DIRECTION }).expect(200);
+      await client.update({ artDirection: 'NEON' }).expect(400);
+    });
+
+    it('shows the recipient the art direction of a paid gift', async () => {
+      const { gift, editToken } = await createGift(app);
+      await makePremium(app, gift.id);
+      const client = editor(app, gift.id, editToken);
+      await client.addCard(photoCard()).expect(201);
+      await client
+        .update({
+          recipientName: 'Ana',
+          artDirection: 'MIDNIGHT_POST',
+          reveal: { headline: 'Surprise' },
+        })
+        .expect(200);
+      const view = GiftEditorViewSchema.parse((await client.publish().expect(200)).body);
+      expect(view).toMatchObject({
+        artDirection: 'MIDNIGHT_POST',
+        proFeatures: ['PREMIUM_ART_DIRECTION'],
+      });
+      const shown = PublicGiftSchema.parse(
+        (await http().get(`/public/gifts/${view.slug}`).expect(200)).body,
+      );
+      expect(shown.artDirection).toBe('MIDNIGHT_POST');
+      await client.update({ artDirection: 'PAPER_CUT' }).expect(200);
+    });
+
     it('lifts every limit once the gift is premium', async () => {
       const { gift, editToken } = await createGift(app);
       await makePremium(app, gift.id);
@@ -327,6 +374,151 @@ describe('gifts', () => {
       expect(view).toMatchObject({ plan: 'PREMIUM', reveal: { template: 'SCRATCH_CARD' } });
       expect(view.cards).toHaveLength(7);
       expect(view.capabilities.watermark).toBe(false);
+    });
+  });
+
+  describe('what is measured in the files', () => {
+    const subject = { faces: 2, shot: 'group', focusX: 0.4, focusY: 0.3 };
+    const imageMeta = { width: 1200, height: 1600, subject };
+    const voiceCurve = { rate: 20, levels: '00149cfkz' };
+    const measured = (giftId: string, url: string, found: object) =>
+      app
+        .get(EventBus)
+        .publish(MediaMeasuredEvent, { giftId, url, imageMeta: null, voiceCurve: null, ...found });
+
+    async function giftWithMedia() {
+      const { gift, editToken } = await createGift(app);
+      await makePremium(app, gift.id);
+      const client = editor(app, gift.id, editToken);
+      const imageUrl = mediaUrl(gift.id, 'photo.webp');
+      const audioUrl = mediaUrl(gift.id, 'voice.m4a');
+      await client.addCard({ type: 'PHOTO_TEXT', payload: { imageUrl } }).expect(201);
+      await client.addCard({ type: 'AUDIO_NOTE', payload: { audioUrl, imageUrl } }).expect(201);
+      const payloads = async () =>
+        GiftEditorViewSchema.parse((await client.get().expect(200)).body).cards.map(
+          (card) => card.payload,
+        );
+      return { gift, client, imageUrl, audioUrl, payloads };
+    }
+
+    it('does not take them from the editor', async () => {
+      const { gift, editToken } = await createGift(app);
+      const client = editor(app, gift.id, editToken);
+      const imageUrl = mediaUrl(gift.id, 'photo.webp');
+      const audioUrl = mediaUrl(gift.id, 'voice.m4a');
+      const photo = await client
+        .addCard({ type: 'PHOTO_TEXT', payload: { imageUrl, imageMeta } })
+        .expect(201);
+      const voice = await client
+        .addCard({ type: 'AUDIO_NOTE', payload: { audioUrl, voiceCurve, imageUrl, imageMeta } })
+        .expect(201);
+      expect(photo.body.cards[0].payload).toMatchObject({ imageUrl, imageMeta: null });
+      expect(voice.body.cards[1].payload).toMatchObject({ voiceCurve: null, imageMeta: null });
+      const edited = await client
+        .updateCard(voice.body.cards[1].id, {
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl, voiceCurve, imageUrl, imageMeta, caption: 'Listen' },
+        })
+        .expect(200);
+      expect(edited.body.cards[1].payload).toMatchObject({
+        caption: 'Listen',
+        voiceCurve: null,
+        imageMeta: null,
+      });
+    });
+
+    it('writes what the media module measured into every card that uses the file', async () => {
+      const { gift, client, imageUrl, audioUrl, payloads } = await giftWithMedia();
+      await measured(gift.id, imageUrl, { imageMeta });
+      await measured(gift.id, audioUrl, { voiceCurve });
+      expect(await payloads()).toMatchObject([{ imageMeta }, { voiceCurve, imageMeta }]);
+
+      await client.update({ recipientName: 'Ana', reveal: { headline: 'Surprise' } }).expect(200);
+      const view = GiftEditorViewSchema.parse((await client.publish().expect(200)).body);
+      const shown = PublicGiftSchema.parse(
+        (await http().get(`/public/gifts/${view.slug}`).expect(200)).body,
+      );
+      expect(shown.cards.map((card) => card.payload)).toMatchObject([
+        { imageMeta },
+        { voiceCurve, imageMeta },
+      ]);
+    });
+
+    it('accepts the same measurement again, and one for a gift or a file nobody uses', async () => {
+      const { gift, imageUrl, payloads } = await giftWithMedia();
+      await measured(gift.id, imageUrl, { imageMeta });
+      const before = await payloads();
+      await measured(gift.id, imageUrl, { imageMeta });
+      await measured(gift.id, mediaUrl(gift.id, 'other.webp'), { imageMeta });
+      // A voice curve says nothing about a photo, even with the URL of one.
+      await measured(gift.id, imageUrl, { voiceCurve });
+      await measured(randomUUID(), imageUrl, { imageMeta });
+      expect(await payloads()).toEqual(before);
+    });
+
+    it('reaches a gift that can no longer be edited', async () => {
+      const { gift, client, imageUrl, payloads } = await giftWithMedia();
+      await client.update({ recipientName: 'Ana', reveal: { headline: 'Surprise' } }).expect(200);
+      await client.publish().expect(200);
+      await app.get(PrismaService).gift.update({
+        where: { id: gift.id },
+        data: { publishedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000) },
+      });
+      expect((await client.get().expect(200)).body.locked).toBe(true);
+      await measured(gift.id, imageUrl, { imageMeta });
+      expect(await payloads()).toMatchObject([{ imageMeta }, { imageMeta }]);
+    });
+
+    it('keeps them while a card points at the same file and drops them when it changes', async () => {
+      const { gift, client, imageUrl, audioUrl, payloads } = await giftWithMedia();
+      await measured(gift.id, imageUrl, { imageMeta });
+      await measured(gift.id, audioUrl, { voiceCurve });
+      const [, voice] = GiftEditorViewSchema.parse((await client.get().expect(200)).body).cards;
+      await client
+        .updateCard(voice!.id, {
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl, imageUrl, caption: 'Edited' },
+        })
+        .expect(200);
+      expect((await payloads())[1]).toMatchObject({ caption: 'Edited', voiceCurve, imageMeta });
+
+      await client
+        .updateCard(voice!.id, {
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl: mediaUrl(gift.id, 'second.m4a'), imageUrl: null },
+        })
+        .expect(200);
+      expect((await payloads())[1]).toMatchObject({ voiceCurve: null, imageMeta: null });
+    });
+
+    it('refuses measurements out of range', async () => {
+      const { gift, editToken } = await createGift(app);
+      const client = editor(app, gift.id, editToken);
+      const imageUrl = mediaUrl(gift.id, 'photo.webp');
+      for (const bad of [
+        { ...imageMeta, subject: { ...subject, focusX: 2 } },
+        { ...imageMeta, subject: { ...subject, shot: 'selfie' } },
+        { ...imageMeta, height: 0 },
+      ]) {
+        const response = await client
+          .addCard({ type: 'PHOTO_TEXT', payload: { imageUrl, imageMeta: bad } })
+          .expect(400);
+        expect(response.body.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('still reads a card stored before there were measurements', async () => {
+      const { gift, editToken } = await createGift(app);
+      await app.get(PrismaService).giftCard.create({
+        data: {
+          giftId: gift.id,
+          position: 0,
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl: mediaUrl(gift.id, 'voice.m4a'), imageUrl: null, caption: '' },
+        },
+      });
+      const view = GiftEditorViewSchema.parse((await editor(app, gift.id, editToken).get()).body);
+      expect(view.cards[0]?.payload).toMatchObject({ voiceCurve: null, imageMeta: null });
     });
   });
 

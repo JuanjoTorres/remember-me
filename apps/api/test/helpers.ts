@@ -13,7 +13,7 @@ export function mediaUrl(giftId: string, fileName: string): string {
 }
 
 export function photoCard(text = 'Remember this?'): CardInput {
-  return { type: 'PHOTO_TEXT', payload: { text, imageUrl: null } };
+  return { type: 'PHOTO_TEXT', payload: { text, imageUrl: null, imageMeta: null } };
 }
 
 /** A name for a custom link that no other test uses, e.g. "te-quiero-1a2b3c4d". */
