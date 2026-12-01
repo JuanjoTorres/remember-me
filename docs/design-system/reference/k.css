@@ -1,0 +1,1678 @@
+/* Kardoo · base común de la biblioteca. Estructura y movimiento; no sabe de estética.
+   Cada estética (a.css, b.css, c.css) aporta tokens, materiales y decoración. */
+body {
+  margin: 0;
+}
+.board {
+  width: 390px;
+}
+.stage {
+  width: 390px;
+  height: 844px;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  --ar: 3/4;
+}
+.stage * {
+  box-sizing: border-box;
+}
+.oV {
+  --ar: 3/4;
+}
+.oH {
+  --ar: 4/3;
+}
+.oS {
+  --ar: 1/1;
+}
+.stage .abs {
+  position: absolute;
+}
+.disp {
+  font-family: var(--disp);
+}
+
+/* ---- composición ---- */
+.cp {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  padding: 56px 30px;
+}
+.fw {
+  position: relative;
+  align-self: center;
+  width: 260px;
+}
+.oH .fw {
+  width: 320px;
+}
+.oS .fw {
+  width: 290px;
+}
+.ar {
+  aspect-ratio: var(--ar);
+  width: 100%;
+}
+.popf {
+  aspect-ratio: 1/1;
+  width: 100%;
+}
+.oH .popf {
+  aspect-ratio: 4/3;
+}
+.nc .popf {
+  aspect-ratio: var(--ar);
+  background: var(--ph1);
+}
+.popf::after {
+  display: none;
+}
+.nc .popf::after {
+  display: block;
+}
+.stage .full {
+  position: absolute;
+  inset: 0;
+}
+.ph {
+  position: relative;
+  overflow: hidden;
+  background: var(--ph1);
+}
+.ph::after {
+  content: 'FOTO';
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  font:
+    600 9px/1 system-ui,
+    sans-serif;
+  letter-spacing: 0.2em;
+  color: var(--phl);
+}
+.sj {
+  position: absolute;
+  left: 14%;
+  bottom: -2%;
+  width: 72%;
+  fill: var(--ph2);
+}
+.cut {
+  fill: var(--ph2);
+  stroke: var(--cutl);
+  stroke-width: var(--cutw, 5);
+  stroke-linejoin: round;
+}
+.clipb {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: 0;
+  height: 145%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.cutw {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+}
+.cutw .cut {
+  height: 100%;
+}
+.in {
+  display: none;
+}
+.nc .in {
+  display: block;
+}
+.nc .clipb {
+  display: none;
+}
+.msg {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.45;
+  position: relative;
+  overflow-wrap: break-word;
+}
+.t2 .msg {
+  font-size: 15px;
+  line-height: 1.38;
+}
+.big::first-line {
+  font-family: var(--disp);
+  font-size: 1.7em;
+  line-height: 1.1;
+}
+.star {
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  background: var(--acc);
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- movimiento: entradas (una vez, al montar) ---- */
+@keyframes in {
+  from {
+    opacity: 0;
+    transform: var(--f);
+  }
+  to {
+    opacity: 1;
+    transform: var(--t, none);
+  }
+}
+.k {
+  --f: translateY(40px);
+  animation: in var(--dur, 0.9s) var(--ease, ease-out) both;
+}
+.up {
+  --f: translateY(140px);
+}
+.dn {
+  --f: translateY(-220px) rotate(-12deg);
+}
+.lf {
+  --f: translateX(-240px) rotate(-8deg);
+}
+.rt {
+  --f: translateX(240px) rotate(8deg);
+}
+.pp {
+  --f: scale(0.2) rotate(-30deg);
+}
+.fd {
+  --f: none;
+}
+.zo {
+  --f: scale(1.6);
+}
+.r2 {
+  --t: rotate(2deg);
+}
+.r5 {
+  --t: rotate(5deg);
+}
+.n3 {
+  --t: rotate(-3deg);
+}
+.n6 {
+  --t: rotate(-6deg);
+}
+.d1 {
+  animation-delay: 0.2s;
+}
+.d2 {
+  animation-delay: 0.4s;
+}
+.d3 {
+  animation-delay: 0.6s;
+}
+.d4 {
+  animation-delay: 0.8s;
+}
+.d5 {
+  animation-delay: 1s;
+}
+.d6 {
+  animation-delay: 1.2s;
+}
+.d7 {
+  animation-delay: 1.4s;
+}
+.d8 {
+  animation-delay: 1.6s;
+}
+.d9 {
+  animation-delay: 1.8s;
+}
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.wipe {
+  animation: wipe 1.1s ease-in-out both;
+}
+@keyframes wipeu {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+.wipeu {
+  animation: wipeu 1.1s ease-in-out both;
+}
+@keyframes iris {
+  from {
+    clip-path: circle(0% at 50% 50%);
+  }
+  to {
+    clip-path: circle(75% at 50% 50%);
+  }
+}
+.iris {
+  animation: iris 1.5s ease-in-out both;
+}
+@keyframes dr {
+  from {
+    stroke-dashoffset: 1500;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.dr {
+  fill: none;
+  stroke-dasharray: 1500;
+  animation: dr 1.8s ease-in-out both;
+}
+/* reposo */
+@keyframes sway {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+.sw {
+  animation: sway 4.5s ease-in-out infinite;
+  transform-origin: 50% 0;
+}
+.swb {
+  animation: sway 5s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+@keyframes tw {
+  0%,
+  100% {
+    opacity: 0.4;
+    transform: scale(0.75);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.05) rotate(15deg);
+  }
+}
+.tw {
+  animation: tw 2.8s ease-in-out infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.sp {
+  animation: spin 40s linear infinite;
+}
+@keyframes flo {
+  0%,
+  100% {
+    transform: translateY(-5px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}
+.fl {
+  animation: flo 6s ease-in-out infinite;
+}
+@keyframes ken {
+  from {
+    transform: scale(1.16);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+.ken {
+  animation: ken 9s ease-out both;
+}
+/* secuencias de varias fotos */
+@keyframes cyc {
+  0% {
+    opacity: 0;
+    transform: var(--f);
+  }
+  5%,
+  25% {
+    opacity: 1;
+    transform: none;
+  }
+  30%,
+  100% {
+    opacity: 0;
+    transform: var(--x, none);
+  }
+}
+.cy {
+  animation: cyc 8s infinite both;
+}
+.c2 {
+  animation-delay: 2s;
+}
+.c3 {
+  animation-delay: 4s;
+}
+.c4 {
+  animation-delay: 6s;
+}
+@keyframes pile {
+  0% {
+    opacity: 0;
+    transform: var(--f);
+  }
+  6%,
+  90% {
+    opacity: 1;
+    transform: var(--t, none);
+  }
+  100% {
+    opacity: 0;
+    transform: var(--t, none);
+  }
+}
+.pl {
+  animation: pile 8s infinite both;
+}
+.p2 {
+  animation-delay: 1.1s;
+}
+.p3 {
+  animation-delay: 2.2s;
+}
+.p4 {
+  animation-delay: 3.3s;
+}
+
+/* ---- nota de voz ---- */
+.vz {
+  position: absolute;
+  inset: 0;
+}
+.play {
+  position: absolute;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--acc);
+  color: var(--onacc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 5;
+  padding: 0;
+}
+.play svg {
+  width: 28px;
+  height: 28px;
+  fill: currentColor;
+}
+.ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(calc(1 + var(--a, 0) * var(--g, 0.1)));
+}
+.g1 {
+  --g: 0.07;
+}
+.g2 {
+  --g: 0.16;
+  --a: var(--a2, 0);
+}
+.g3 {
+  --g: 0.3;
+  --a: var(--a3, 0);
+}
+.bars {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 120px;
+}
+.bar {
+  flex: 1;
+  height: 100%;
+  transform: scaleY(0.05);
+  background: var(--acc);
+  border-radius: 2px;
+}
+.prog {
+  position: absolute;
+  height: 3px;
+  background: var(--line);
+}
+.prog i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  transform-origin: 0 50%;
+  transform: scaleX(var(--p, 0));
+}
+.time {
+  position: absolute;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+.cap {
+  position: absolute;
+  left: 30px;
+  right: 30px;
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.nf .vph {
+  display: none;
+}
+.nt .cap {
+  display: none;
+}
+.react {
+  transition: opacity 0.4s;
+}
+.st-pause .react {
+  opacity: 0.5;
+}
+.rot {
+  animation: spin 5s linear infinite;
+  animation-play-state: paused;
+}
+.st-play .rot {
+  animation-play-state: running;
+}
+.endm {
+  position: absolute;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.st-end .endm {
+  opacity: 1;
+}
+
+/* ---- trivia ---- */
+.tv {
+  position: absolute;
+  inset: 0;
+  padding: 64px 28px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  justify-content: center;
+}
+.q {
+  font-family: var(--disp);
+  font-size: 30px;
+  line-height: 1.15;
+  margin: 0;
+}
+.answers {
+  display: grid;
+  gap: 12px;
+}
+.ans {
+  position: relative;
+  min-height: 58px;
+  border: 0;
+  padding: 12px 16px;
+  font: inherit;
+  font-size: 17px;
+  color: inherit;
+  background: none;
+  cursor: pointer;
+  text-align: left;
+}
+@keyframes shake {
+  20% {
+    transform: translateX(-8px) rotate(-2deg);
+  }
+  40% {
+    transform: translateX(7px) rotate(2deg);
+  }
+  60% {
+    transform: translateX(-4px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+.ans.no {
+  pointer-events: none;
+}
+.won .ans {
+  pointer-events: none;
+}
+.hint {
+  min-height: 20px;
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.hasno .hint {
+  opacity: 1;
+}
+.won .hint {
+  opacity: 0;
+}
+.okmsg {
+  margin: 0;
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  transition:
+    opacity 0.6s 0.6s,
+    transform 0.6s 0.6s;
+}
+.won .okmsg {
+  opacity: 1;
+  transform: none;
+}
+.cf {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 18px;
+  height: 18px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 9;
+}
+@keyframes burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: var(--to) rotate(220deg) scale(1.1);
+  }
+}
+.won .cf,
+.done .cf {
+  animation: burst 1.8s ease-out both;
+}
+.b1 {
+  --to: translate(-150px, -230px);
+}
+.b2 {
+  --to: translate(130px, -260px);
+}
+.b3 {
+  --to: translate(-170px, -60px);
+}
+.b4 {
+  --to: translate(165px, -90px);
+}
+.b5 {
+  --to: translate(-120px, 170px);
+}
+.b6 {
+  --to: translate(140px, 150px);
+}
+.b7 {
+  --to: translate(-30px, -300px);
+}
+.b8 {
+  --to: translate(40px, 240px);
+}
+.b2,
+.b5 {
+  animation-delay: 0.08s !important;
+}
+.b3,
+.b8 {
+  animation-delay: 0.16s !important;
+}
+
+/* ---- revelación ---- */
+.tip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 78px;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  transition: opacity 0.4s;
+}
+.done .tip {
+  opacity: 0;
+}
+.prize {
+  position: absolute;
+  left: 32px;
+  right: 32px;
+  top: 130px;
+  padding: 18px;
+  background: var(--pap);
+  color: var(--pfg);
+  opacity: 0;
+  transform: translateY(40px) scale(0.94);
+  transition:
+    opacity 0.7s,
+    transform 0.7s;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: center;
+}
+.done .prize,
+.m1 .prize {
+  opacity: 1;
+  transform: none;
+}
+.m1 .prize {
+  min-height: 460px;
+  justify-content: center;
+}
+.pph {
+  height: 170px;
+}
+.nf .pph {
+  display: none;
+}
+.pt {
+  font-family: var(--disp);
+  font-size: 32px;
+  line-height: 1.05;
+  margin: 0;
+}
+.pd {
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.pm {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.obj {
+  position: absolute;
+  left: 32px;
+  width: 326px;
+  transition:
+    opacity 0.5s,
+    transform 0.6s;
+}
+.done .obj {
+  opacity: 0;
+  transform: translateY(60px) scale(0.9);
+  pointer-events: none;
+}
+.m1.done .obj {
+  transform: none;
+}
+.lnk {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 44px;
+  display: flex;
+  justify-content: center;
+}
+.lnk button {
+  min-height: 44px;
+  padding: 0 14px;
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+/* sobre */
+.env {
+  top: 300px;
+  height: 230px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  perspective: 800px;
+}
+.env span {
+  position: absolute;
+  display: block;
+}
+.env-back {
+  inset: 0;
+  background: var(--env2);
+}
+.env-card {
+  left: 16px;
+  right: 16px;
+  top: 14px;
+  height: 200px;
+  background: var(--pap);
+  transition: transform 0.9s 0.45s;
+}
+.s1 .env-card {
+  transform: translateY(-170px);
+}
+.env-front {
+  inset: 0;
+  background: var(--env);
+  clip-path: polygon(0 0, 50% 56%, 100% 0, 100% 100%, 0 100%);
+}
+.env-flap {
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 132px;
+  background: var(--env3);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: 50% 0;
+  transition:
+    transform 0.6s,
+    z-index 0s 0.3s;
+  z-index: 3;
+}
+.s1 .env-flap {
+  transform: rotateX(180deg);
+  z-index: -1;
+}
+.seal {
+  left: 50%;
+  top: 98px;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  border-radius: 50%;
+  background: var(--seal);
+  z-index: 4;
+  transition:
+    transform 0.4s,
+    opacity 0.4s;
+}
+.s1 .seal {
+  transform: scale(1.5) rotate(30deg);
+  opacity: 0;
+}
+/* rasca */
+.scr {
+  top: 130px;
+  height: 460px;
+}
+.scr canvas {
+  display: block;
+  width: 326px;
+  height: 460px;
+  touch-action: none;
+  cursor: grab;
+  transition: opacity 0.8s;
+}
+.done .scr canvas {
+  opacity: 0;
+}
+/* tarjeta de embarque */
+.pass {
+  top: 250px;
+  height: 300px;
+}
+.p-main {
+  position: absolute;
+  inset: 0 0 70px 0;
+  background: var(--pap);
+  color: var(--pfg);
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.p-h {
+  font-size: 11px;
+  letter-spacing: 0.24em;
+}
+.p-q,
+.p-dest {
+  font-family: var(--disp);
+  font-size: 34px;
+  line-height: 1.1;
+  text-align: center;
+  margin-top: 24px;
+}
+.p-dest {
+  display: none;
+}
+.s1 .p-q {
+  display: none;
+}
+.s1 .p-dest {
+  display: block;
+  animation: wipe 0.9s 0.5s both;
+}
+.p-stub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 70px;
+  border: 0;
+  border-top: 2px dashed var(--line);
+  background: var(--pap2);
+  color: var(--pfg);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  transform-origin: 0 0;
+  transition:
+    transform 0.9s cubic-bezier(0.5, 0, 0.8, 0.4),
+    opacity 0.9s;
+}
+.s1 .p-stub {
+  transform: translate(40px, 280px) rotate(24deg);
+  opacity: 0;
+}
+/* caja */
+.box {
+  top: 250px;
+  height: 320px;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.box span {
+  position: absolute;
+  display: block;
+  transition:
+    transform 0.6s,
+    opacity 0.5s;
+}
+.b-body {
+  left: 30px;
+  right: 30px;
+  bottom: 0;
+  height: 190px;
+  background: var(--box);
+}
+.b-lid {
+  left: 14px;
+  right: 14px;
+  bottom: 186px;
+  height: 56px;
+  background: var(--box2);
+}
+.b-rv {
+  left: 50%;
+  margin-left: -22px;
+  width: 44px;
+  bottom: 0;
+  height: 242px;
+  background: var(--rib);
+  transform-origin: 50% 100%;
+}
+.b-rh {
+  left: 30px;
+  right: 30px;
+  bottom: 78px;
+  height: 36px;
+  background: var(--rib);
+}
+.b-bow {
+  left: 50%;
+  margin-left: -60px;
+  bottom: 236px;
+  width: 120px;
+  height: 60px;
+}
+.b-glow {
+  left: 50%;
+  bottom: 190px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--glow);
+  opacity: 0;
+}
+.s1 .b-bow {
+  transform: translateY(-130px) rotate(40deg) scale(0.4);
+  opacity: 0;
+}
+.s1 .b-rh {
+  transform: scaleX(0);
+}
+.s1 .b-rv {
+  transform: scaleY(0);
+}
+.s2 .b-lid {
+  transform: translateY(-22px) rotate(-4deg);
+}
+.s3 .b-lid {
+  transform: translate(130px, -270px) rotate(50deg);
+  opacity: 0;
+}
+.s3 .b-glow {
+  opacity: 0.9;
+  transform: scale(44);
+}
+
+/* ---- controles del prototipo (no son parte del producto) ---- */
+.ctl {
+  width: 390px;
+  min-height: 120px;
+  box-sizing: border-box;
+  background: #1d1326;
+  color: #fbf6ef;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font:
+    500 12px/1.2 system-ui,
+    sans-serif;
+}
+.ctl .row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  overflow-x: auto;
+}
+.ctl button,
+.ctl a {
+  flex: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 22px;
+  border: 1px solid rgba(251, 246, 239, 0.5);
+  background: transparent;
+  color: #fbf6ef;
+  font: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.ctl .on {
+  background: #fbf6ef;
+  color: #1d1326;
+}
+.ctl .nm {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  min-width: 0;
+}
+.ctl .ph3 {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.ctl .ph3 i {
+  font-style: normal;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  padding: 4px 7px;
+  border-radius: 9px;
+  border: 1px solid rgba(251, 246, 239, 0.3);
+  opacity: 0.45;
+}
+.ctl .ph3 i.on {
+  opacity: 1;
+  background: #fbf6ef;
+  color: #1d1326;
+  border-color: #fbf6ef;
+}
+.ctl input[type='range'] {
+  flex: 1;
+  min-width: 80px;
+  accent-color: #fbf6ef;
+}
+.ctl label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+/* =====================================================================
+   v3 · Sistema de movimiento: ON → VISIBLE → OFF
+   ON   = las clases .k + dirección + d1…d9 (ya existentes).
+   VISIBLE = ambiente (sw/tw/fl/br/drift/pz) en envoltorios aparte, nunca
+            en el mismo elemento que la entrada (animation pisa a animation).
+   OFF  = el escenario recibe .off: cada .k sale con --o (gesto de la
+          estética), en orden inverso al de entrada (lo último que entró sale
+          primero) y el contenedor funde al final. Luego, lienzo limpio.
+   ===================================================================== */
+@keyframes out {
+  from {
+    opacity: 1;
+    transform: var(--t, none);
+  }
+  to {
+    opacity: 0;
+    transform: var(--o, translateY(-40px));
+  }
+}
+@keyframes outc {
+  from {
+    opacity: 1;
+    transform: var(--t, none);
+    filter: blur(0);
+  }
+  to {
+    opacity: 0;
+    transform: var(--o, scale(1.05));
+    filter: blur(5px);
+  }
+}
+@keyframes cpout {
+  to {
+    opacity: 0;
+  }
+}
+.stage.off .k {
+  animation: out var(--odur, 0.5s) var(--oease, cubic-bezier(0.55, 0, 0.85, 0.35)) both;
+  animation-delay: var(--od, 0.22s);
+}
+.stage.off .d9,
+.stage.off .d8 {
+  --od: 0s;
+}
+.stage.off .d7,
+.stage.off .d6 {
+  --od: 0.04s;
+}
+.stage.off .d5,
+.stage.off .d4 {
+  --od: 0.09s;
+}
+.stage.off .d3,
+.stage.off .d2 {
+  --od: 0.14s;
+}
+.stage.off .d1 {
+  --od: 0.19s;
+}
+.stage.off .msg {
+  --od: 0s;
+}
+/* contenedores: red de seguridad para lo que no es .k (ken, cy, pl, wipe…) */
+.stage.off .cp,
+.stage.off .vz,
+.stage.off .tv,
+.stage.off .xs,
+.stage.off .fin {
+  animation: cpout calc(var(--odur, 0.5s) * 0.7) ease-in both;
+  animation-delay: calc(var(--odur, 0.5s) * 0.55 + 0.1s);
+  pointer-events: none;
+}
+/* elementos con entrada propia: reinterpretan su entrada al revés */
+.stage.off .iris {
+  animation: iris 0.55s cubic-bezier(0.6, 0, 0.9, 0.4) reverse both;
+}
+.stage.off .wipe {
+  animation: wipe 0.5s cubic-bezier(0.6, 0, 0.9, 0.4) reverse both;
+}
+.stage.off .wipeu {
+  animation: wipeu 0.5s cubic-bezier(0.6, 0, 0.9, 0.4) reverse both;
+}
+.stage.off .dr {
+  animation: dr 0.6s cubic-bezier(0.6, 0, 0.9, 0.4) reverse both;
+}
+.stage.off .a4-b {
+  animation: a4b 0.45s cubic-bezier(0.6, 0, 0.9, 0.4) reverse both;
+}
+.stage.off .tv .ans {
+  animation: out var(--odur, 0.5s) var(--oease) both;
+  animation-delay: calc(var(--od, 0.1s) + var(--i, 0) * 0.04s);
+}
+.stage.off .tv .q {
+  --od: 0.18s;
+}
+.stage.off .play,
+.stage.off .prog,
+.stage.off .time,
+.stage.off .cap,
+.stage.off .endm {
+  transition:
+    opacity 0.35s,
+    transform 0.45s var(--oease, ease-in);
+  opacity: 0;
+  transform: translateY(16px);
+}
+.stage.off .pz {
+  transition: none;
+}
+
+/* ---- VISIBLE · ambiente (siempre en envoltorios) ---- */
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.03);
+  }
+}
+.br {
+  animation: breathe 5.5s ease-in-out infinite;
+}
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  30% {
+    transform: translate(5px, -7px);
+  }
+  65% {
+    transform: translate(-4px, -3px);
+  }
+}
+.dft {
+  animation: drift 9s ease-in-out infinite;
+}
+@keyframes bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-6px) rotate(1deg);
+  }
+}
+.bob {
+  animation: bob 6s ease-in-out infinite;
+}
+@keyframes tilt3 {
+  0%,
+  100% {
+    transform: rotateX(2deg) rotateY(-3deg);
+  }
+  50% {
+    transform: rotateX(-2deg) rotateY(3deg);
+  }
+}
+.tilt {
+  animation: tilt3 7s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+@keyframes glint {
+  0%,
+  72% {
+    transform: translateX(-140%) skewX(-22deg);
+    opacity: 0;
+  }
+  76% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(240%) skewX(-22deg);
+    opacity: 0;
+  }
+}
+.gli {
+  position: relative;
+  overflow: hidden;
+}
+.gli::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.38), transparent);
+  animation: glint 8s ease-in-out infinite;
+  pointer-events: none;
+}
+/* parallax: el escenario expone --px/--py (−1…1) desde el puntero o el giroscopio */
+.pz {
+  transform: translate3d(
+    calc(var(--px, 0) * var(--z, 6) * 1px),
+    calc(var(--py, 0) * var(--z, 6) * 1px),
+    0
+  );
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  will-change: transform;
+}
+.st-pause .br,
+.st-pause .dft,
+.st-idle .dft {
+  animation-play-state: paused;
+}
+
+/* ---- fin de recorrido ---- */
+.fin {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  padding: 40px;
+}
+.fin h2 {
+  font-family: var(--disp);
+  font-size: 44px;
+  line-height: 1;
+  margin: 0;
+}
+.fin p {
+  margin: 0;
+  font-size: 15px;
+  max-width: 260px;
+}
+.fin button {
+  min-height: 44px;
+  margin-top: 30px;
+  padding: 0 22px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage .br,
+  .stage .dft,
+  .stage .bob,
+  .stage .tilt,
+  .stage .gli::after {
+    animation: none !important;
+  }
+  .stage .pz {
+    transform: none !important;
+  }
+  .stage .cy,
+  .stage .pl {
+    animation: none !important;
+  }
+  .stage *,
+  .stage *::before,
+  .stage *::after {
+    animation-duration: 0.01s !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01s !important;
+  }
+}
+
+/* =====================================================================
+   v4 · Fases conectadas de verdad
+   - cut: el usuario navega mientras la composición aún está entrando.
+     No hay OFF completo: todo se congela donde está y el lienzo funde en 0,28 s.
+   - VISIBLE: cuando la entrada ha terminado, el mismo elemento puede pasar a un
+     ambiente que parte de su reposo (--t) y vuelve a él, así el OFF sale sin salto.
+   ===================================================================== */
+.stage.cut *,
+.stage.cut *::before,
+.stage.cut *::after {
+  animation-play-state: paused !important;
+}
+.stage.cut > * {
+  opacity: 0;
+  transition: opacity 0.28s ease-in;
+}
+@keyframes kfl {
+  0%,
+  100% {
+    transform: var(--t, translate(0)) translateY(0);
+  }
+  50% {
+    transform: var(--t, translate(0)) translateY(-5px) rotate(0.5deg);
+  }
+}
+@keyframes ksw {
+  0%,
+  100% {
+    transform: var(--t, translate(0)) rotate(-1.4deg);
+  }
+  50% {
+    transform: var(--t, translate(0)) rotate(1.4deg);
+  }
+}
+@keyframes kbr {
+  0%,
+  100% {
+    transform: var(--t, translate(0)) scale(1);
+  }
+  50% {
+    transform: var(--t, translate(0)) scale(1.025);
+  }
+}
+@keyframes kpulse {
+  0%,
+  100% {
+    transform: var(--t, translate(0)) scale(1);
+  }
+  50% {
+    transform: var(--t, translate(0)) scale(1.07);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* nota de voz en reposo: solo late el botón, invitando a tocar */
+  .stage.vis.st-idle .play {
+    animation: kpulse 2.6s ease-in-out infinite;
+  }
+}
+
+/* =====================================================================
+   v5 · Estabilización y refinamiento
+   ===================================================================== */
+/* pestaña o tablero oculto: todo se detiene (el script también pausa la voz) */
+.stage.hid *,
+.stage.hid *::before,
+.stage.hid *::after {
+  animation-play-state: paused !important;
+}
+
+/* ---- máscaras y marcos de foto reutilizables ----
+   Se aplican al marco; la foto va dentro con object-fit:cover y el foco alto para no cortar caras.
+   Funcionan igual con fotos verticales, horizontales o cuadradas porque recortan el marco, no la imagen. */
+.ph img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% var(--fy, 24%);
+}
+.mk-arch {
+  border-radius: 999px 999px 0 0;
+}
+.mk-leaf {
+  border-radius: 0 64px 0 64px;
+}
+.mk-blob {
+  border-radius: 47% 53% 44% 56%/52% 45% 55% 48%;
+}
+.mk-notch {
+  clip-path: polygon(
+    16px 0,
+    calc(100% - 16px) 0,
+    100% 16px,
+    100% calc(100% - 16px),
+    calc(100% - 16px) 100%,
+    16px 100%,
+    0 calc(100% - 16px),
+    0 16px
+  );
+}
+.mk-torn {
+  clip-path: polygon(0 0, 100% 0, 100% 68%, 92% 75%, 88% 86%, 79% 91%, 75% 100%, 0 100%);
+}
+.mk-deckle {
+  -webkit-mask:
+    radial-gradient(circle closest-side, #000 96%, transparent 100%) 0 0/12px 12px round,
+    linear-gradient(#000, #000) center/calc(100% - 12px) calc(100% - 12px) no-repeat;
+  mask:
+    radial-gradient(circle closest-side, #000 96%, transparent 100%) 0 0/12px 12px round,
+    linear-gradient(#000, #000) center/calc(100% - 12px) calc(100% - 12px) no-repeat;
+}
+.fr-scallop {
+  --s: 16px;
+  padding: var(--s);
+  background:
+    radial-gradient(circle closest-side, var(--frc, #fffaf0) 96%, transparent 100%) 0 0 / var(--s)
+      var(--s) round,
+    linear-gradient(var(--frc, #fffaf0), var(--frc, #fffaf0)) center/calc(100% - var(--s))
+      calc(100% - var(--s)) no-repeat;
+}
+.fr-stamp {
+  --s: 12px;
+  padding: 13px;
+  background: var(--frc, #fffdf8);
+  -webkit-mask:
+    linear-gradient(#000, #000) center/calc(100% - var(--s)) calc(100% - var(--s)) no-repeat,
+    radial-gradient(circle closest-side, transparent 58%, #000 62%) calc(var(--s) / -2)
+      calc(var(--s) / -2) / var(--s) var(--s) round;
+  mask:
+    linear-gradient(#000, #000) center/calc(100% - var(--s)) calc(100% - var(--s)) no-repeat,
+    radial-gradient(circle closest-side, transparent 58%, #000 62%) calc(var(--s) / -2)
+      calc(var(--s) / -2) / var(--s) var(--s) round;
+}
+.fr-scallop > .ph,
+.fr-stamp > .ph {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---- recuperado de la iteración 1: el texto entra con la voz de cada estética ----
+   A · sube tras una máscara (papel que asoma) · B · se escribe de izquierda a derecha · C · emerge de la niebla.
+   Mientras no hay OFF se conserva el mismo nombre de animación, así VISIBLE no la reinicia. */
+@keyframes msgrise {
+  from {
+    opacity: 0;
+    clip-path: inset(0 -5% 100% -5%);
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(-10% -5% -10% -5%);
+    transform: none;
+  }
+}
+@keyframes msgwr {
+  from {
+    clip-path: inset(-10% 100% -10% -5%);
+  }
+  to {
+    clip-path: inset(-10% -5% -10% -5%);
+  }
+}
+@keyframes msgfog {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+.th-a:not(.off) .cp .msg {
+  animation-name: msgrise;
+}
+.th-b:not(.off) .cp .msg {
+  animation: msgwr 1.4s 1s ease-in-out both;
+}
+.th-b.off .cp .msg {
+  animation: msgwr 0.4s ease-in reverse both;
+}
+.th-c:not(.off) .cp .msg.k {
+  animation-name: msgfog;
+  animation-duration: 1.6s;
+}
+/* letra a mano línea a línea (postal de B) y su borrado en OFF */
+.hl {
+  display: block;
+  animation: msgwr 0.6s ease-in-out both;
+}
+.hl:nth-child(1) {
+  animation-delay: 1s;
+}
+.hl:nth-child(2) {
+  animation-delay: 1.28s;
+}
+.hl:nth-child(3) {
+  animation-delay: 1.56s;
+}
+.hl:nth-child(4) {
+  animation-delay: 1.84s;
+}
+.hl:nth-child(5) {
+  animation-delay: 2.12s;
+}
+.hl:nth-child(6) {
+  animation-delay: 2.4s;
+}
+.stage.off .hl {
+  animation: msgwr 0.35s ease-in reverse both;
+  animation-delay: 0s;
+}
+/* nieve fina en primer plano (iteración 1): cae mientras la composición está viva y se funde con ella en OFF */
+@keyframes snowf {
+  0% {
+    transform: translate(0, -30px);
+  }
+  100% {
+    transform: translate(26px, 880px);
+  }
+}
+.snw {
+  position: absolute;
+  top: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--snow, #fffaf0);
+  opacity: 0.9;
+  pointer-events: none;
+  animation: snowf 11s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .snw {
+    display: none;
+  }
+}
+
+/* =====================================================================
+   v6 · La foto de origen puede ser vertical, horizontal o cuadrada.
+   El marco (y su máscara) no cambia: la imagen lo cubre como object-fit:cover
+   con el foco al 24 % de altura, donde suelen estar las caras.
+   En el prototipo la «foto» es el marcador .sj; en producción es un <img>.
+   ===================================================================== */
+.stage.fo {
+  --par: 3/4;
+}
+.stage.fo.pH {
+  --par: 4/3;
+}
+.stage.fo.pS {
+  --par: 1/1;
+}
+.stage.fo .ph {
+  container-type: size;
+}
+.stage.fo .ph > .sj {
+  left: 50%;
+  top: 24%;
+  bottom: auto;
+  width: max(100cqw, calc(100cqh * var(--par)));
+  height: auto;
+  aspect-ratio: var(--par);
+  transform: translate(-50%, -24%);
+  background: linear-gradient(transparent 0 66%, rgba(0, 0, 0, 0.13) 66%);
+}
+
+/* =====================================================================
+   v7 · Familia «sello»: marco exterior festoneado + ventana interior
+   Marco exterior:  .stp (festón 14 px) · .stp-fine (10 px) · .stp-wavy (24 px, ondulado) · .stp-perf (perforado)
+   Ventana interior (sobre la .ph hija): rectangular por defecto · .win-circle · .win-oval · .win-arch
+   Inscripción opcional: .stp-cap (una línea bajo la ventana)
+   Color del marco: --frc. Texto de la inscripción: --frt.
+   El marco exterior y la ventana son independientes: cualquier combinación es válida.
+   ===================================================================== */
+.stp {
+  --s: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: calc(var(--s) * 1.15);
+  background:
+    radial-gradient(circle closest-side, var(--frc, #fffaf0) 96%, transparent 100%) 0 0 / var(--s)
+      var(--s) round,
+    linear-gradient(var(--frc, #fffaf0), var(--frc, #fffaf0)) center/calc(100% - var(--s))
+      calc(100% - var(--s)) no-repeat;
+}
+.stp-fine {
+  --s: 10px;
+}
+.stp-wavy {
+  --s: 24px;
+}
+.stp-perf {
+  --s: 12px;
+  padding: 13px;
+  background: var(--frc, #fffdf8);
+  -webkit-mask:
+    linear-gradient(#000, #000) center/calc(100% - var(--s)) calc(100% - var(--s)) no-repeat,
+    radial-gradient(circle closest-side, transparent 58%, #000 62%) calc(var(--s) / -2)
+      calc(var(--s) / -2) / var(--s) var(--s) round;
+  mask:
+    linear-gradient(#000, #000) center/calc(100% - var(--s)) calc(100% - var(--s)) no-repeat,
+    radial-gradient(circle closest-side, transparent 58%, #000 62%) calc(var(--s) / -2)
+      calc(var(--s) / -2) / var(--s) var(--s) round;
+}
+.stp > .ph {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.stp > .ph.win-circle {
+  flex: none;
+  aspect-ratio: 1/1;
+  border-radius: 50%;
+  align-self: center;
+}
+.stp > .ph.win-oval {
+  border-radius: 50%;
+}
+.stp > .ph.win-arch {
+  border-radius: 999px 999px 0 0;
+}
+.stp > .ph.win-circle::after,
+.stp > .ph.win-oval::after,
+.stp > .ph.win-arch::after {
+  display: none;
+}
+.stp-cap {
+  flex: none;
+  display: block;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--frt, #1d1326);
+}
+/* punto focal ajustable */
+.stage.fo .ph > .sj {
+  top: var(--fy, 24%);
+  transform: translate(-50%, calc(var(--fy, 24%) * -1));
+}

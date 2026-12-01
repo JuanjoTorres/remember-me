@@ -1,0 +1,197 @@
+/*
+ * Kardoo recipient experience · design tokens (iteration 7, 2026-11-30)
+ *
+ * One vocabulary, three art directions. Set data-kardoo-theme on the stage element:
+ *   paper-cut        A · Papel Recortado
+ *   winter-notebook  B · Cuaderno de Invierno
+ *   midnight-post    C · Correo de Medianoche
+ *
+ * Values are copied from the prototype stylesheets in ./reference (class roots .th-a, .th-b, .th-c).
+ * The prototype uses short names (--bg, --acc ...); the mapping is in DESIGN_SYSTEM.md.
+ */
+
+:root {
+  /* stage and layout */
+  --k-stage-width: 390px;
+  --k-stage-height: 844px;
+  --k-comp-padding-block: 56px;
+  --k-comp-padding-inline: 30px;
+  --k-comp-gap: 22px;
+  --k-frame-width-portrait: 260px;
+  --k-frame-width-landscape: 320px;
+  --k-frame-width-square: 290px;
+  --k-photo-focus-y: 24%;
+  --k-touch-target: 44px;
+
+  /* type shared by the three directions */
+  --k-message-size: 17px;
+  --k-message-line: 1.45;
+  --k-message-long-size: 15px;
+  --k-message-long-line: 1.38;
+  --k-label-min-size: 12px;
+
+  /* masks that are plain radii */
+  --k-mask-arch: 999px 999px 0 0;
+  --k-mask-blob: 47% 53% 44% 56% / 52% 45% 55% 48%;
+  --k-mask-leaf: 0 64px 0 64px;
+  --k-mask-notch-cut: 16px;
+
+  /* stamp frame family: scalloped outer edge + inner window */
+  --k-stamp-scallop: 14px;
+  --k-stamp-scallop-fine: 10px;
+  --k-stamp-scallop-wavy: 24px;
+  --k-stamp-perforation: 12px;
+  --k-stamp-caption-size: 12px;
+
+  /* motion shared by the three directions */
+  --k-enter-stagger: 0.2s;
+  --k-clean-canvas-gap: 0.12s;
+  --k-cut-fade: 0.28s;
+  --k-auto-hold: 2.6s;
+  --k-voice-auto-pause: 0.9s;
+}
+
+[data-kardoo-theme='paper-cut'] {
+  --k-bg: #eeddc1;
+  --k-text: #1d1326;
+  --k-accent: #77353d;
+  --k-on-accent: #f6ebd6;
+  --k-secondary: #35594a;
+  --k-tertiary: #d3ad77;
+  --k-surface: #f6ebd6;
+  --k-on-surface: #1d1326;
+  --k-surface-alt: #eeddc1;
+  --k-cutout-stroke: #f6ebd6;
+  --k-cutout-stroke-width: 5px;
+  --k-line: rgba(29, 19, 38, 0.25);
+  --k-frame: #fffaf0;
+  --k-snow: #fffaf0;
+  --k-brand-ember: #e8553d;
+
+  --k-envelope: #77353d;
+  --k-envelope-inside: #5e2630;
+  --k-envelope-flap: #8a4048;
+  --k-seal: #d3ad77;
+  --k-box: #77353d;
+  --k-box-lid: #5e2630;
+  --k-ribbon: #d3ad77;
+  --k-glow: #f6ebd6;
+  --k-scratch-surface: #d3ad77;
+  --k-scratch-pattern: #77353d;
+
+  --k-font-display: 'Fraunces', Georgia, serif;
+  --k-font-body: 'Outfit', system-ui, sans-serif;
+  --k-font-label: 'Outfit', system-ui, sans-serif;
+
+  --k-shadow: 0 3px 0 rgba(29, 19, 38, 0.22);
+  --k-shadow-strong: 0 4px 0 rgba(29, 19, 38, 0.3);
+  --k-photo-border: 8px solid #fffaf0;
+
+  --k-enter-duration: 0.9s;
+  --k-enter-easing: cubic-bezier(0.2, 1.25, 0.4, 1);
+  --k-visible-after: 2.4s;
+  --k-exit-duration: 0.45s;
+  --k-exit-easing: cubic-bezier(0.6, 0, 0.85, 0.3);
+  --k-exit-gesture: translateY(-70px) rotate(-4deg) scale(0.95);
+  --k-exit-gesture-even: translateY(-84px) rotate(5deg) scale(0.95);
+}
+
+[data-kardoo-theme='winter-notebook'] {
+  --k-bg: #fbf6ef;
+  --k-bg-grid: #e3d6c3;
+  --k-text: #1d1326;
+  --k-accent: #a62b36;
+  --k-on-accent: #f4ebdd;
+  --k-secondary: #214e38;
+  --k-tertiary: #c3a36b;
+  --k-surface: #fffdf8;
+  --k-on-surface: #1d1326;
+  --k-surface-alt: #f4ebdd;
+  --k-cutout-stroke: #fffdf8;
+  --k-cutout-stroke-width: 5px;
+  --k-line: rgba(29, 19, 38, 0.35);
+  --k-frame: #fffdf8;
+  --k-accent-dark: #8a2330;
+  --k-ruled-line: #b9c6b4;
+  --k-tape-kraft: rgba(195, 163, 107, 0.8);
+  --k-tape-red: rgba(166, 43, 54, 0.7);
+  --k-tape-green: rgba(99, 125, 105, 0.75);
+
+  --k-envelope: #c3a36b;
+  --k-envelope-inside: #a98b55;
+  --k-envelope-flap: #b4955c;
+  --k-seal: #a62b36;
+  --k-box: #c3a36b;
+  --k-box-lid: #b4955c;
+  --k-ribbon: #a62b36;
+  --k-glow: #fffdf8;
+  --k-scratch-surface: #6b6470;
+  --k-scratch-pattern: #4b3f57;
+
+  --k-font-display: 'Caveat', cursive;
+  --k-font-body: 'Libre Caslon Text', Georgia, serif;
+  --k-font-label: 'Special Elite', monospace;
+
+  --k-shadow: 0 2px 7px rgba(29, 19, 38, 0.28);
+  --k-shadow-strong: 0 2px 9px rgba(29, 19, 38, 0.35);
+  --k-photo-border: 8px solid #fffdf8;
+  --k-polaroid-padding: 12px 12px 46px;
+
+  --k-enter-duration: 0.9s;
+  --k-enter-easing: cubic-bezier(0.3, 1.1, 0.4, 1);
+  --k-visible-after: 3s;
+  --k-exit-duration: 0.55s;
+  --k-exit-easing: cubic-bezier(0.45, 0, 1, 0.55);
+  --k-exit-gesture: translateY(110px) rotate(7deg);
+  --k-exit-gesture-even: translateY(130px) rotate(-9deg);
+}
+
+[data-kardoo-theme='midnight-post'] {
+  --k-bg: #192e28;
+  --k-bg-dots: rgba(188, 161, 107, 0.35);
+  --k-text: #e6d9c4;
+  --k-accent: #bca16b;
+  --k-on-accent: #10201b;
+  --k-secondary: #2c4a40;
+  --k-tertiary: #702b36;
+  --k-surface: #10201b;
+  --k-on-surface: #e6d9c4;
+  --k-surface-alt: #162922;
+  --k-cutout-stroke: #bca16b;
+  --k-cutout-stroke-width: 2.5px;
+  --k-line: rgba(188, 161, 107, 0.45);
+  --k-frame: #10201b;
+  --k-snow: #e6d9c4;
+  --k-gold-light: #f1dca0;
+  --k-brand-gold: #e9b44c;
+
+  --k-envelope: #10201b;
+  --k-envelope-inside: #0b1713;
+  --k-envelope-flap: #702b36;
+  --k-seal: #bca16b;
+  --k-box: #10201b;
+  --k-box-lid: #162922;
+  --k-ribbon: #bca16b;
+  --k-glow: #f1dca0;
+  --k-scratch-surface: #bca16b;
+  --k-scratch-pattern: #e3cd95;
+
+  --k-font-display: 'Bodoni Moda', Georgia, serif;
+  --k-font-body: 'Jost', system-ui, sans-serif;
+  --k-font-label: 'Jost', system-ui, sans-serif;
+
+  --k-shadow: none;
+  --k-shadow-strong: none;
+  --k-line-width: 1.5px;
+  --k-photo-border: 1.5px solid #bca16b;
+  --k-double-fillet: 0 0 0 5px var(--k-bg), 0 0 0 6.5px var(--k-accent);
+
+  --k-enter-duration: 1.3s;
+  --k-enter-easing: cubic-bezier(0.4, 0, 0.2, 1);
+  --k-visible-after: 3.2s;
+  --k-exit-duration: 0.9s;
+  --k-exit-easing: cubic-bezier(0.4, 0, 0.6, 1);
+  --k-exit-gesture: scale(1.05);
+  --k-exit-gesture-even: scale(1.05);
+  --k-exit-blur: 5px;
+}

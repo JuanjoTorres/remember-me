@@ -44,6 +44,7 @@ copy code: open the file they name.
 | Touch upgrade triggers, the upgrade sheet, custom link, payment return      | `references/checkout.md`        |
 | Touch what the recipient sees before the surprise (stories, cards, audio)   | `references/gift-experience.md` |
 | Touch the surprise: templates, scratch, confetti, watermark                 | `references/gift-reveal.md`     |
+| Work on the recipient redesign: art directions, stage, phases, compositions | `references/design-system.md`   |
 | Call the API, handle an API error, add an endpoint call, add an env var     | `references/api-client.md`      |
 | Add or change a text, a language, the brand name                            | `references/i18n-and-brand.md`  |
 | Style something, use or change `Button`, `Field`, `Sheet`, add an animation | `references/ui-system.md`       |
