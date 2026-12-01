@@ -83,6 +83,11 @@ panel, or how the edit token is kept.
   2026-12-01). `CardSheet` keeps them in the form (`imageMeta`, `voiceCurve`), clears them when the file
   changes, and `withMeasurement` ignores a measurement of a file the form no longer has. The reveal photo
   is not measured.
+- Consequences of never holding the upload back: the save button is enabled as soon as the upload ends,
+  so a card saved before its recording was measured has no curve; and a recording longer than
+  `VOICE_MEASURE_MAX_SECONDS`, or whose length the browser cannot read, is not measured at all, because
+  decoding it could exhaust the memory of a phone. Such a voice note plays without the movement that
+  follows the voice.
 - Audio: recording is offered only when `canRecord()` is true (MediaRecorder supports `RECORDING_TYPE`).
   It stops by itself after `MAX_RECORDING_MS`. Files larger than `MEDIA_LIMITS.audioMaxBytes` are refused
   before upload. Closing the form while recording releases the microphone and discards the take.

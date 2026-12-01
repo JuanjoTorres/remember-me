@@ -165,10 +165,10 @@ export function AudioInput({ editor, value, onChange, onCurve, onBusy }: AudioIn
     };
   }, []);
 
-  async function store(file: Blob, name: string) {
+  async function store(file: Blob, name: string, knownSeconds?: number) {
     if (file.size > MEDIA_LIMITS.audioMaxBytes) return setError(t('fileTooLarge'));
     // Measured next to the upload, from the file that is still in memory. It cannot fail.
-    const measuring = measureVoice(file);
+    const measuring = measureVoice(file, knownSeconds);
     const url = await upload('audio', file, name);
     if (!url) return;
     onChange(url);
@@ -195,7 +195,12 @@ export function AudioInput({ editor, value, onChange, onCurve, onBusy }: AudioIn
         if (discarded.current) return;
         setRecording(false);
         onBusy?.(false);
-        void store(new Blob(chunks, { type: RECORDING_TYPE }), 'voice.m4a');
+        // A take cannot be longer than the limit that stops the recorder.
+        void store(
+          new Blob(chunks, { type: RECORDING_TYPE }),
+          'voice.m4a',
+          MAX_RECORDING_MS / 1000,
+        );
       };
       recorder.current = active;
       active.start();

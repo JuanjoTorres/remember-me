@@ -4,6 +4,7 @@ import path from 'node:path';
 import postcss from 'postcss';
 import * as prettier from 'prettier';
 import { describe, expect, it } from 'vitest';
+import { EXIT_ANIMATION_NAMES } from '../src/features/gift-experience/stage/exit-animations';
 import {
   customProperties,
   keyframeNames,
@@ -87,6 +88,31 @@ describe('ported stylesheets', () => {
       });
       expect(count(read(path.join(shared, ported)))).toBe(count(references[index] ?? '') - dropped);
     }
+  });
+});
+
+describe('exits', () => {
+  it('waits for every animation the ported stylesheets play when a memory leaves', () => {
+    // An exit keyframe missing from the list would not be waited for: the stage would be wiped
+    // while a piece is still leaving.
+    const played = new Set<string>();
+    for (const { ported } of PORTED) {
+      postcss.parse(read(path.join(shared, ported))).walkRules((rule) => {
+        // `:not(.off)` marks an entrance: only a selector that requires `.off` is an exit.
+        if (
+          !rule.selectors.some((selector) => /\.off\b/.test(selector.replace(/:not\([^)]*\)/g, '')))
+        ) {
+          return;
+        }
+        rule.walkDecls(/^animation(-name)?$/, (declaration) => {
+          for (const word of declaration.value.split(/[\s,]+/)) {
+            if (word.startsWith(KEYFRAMES_PREFIX)) played.add(word);
+          }
+        });
+      });
+    }
+    expect(played.size).toBeGreaterThan(3);
+    expect([...played].filter((name) => !EXIT_ANIMATION_NAMES.has(name))).toEqual([]);
   });
 });
 

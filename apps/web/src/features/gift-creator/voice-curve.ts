@@ -60,6 +60,33 @@ export function curveOfSamples(samples: Float32Array, sampleRate: number): Voice
 /** Longest the measurement may take before it is given up: the card is saved without a curve. */
 export const VOICE_CURVE_TIMEOUT_MS = 8000;
 
+/**
+ * Longest recording that is measured. Decoding holds the whole recording in memory as samples
+ * (tens of megabytes per minute), and a picked file of the allowed size can last twenty minutes:
+ * enough to kill the page on a phone. The recorder of the editor stops well before this.
+ */
+export const VOICE_MEASURE_MAX_SECONDS = 180;
+
+/** Length of a recording, read from its header without decoding it. `null` when it cannot be told. */
+function durationOf(file: Blob): Promise<number | null> {
+  return new Promise((resolve) => {
+    if (typeof Audio === 'undefined' || typeof URL.createObjectURL !== 'function') {
+      resolve(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    const probe = new Audio();
+    const settle = (seconds: number | null) => {
+      URL.revokeObjectURL(url);
+      resolve(seconds !== null && Number.isFinite(seconds) && seconds > 0 ? seconds : null);
+    };
+    probe.preload = 'metadata';
+    probe.onloadedmetadata = () => settle(probe.duration);
+    probe.onerror = () => settle(null);
+    probe.src = url;
+  });
+}
+
 type AudioContextClass = typeof AudioContext;
 
 function audioContextClass(): AudioContextClass | undefined {
@@ -70,9 +97,12 @@ function audioContextClass(): AudioContextClass | undefined {
   );
 }
 
-async function decode(file: Blob): Promise<VoiceCurve | null> {
+async function decode(file: Blob, knownSeconds?: number): Promise<VoiceCurve | null> {
   const Context = audioContextClass();
   if (!Context) return null;
+  // A recording of unknown length is not decoded either: it could be any size in memory.
+  const seconds = knownSeconds ?? (await durationOf(file));
+  if (seconds === null || seconds > VOICE_MEASURE_MAX_SECONDS) return null;
   const context = new Context();
   try {
     const audio = await context.decodeAudioData(await file.arrayBuffer());
@@ -85,14 +115,18 @@ async function decode(file: Blob): Promise<VoiceCurve | null> {
 
 /**
  * Measures a recording. It never throws and never takes longer than `VOICE_CURVE_TIMEOUT_MS`:
- * a browser that cannot decode the file, or is slow to, gives `null`, and the voice note is then
+ * a browser that cannot decode the file or is slow to, and a recording longer than
+ * `VOICE_MEASURE_MAX_SECONDS`, give `null`, and the voice note is then
  * shown without the movement that follows the voice. It runs next to the upload, never before it.
+ *
+ * `knownSeconds` is an upper bound of the length when the caller has one (a take it recorded
+ * itself): the header of such a file does not always say how long it is.
  */
-export async function measureVoice(file: Blob): Promise<VoiceCurve | null> {
+export async function measureVoice(file: Blob, knownSeconds?: number): Promise<VoiceCurve | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
-      decode(file),
+      decode(file, knownSeconds),
       new Promise<null>((resolve) => {
         timer = setTimeout(() => resolve(null), VOICE_CURVE_TIMEOUT_MS);
       }),

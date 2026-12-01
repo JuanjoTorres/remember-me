@@ -77,7 +77,8 @@ How the ported stylesheets work:
   `.on`, `.th-a`…).
 - Keyframes are renamed with the `kd-` prefix (`kd-out`, `kd-spin`…) so they cannot collide with the
   site's (Tailwind has its own `spin`). The exit names of the navigation contract carry the prefix too
-  (`EXIT_ANIMATION_NAMES`).
+  (`EXIT_ANIMATION_NAMES`); the same test fails if a ported stylesheet plays on exit a keyframe that is
+  not in that list, so porting a direction's stylesheet cannot leave an exit unwaited.
 - The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
   orientation), the direction class, the phase, `hid`, and the state classes of the memory.
 - The direction stylesheets (`a.css`, `b.css`, `c.css`) are not ported yet; each comes with its phase.

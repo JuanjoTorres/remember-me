@@ -47,7 +47,8 @@ describe('AudioInput', () => {
     await userEvent.upload(screen.getByLabelText('Choose audio file'), voice);
     // The upload did not wait for the measurement, which is still running.
     await waitFor(() => expect(onChange).toHaveBeenCalledWith('https://media.test/voice.m4a'));
-    expect(measureVoice).toHaveBeenCalledWith(voice);
+    // A picked file: its length is not known beforehand.
+    expect(measureVoice).toHaveBeenCalledWith(voice, undefined);
     expect(onCurve).not.toHaveBeenCalled();
 
     measuring.resolve(curve);
@@ -75,7 +76,8 @@ describe('AudioInput', () => {
     renderApp(<AudioInput editor={editor} value={null} onChange={onChange} onCurve={onCurve} />);
     await userEvent.upload(screen.getByLabelText('Choose audio file'), voice);
     await waitFor(() => expect(onChange).toHaveBeenCalled());
-    await Promise.resolve();
+    // Long enough for anything that was going to follow the upload to have happened.
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(onCurve).not.toHaveBeenCalled();
   });
 
@@ -93,7 +95,7 @@ describe('AudioInput', () => {
     unmount();
     measuring.resolve(curve);
     await measuring.promise;
-    await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(onCurve).not.toHaveBeenCalled();
   });
 

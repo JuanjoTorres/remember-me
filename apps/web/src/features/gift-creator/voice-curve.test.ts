@@ -12,6 +12,7 @@ import {
   levelsOf,
   measureVoice,
   VOICE_CURVE_TIMEOUT_MS,
+  VOICE_MEASURE_MAX_SECONDS,
   VOICE_GAIN,
 } from './voice-curve';
 
@@ -91,7 +92,32 @@ describe('measuring a voice', () => {
 
 describe('measureVoice', () => {
   const file = new Blob([new Uint8Array(8)], { type: 'audio/mp4' });
-  function stubAudioContext(decodeAudioData: () => Promise<unknown>) {
+  /** The `<audio>` element that reads the length of the file from its header. */
+  function stubDuration(seconds: number | 'error') {
+    vi.stubGlobal(
+      'Audio',
+      class {
+        duration = seconds === 'error' ? Number.NaN : seconds;
+        onloadedmetadata: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        preload = '';
+        set src(_url: string) {
+          queueMicrotask(() =>
+            seconds === 'error' ? this.onerror?.() : this.onloadedmetadata?.(),
+          );
+        }
+      },
+    );
+    vi.stubGlobal('URL', {
+      createObjectURL: vi.fn(() => 'blob:voice'),
+      revokeObjectURL: vi.fn(),
+    });
+  }
+  function stubAudioContext(
+    decodeAudioData: () => Promise<unknown>,
+    seconds: number | 'error' = 2,
+  ) {
+    stubDuration(seconds);
     const close = vi.fn(() => Promise.resolve());
     vi.stubGlobal(
       'AudioContext',
@@ -116,6 +142,29 @@ describe('measureVoice', () => {
     const close = stubAudioContext(() => Promise.reject(new Error('EncodingError')));
     await expect(measureVoice(file)).resolves.toBeNull();
     expect(close).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not decode a recording that is too long, or of unknown length, to hold in memory', async () => {
+    const decodeAudioData = vi.fn(() =>
+      Promise.resolve({ sampleRate: RATE, getChannelData: () => tone(1) }),
+    );
+    stubAudioContext(decodeAudioData, VOICE_MEASURE_MAX_SECONDS + 1);
+    await expect(measureVoice(file)).resolves.toBeNull();
+    for (const unknown of [Number.POSITIVE_INFINITY, 0, 'error'] as const) {
+      stubAudioContext(decodeAudioData, unknown);
+      await expect(measureVoice(file)).resolves.toBeNull();
+    }
+    expect(decodeAudioData).not.toHaveBeenCalled();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:voice');
+
+    stubAudioContext(decodeAudioData, VOICE_MEASURE_MAX_SECONDS);
+    await expect(measureVoice(file)).resolves.not.toBeNull();
+    expect(decodeAudioData).toHaveBeenCalledTimes(1);
+
+    // A take the editor recorded itself: its length is bounded even if its header does not say.
+    stubAudioContext(decodeAudioData, 'error');
+    await expect(measureVoice(file, 120)).resolves.not.toBeNull();
+    await expect(measureVoice(file, VOICE_MEASURE_MAX_SECONDS + 1)).resolves.toBeNull();
   });
 
   it('gives no curve where there is no Web Audio at all', async () => {

@@ -189,6 +189,22 @@ describe('useStagePhases', () => {
     expect(screen.getByText('memory 2')).toBeInTheDocument();
   });
 
+  it('keeps its timer when the caller builds the timings again on every render', async () => {
+    vi.useFakeTimers();
+    function Restless({ tick }: { tick: number }) {
+      const { phase } = useStagePhases({ count: 2, timings: { ...timings } });
+      return <p data-tick={tick}>{phase}</p>;
+    }
+    const { rerender } = render(<Restless tick={0} />);
+    for (let tick = 1; tick <= 4; tick += 1) {
+      await advance(timings.visibleAfterMs / 4 - 1);
+      rerender(<Restless tick={tick} />);
+    }
+    expect(screen.getByText('on')).toBeInTheDocument();
+    await advance(4);
+    expect(screen.getByText('vis')).toBeInTheDocument();
+  });
+
   it('cuts a memory that is still entering and ignores presses until the next one is in', async () => {
     vi.useFakeTimers();
     const { stage, go } = renderJourney();

@@ -4,7 +4,11 @@
  * (`docs/design-system/MOTION_SYSTEM.md`, "Navigation contract").
  */
 
-/** Keyframes that take a piece off the stage, as named in the ported stylesheets. */
+/**
+ * Keyframes that take a piece off the stage, as named in the ported stylesheets. Some belong to
+ * the stylesheets of the directions, which are not ported yet. `apps/web/test/design-css.test.ts`
+ * fails if a ported stylesheet plays, on exit, a keyframe that is not here.
+ */
 export const EXIT_ANIMATION_NAMES: ReadonlySet<string> = new Set(
   [
     'out',

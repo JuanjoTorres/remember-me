@@ -49,12 +49,12 @@ export function useStagePhases({
   const hidden = useDocumentHidden();
   // With reduced motion the stylesheets make every animation instant: nothing to wait for.
   const reducedMotion = useReducedMotion();
-  const effective = reducedMotion ? INSTANT : timings;
+  const { visibleAfterMs, exitMs } = reducedMotion ? INSTANT : timings;
 
   useEffect(() => {
     // Paused with the animations; the wait starts again when the page is back.
     if (hidden) return;
-    const deadline = phaseDeadline(state, effective);
+    const deadline = phaseDeadline(state, { visibleAfterMs, exitMs });
     if (!deadline) return;
 
     let live = true;
@@ -68,14 +68,15 @@ export function useStagePhases({
         });
       } else {
         // A browser that cannot list animations: trust the duration of the exit.
-        timers.push(setTimeout(() => dispatch(exited), effective.exitMs));
+        timers.push(setTimeout(() => dispatch(exited), exitMs));
       }
     }
     return () => {
       live = false;
       timers.forEach(clearTimeout);
     };
-  }, [state, effective, hidden]);
+    // The durations, not the object that carries them: a caller may build it on every render.
+  }, [state, visibleAfterMs, exitMs, hidden]);
 
   const navigate = useCallback((target: number) => dispatch({ type: 'navigate', target }), []);
 
