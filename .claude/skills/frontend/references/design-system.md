@@ -94,6 +94,22 @@ Things that only a browser shows (jsdom cannot):
 - Before hydration the stage is drawn at scale 1 (the layout needs a measurement). Phase 2 decides
   whether that flash needs an inline script, once a real route shows it.
 
+Known gaps to close before a route renders the stage (second review of phase 1, 2026-12-01):
+
+- The first paint is unscaled, and the correction can land a frame late: measure synchronously in the
+  layout effect or scale with CSS, and cover it with a browser test.
+- `motion.css` plays `a4b` on exit without the `kd-` prefix, because that keyframe is defined in
+  direction A's stylesheet, which is not ported; today the rule animates nothing. Porting `a.css` with
+  the shared names must port `motion.css` again; check that the name ends up prefixed.
+- `pickCompositions` breaks an equal hash with `localeCompare`, which depends on the runtime's locale;
+  use a plain comparison of the ids.
+- `useStagePhases` does not clamp its index when `count` shrinks (the editor's preview after a card is
+  deleted).
+- The API validates only the ranges of `imageMeta` and `voiceCurve`, not that they belong to the file
+  of the card; a client can send a stale one. The effect is cosmetic.
+- The size the editor reports can differ from the stored image by a pixel, and would be swapped on a
+  browser that ignores the EXIF orientation when decoding. Only the orientation is read from it.
+
 Left out of phase 1 on purpose:
 
 - **Fonts.** Loading only the fonts of the gift's direction cannot be checked until a route uses a
