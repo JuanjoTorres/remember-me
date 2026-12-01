@@ -121,6 +121,28 @@ keeps the gift (see `.claude/skills/backend/references/gifts.md`).
 - The response is a file download, never cached (`private, no-store`), because a grant can go stale.
 - A QR downloaded before a custom link was applied still works: the old slug becomes an alias.
 
+### Known limits (second review, 2026-12-01; none decided yet by the owner)
+
+- Face detection runs in the API's own thread: while a photo is looked at, every other request waits,
+  about 70 ms a photo and about 450 ms for the first one after a start (twice that on a busy machine).
+  A worker thread would remove it. Voice measurement runs in a child process and does not stall.
+- A card saved while the queue is full, during a restart or while a tool is failing stays without its
+  measurement until it is saved again; nothing retries by itself, so a gift can be published and locked
+  with cards that never get one. A periodic repair job would close this.
+- A tool that keeps failing is tried in full on every save of a card that uses the file: no backoff, no
+  limit of attempts. A recording that makes ffmpeg hit its time limit counts as such a failure.
+- How ffmpeg failures are told apart (killed or not started: try again; exit code: nothing to tell) has
+  no test of its own; `apps/api/test/media-measurement-failures.test.ts` replaces `measureVoice` whole.
+- `answer` republishes the stored measurement as it is. If the contract changes so that old rows stop
+  matching it, the publish fails on every save (logged with the memory driver, redelivered without end
+  with redis). Validate or discard such rows when the contract changes.
+- `scripts/smoke.sh` expects a face in its portrait, so it fails against a host with
+  `MEDIA_FACE_DETECTION=off`.
+- In `apps/api/test/media-qr.test.ts`, "reaches a card that was saved before the measurement finished"
+  does not hold the queue; only the queue test forces the order.
+- The ffmpeg binary is GPL and is downloaded from GitHub when dependencies are installed, with no
+  checksum in the lockfile. The arm64 image has never been built with it.
+
 ## Decisions
 
 - 2026-12-01: files are measured by the API in the background, not by the editor; faces are looked for
