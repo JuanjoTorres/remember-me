@@ -45,7 +45,8 @@ updates this file: what it built moves from plan to fact, with real file paths.
 
 Contract and API (details in `.claude/skills/backend/references/contracts.md` and
 `.claude/skills/backend/references/gifts.md`): `artDirection` on the gift (free default
-`WINTER_NOTEBOOK`, the other two paid), `imageMeta` on photo payloads, `voiceCurve` on voice notes.
+`WINTER_NOTEBOOK`, the other two paid), `imageMeta` on photo payloads, `voiceCurve` on voice notes,
+both measured by the API after the upload (`.claude/skills/backend/references/media-qr.md`).
 
 | File                                                            | What it is                                                                                             |
 | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -63,7 +64,7 @@ Contract and API (details in `.claude/skills/backend/references/contracts.md` an
 | `apps/web/src/features/gift-experience/stage/Stage.tsx`         | Frame + scaled stage; carries theme, phase and state classes; imports the shared stylesheets           |
 | `apps/web/src/features/gift-experience/stage/useStagePhases.ts` | Runs the phase machine: timers, the wait for exit animations (`exit-animations.ts`), hidden page       |
 | `apps/web/src/features/gift-experience/stage/useStageLayout.ts` | Measures the frame with a `ResizeObserver`. `media.ts` next to it: reduced motion and hidden page      |
-| `apps/web/src/features/gift-creator/voice-curve.ts`             | Editor: measures the loudness curve of a recording when it is uploaded                                 |
+| `apps/api/src/modules/media/media-measurement.service.ts`       | API: measures each uploaded file in the background (photo size and faces, voice curve)                 |
 
 How the ported stylesheets work:
 
@@ -105,16 +106,10 @@ Known gaps to close before a route renders the stage (second review of phase 1, 
   use a plain comparison of the ids.
 - `useStagePhases` does not clamp its index when `count` shrinks (the editor's preview after a card is
   deleted).
-- The API validates only the ranges of `imageMeta` and `voiceCurve`, not that they belong to the file
-  of the card; a client can send a stale one. The effect is cosmetic.
-- The size the editor reports can differ from the stored image by a pixel, and would be swapped on a
-  browser that ignores the EXIF orientation when decoding. Only the orientation is read from it.
-
-Left out of phase 1 on purpose:
+  Left out of phase 1 on purpose:
 
 - **Fonts.** Loading only the fonts of the gift's direction cannot be checked until a route uses a
   direction, so each direction brings its fonts in its own phase.
-- **Face detection.** See "Choosing a composition": measured, too heavy, waiting for the owner.
 - **Auto-advance rules** (`auto.ts` in the plan). The prototype's auto mode lives in its control strip,
   which is not product; whether the product advances by itself like stories is not decided.
 - `Chrome`, the interaction hooks and the memory shells: they come with the first direction.
@@ -160,14 +155,14 @@ Owner decisions, 2026-12-01:
 - **Prototypes are kept** until the owner validates the result, outside Git (see "Where the design
   lives").
 
-- **Voice curve.** Computed in the editor when the audio is uploaded, provided the result looks good;
-  the recipient's phone does not analyse audio. The owner's priority is fluidity and the recipient's
-  experience (2026-12-01).
-
-- **Photo analysis in the editor.** Confirmed on one condition: it never delays or blocks the upload
-  (2026-12-01). A result that arrives after the photo or the card was removed is discarded. The owner
-  asked to be told before going on if the download turned out excessive, and it did: see "Choosing a
-  composition". **Face detection is not built and waits for the owner's choice.**
+- **Measurements are made by the API, in the background** (2026-12-01; replaces the two decisions of the
+  same day to compute the voice curve and analyse the photo in the editor). The owner's priority is
+  fluidity and the recipient's experience: neither an upload nor saving a card waits for a measurement,
+  and a card saved before its file was measured receives the result afterwards. The editor measures
+  nothing and the recipient's phone analyses nothing. Faces are looked for on the server with YuNet, after
+  it found the right faces in the owner's five sample photos (which are not in the repository). Open:
+  whether the privacy text should mention that faces are located (nobody is recognised, and only a
+  count, a kind of shot and one point are kept).
 
 ## Target architecture (planned)
 
@@ -271,20 +266,18 @@ Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compo
 - Example for A (not built): close-up of one person → arch; panorama or group → paper layers; medium
   shot → postcard. Without a subject cut-out, the pop-out shows the whole photo inside the frame.
 
-What the editor stores today: `imageMeta = { width, height, subject: null }`. The size is free (the photo
-is decoded to compress it, `apps/web/src/features/gift-creator/compress-image.ts`) and gives the
-orientation. `subject` (`faces`, `shot`, `focusX`, `focusY`) stays `null`: nobody looks for faces.
+What the API stores (`.claude/skills/backend/references/media-qr.md`): `imageMeta = { width, height,
+subject }`, the exact size of the stored image and, from its faces, `subject` (`faces`, `shot`, `focusX`,
+`focusY`). `subject` is `null` only when face detection is switched off or failed.
 
-**Face detection: measured, not built (2026-12-01).** MediaPipe Face Detector (`@mediapipe/tasks-vision`
-1.2.3) needs about 4.5 MB gzip in the creator's browser: 4.15 MB of WebAssembly, about 126 KB of
-JavaScript and a model of about 230 KB. That is far more than the rest of the editor, on a phone
-connection. Options put to the owner:
-
-1. No detection: compositions follow orientation and text, and the focal point is the design's default
-   (24 % from the top), later with a manual control in the editor like the prototype's. No download.
-2. A small cascade detector (frontal faces only, about 250 KB): lighter, less accurate, untested here.
-3. MediaPipe as planned: best detection, 4.5 MB once per creator session.
-4. Detection on the server after the upload: no download, but new work and cost in the API.
+**Face detection: on the server (2026-12-01).** In the browser it was measured and rejected: MediaPipe
+Face Detector needs about 4.5 MB gzip in the creator's phone. On the server, YuNet (a 230 KB model run
+with `onnxruntime-web`) takes about 60 ms a photo and about 200 MB of memory in the API once the first
+photo arrives. Tried on five photos of the owner: a group of five with a dog, a far full-body shot, a
+medium shot, and two screenshots with one and two faces (one with sunglasses); every face found, the dog
+not counted. A second detector (UltraFace) missed the far one. The shot thresholds in
+`apps/api/src/modules/media/face-detector.ts` were set from those five photos: expect to tune them when
+the first direction shows real compositions.
 
 ### Scaling in three bands (D5, confirmed 2026-12-01)
 
@@ -302,25 +295,18 @@ Built: `stageLayout` in `apps/web/src/features/gift-experience/stage/layout.ts`.
 In all three, the progress bar, the tap zones and the safe areas sit outside the scaled stage. The
 editor's preview (`embedded`) uses the same mechanism inside its container.
 
-### Voice with a precomputed curve (confirmed 2026-12-01; editor side built)
+### Voice with a precomputed curve (confirmed 2026-12-01; measured by the API)
 
-Built: `measureVoice` (`apps/web/src/features/gift-creator/voice-curve.ts`) and `levelAt`
-(`apps/web/src/features/gift-experience/engine/voice-level.ts`). `AudioInput` starts measuring when the
-upload starts, from the file still in memory; the recording is delivered when the upload ends, and the
-curve follows when it is ready (`onCurve`), for that recording only. It never throws, gives up after
-`VOICE_CURVE_TIMEOUT_MS`, and a recording that cannot be measured is saved without a curve. A level is
-the RMS of a stretch of samples × 4.5, limited to 1: the gain is applied when measuring, so the recipient
-only smooths. Format in `.claude/skills/backend/references/contracts.md`.
-
-Measured in headless Chromium on the development machine (2026-12-01), 15 s of Opus: decoding 80 to
-110 ms, off the main thread; computing the levels 1 to 5 ms with the CPU slowed six times. For the two
-minutes the recorder allows that is under a second here. Not measured on a real mid-range phone, nor with
-AAC or MP3 files.
+Built: `measureVoice` in `apps/api/src/modules/media/voice-curve.ts` (ffmpeg decodes the stored
+recording) and `levelAt` (`apps/web/src/features/gift-experience/engine/voice-level.ts`). A level is the
+RMS of a stretch of samples × 4.5, limited to 1: the gain is applied when measuring, so the recipient
+only smooths. A recording that cannot be decoded is saved without a curve. Format in
+`.claude/skills/backend/references/contracts.md`.
 
 The recipient side (`useVoiceSignal`, the three smoothed signals) is not built.
 
-The editor decodes the audio in the browser when it is uploaded (the file is still local) and stores about
-20 RMS levels per second on the card. The recipient plays the `<audio>` element and reads the curve by
+The API decodes the stored recording after the upload and writes about 20 RMS levels per second on
+the card. The recipient plays the `<audio>` element and reads the curve by
 `currentTime`, applying the three-level smoothing (0.42 / 0.14 / 0.055) and the gain of
 `docs/design-system/MOTION_SYSTEM.md` section 6. This avoids CORS on R2 with an `AnalyserNode` (the
 repository has no CORS configuration for the bucket), the `AudioContext` restrictions on iOS and the cost
@@ -360,7 +346,8 @@ needs `pnpm verify:infra`.
 - **Phase 0 · Preparation (done, 2026-12-01).** Prototypes kept on the owner's machine, outside Git; this reference
   created, the owner's decisions recorded.
 - **Phase 1 · Foundations, no visible change (done, 2026-12-01).** See "Built so far" for what exists and
-  what was left out (fonts, face detection, auto-advance).
+  what was left out (fonts, auto-advance). Measuring moved from the editor to the API in the same pull
+  request.
 - **Phase 2 · Papel Recortado, complete.** Cover, arch (pop-out with fallback), paper layers, postcard,
   "paper sun" voice, trivia tiles, the four surprises in A (from the `Sorpresas` board), end screen,
   reduced motion, accessibility. Visual verification: Playwright screenshots at 390 × 844 of every memory
@@ -391,7 +378,7 @@ section 1).
 5. `apps/web/src/app/globals.css` forces 0.01 ms under reduced motion: the navigation contract must work
    the same.
 6. `apps/web/e2e/gift-flow.spec.ts` checks that the scripts served to the recipient do not contain
-   certain markers: the face detector and the audio analysis must stay in the editor.
+   certain markers. Face detection and audio analysis run in the API, so neither reaches a browser.
 7. Christmas copy and internationalisation: all the prototype's copy moves to en / es.
 
 ## Change checklist

@@ -72,22 +72,14 @@ panel, or how the edit token is kept.
 
 ## Media
 
-- Images: `prepareImage` (`apps/web/src/features/gift-creator/compress-image.ts`) scales the longest edge
+- Images: `compressImage` (`apps/web/src/features/gift-creator/compress-image.ts`) scales the longest edge
   down to `MEDIA_LIMITS.imageMaxEdge`, re-encodes as JPEG, and keeps the original file if the result is not
-  smaller or the browser cannot decode it. It also returns the size the stored image will have (`null` if
-  it could not decode). `fitWithin` is the pure part. The server converts to WebP.
-- Measurements of the files (`.claude/skills/frontend/references/design-system.md`): `ImagePicker` reports
-  the photo's size through `onMeta`; `AudioInput` measures the loudness curve of the recording
-  (`apps/web/src/features/gift-creator/voice-curve.ts`) next to the upload and reports it through
-  `onCurve`, possibly after the upload ended. Neither may delay or fail an upload (owner decision,
-  2026-12-01). `CardSheet` keeps them in the form (`imageMeta`, `voiceCurve`), clears them when the file
-  changes, and `withMeasurement` ignores a measurement of a file the form no longer has. The reveal photo
-  is not measured.
-- Consequences of never holding the upload back: the save button is enabled as soon as the upload ends,
-  so a card saved before its recording was measured has no curve; and a recording longer than
-  `VOICE_MEASURE_MAX_SECONDS`, or whose length the browser cannot read, is not measured at all, because
-  decoding it could exhaust the memory of a phone. Such a voice note plays without the movement that
-  follows the voice.
+  smaller or the browser cannot decode it. `fitWithin` is the pure part. The server converts to WebP.
+- The editor measures nothing in the files and sends no `imageMeta` or `voiceCurve`: the API measures
+  each upload in the background and writes the result into the cards (owner decision, 2026-12-01;
+  `.claude/skills/backend/references/media-qr.md`). The card in the editor's state may therefore lack a
+  measurement that the next `GET` already has; the editor does not use them, the preview reads the gift
+  again.
 - Audio: recording is offered only when `canRecord()` is true (MediaRecorder supports `RECORDING_TYPE`).
   It stops by itself after `MAX_RECORDING_MS`. Files larger than `MEDIA_LIMITS.audioMaxBytes` are refused
   before upload. Closing the form while recording releases the microphone and discards the take.

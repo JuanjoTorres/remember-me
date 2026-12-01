@@ -98,18 +98,22 @@ NUL character (PostgreSQL cannot store it). Use it for every new free-text field
 local `mediaUrl` helper; the API further restricts them to files of the same gift (see
 `.claude/skills/backend/references/gifts.md`).
 
-## What the editor measures
+## What is measured in the files
+
+Written by the API (the media module measures, the gifts module stores; see
+`.claude/skills/backend/references/media-qr.md`). The fields are part of the card payload schemas, so a
+request may carry them and they are validated, but what a request says is dropped.
 
 - `imageMeta` (`ImageMetaSchema`) on `PHOTO_TEXT` and `AUDIO_NOTE` payloads: the pixel size of the stored
   image and `subject` (`PhotoSubjectSchema`: number of faces, `shot` from `PhotoShotSchema`, and the focal
-  point as fractions of the width and the height). `subject` is `null` when nobody looked for faces, which
-  is what the editor sends today. `imageMeta` is `null` when nothing was measured; a payload without a
-  photo always ends up with `null`.
+  point as fractions of the width and the height). `subject` is `null` when faces were not looked for.
+  `imageMeta` is `null` until the photo is measured; a payload without a photo always has `null`.
 - `voiceCurve` (`VoiceCurveSchema`) on `AUDIO_NOTE`: `rate` levels per second (at most
   `VOICE_CURVE_MAX_RATE`) and `levels`, one base 36 digit per level ("0" silence, "z" loudest), at most
   `VOICE_CURVE_MAX_LEVELS` characters. A longer recording is sampled at a lower rate. A level is the RMS
   of its stretch of samples × 4.5, limited to 1.
-- Both default to `null`, so cards stored before they existed still load.
+- Both default to `null`, so cards stored before they existed still load, and a card whose file is not
+  measured yet is shown without them.
 
 ## Who consumes it
 

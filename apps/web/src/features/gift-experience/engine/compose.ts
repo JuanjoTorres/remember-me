@@ -1,7 +1,7 @@
 import type { ImageMeta, PhotoShot } from '@remember-me/shared-types';
 
 /**
- * Chooses the composition of each photo card from what the editor measured in the photo: the shot
+ * Chooses the composition of each photo card from what the API measured in the photo: the shot
  * (when faces were looked for), the orientation and how much text goes with it. Pure and deterministic, so the server and the
  * browser choose the same and a gift always looks the same.
  */

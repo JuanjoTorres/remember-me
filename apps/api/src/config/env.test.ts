@@ -41,6 +41,14 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, SCHEDULED_JOBS: 'maybe' })).toThrowError(/SCHEDULED_JOBS/);
   });
 
+  it('looks for faces in photos unless that is switched off', () => {
+    expect(loadEnv(valid).MEDIA_FACE_DETECTION).toBe(true);
+    expect(loadEnv({ ...valid, MEDIA_FACE_DETECTION: 'off' }).MEDIA_FACE_DETECTION).toBe(false);
+    expect(() => loadEnv({ ...valid, MEDIA_FACE_DETECTION: 'yes' })).toThrowError(
+      /MEDIA_FACE_DETECTION/,
+    );
+  });
+
   it('sends no mail by default, and needs a key and a sender to send through Resend', () => {
     expect(loadEnv(valid).MAIL_DRIVER).toBe('log');
     // What a compose file passes for a variable the host did not set.

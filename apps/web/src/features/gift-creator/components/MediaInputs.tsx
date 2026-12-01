@@ -1,14 +1,13 @@
 'use client';
 
-import { type ImageMeta, MEDIA_LIMITS, type VoiceCurve } from '@remember-me/shared-types';
+import { MEDIA_LIMITS } from '@remember-me/shared-types';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { isApiError } from '@/features/shared/api/client';
 import { Button } from '@/features/shared/ui/Button';
 import { uploadMedia } from '../api';
-import { prepareImage } from '../compress-image';
+import { compressImage } from '../compress-image';
 import type { GiftEditor } from '../useGiftEditor';
-import { measureVoice } from '../voice-curve';
 
 interface MediaInputProps {
   editor: Pick<GiftEditor, 'withGrant' | 'openUpgrade'>;
@@ -48,25 +47,16 @@ function useUpload(editor: MediaInputProps['editor'], onBusy?: (busy: boolean) =
   return { busy, error, setError, upload };
 }
 
-interface ImagePickerProps extends MediaInputProps {
-  /** What was measured in the photo that `onChange` just delivered. */
-  onMeta?: (url: string, meta: ImageMeta) => void;
-}
-
 /** Photo picker: compresses in the browser, uploads, and shows the stored image. */
-export function ImagePicker({ editor, value, onChange, onMeta, onBusy }: ImagePickerProps) {
+export function ImagePicker({ editor, value, onChange, onBusy }: MediaInputProps) {
   const t = useTranslations('creator');
   const input = useRef<HTMLInputElement>(null);
   const { busy, error, upload } = useUpload(editor, onBusy);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
-    const { blob, size } = await prepareImage(file);
-    const url = await upload('images', blob, 'photo.jpg');
-    if (!url) return;
-    onChange(url);
-    // Nobody looks for faces yet: the size is known for free, the subject is not.
-    if (size) onMeta?.(url, { ...size, subject: null });
+    const url = await upload('images', await compressImage(file), 'photo.jpg');
+    if (url) onChange(url);
   }
 
   return (
@@ -138,16 +128,8 @@ function canRecord(): boolean {
   );
 }
 
-interface AudioInputProps extends MediaInputProps {
-  /**
-   * The loudness curve of the recording that `onChange` delivered. It may arrive after the upload
-   * has finished, or never: measuring must not hold the upload back.
-   */
-  onCurve?: (url: string, curve: VoiceCurve) => void;
-}
-
 /** Voice note: record in the browser (where it can produce M4A) or pick an M4A/MP3 file. */
-export function AudioInput({ editor, value, onChange, onCurve, onBusy }: AudioInputProps) {
+export function AudioInput({ editor, value, onChange, onBusy }: MediaInputProps) {
   const t = useTranslations('creator');
   const input = useRef<HTMLInputElement>(null);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -165,15 +147,10 @@ export function AudioInput({ editor, value, onChange, onCurve, onBusy }: AudioIn
     };
   }, []);
 
-  async function store(file: Blob, name: string, knownSeconds?: number) {
+  async function store(file: Blob, name: string) {
     if (file.size > MEDIA_LIMITS.audioMaxBytes) return setError(t('fileTooLarge'));
-    // Measured next to the upload, from the file that is still in memory. It cannot fail.
-    const measuring = measureVoice(file, knownSeconds);
     const url = await upload('audio', file, name);
-    if (!url) return;
-    onChange(url);
-    const curve = await measuring;
-    if (curve && !discarded.current) onCurve?.(url, curve);
+    if (url) onChange(url);
   }
 
   async function startRecording() {
@@ -195,12 +172,7 @@ export function AudioInput({ editor, value, onChange, onCurve, onBusy }: AudioIn
         if (discarded.current) return;
         setRecording(false);
         onBusy?.(false);
-        // A take cannot be longer than the limit that stops the recorder.
-        void store(
-          new Blob(chunks, { type: RECORDING_TYPE }),
-          'voice.m4a',
-          MAX_RECORDING_MS / 1000,
-        );
+        void store(new Blob(chunks, { type: RECORDING_TYPE }), 'voice.m4a');
       };
       recorder.current = active;
       active.start();

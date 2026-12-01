@@ -28,7 +28,7 @@ const mediaUrl = z.url({ protocol: /^https?$/ }).max(500);
 
 export const CARD_TEXT_MAX = 280;
 
-// --- What the editor measures in a file when it is uploaded -------------------------------
+// --- What the API measures in a file after it is uploaded ----------------------------------
 
 /** How much of the frame the people in a photo take. `none`: no face was found. */
 export const PhotoShotSchema = z.enum(['closeUp', 'medium', 'wide', 'group', 'none']);
@@ -48,14 +48,15 @@ export const PhotoSubjectSchema = z.object({
 export type PhotoSubject = z.infer<typeof PhotoSubjectSchema>;
 
 /**
- * Facts about a photo, measured by the editor in the browser. The recipient page picks a
+ * Facts about a photo, measured by the API after the upload. The recipient page picks a
  * composition and a focal point from them. Optional everywhere: a photo without them still shows.
+ * The API writes them into the cards; what a request says about them is ignored.
  */
 export const ImageMetaSchema = z.object({
   /** Size in pixels of the stored image, which gives its orientation. */
   width: z.number().int().min(1).max(20000),
   height: z.number().int().min(1).max(20000),
-  /** `null` when nobody looked for faces in the photo, which is not the same as finding none. */
+  /** `null` when faces were not looked for in the photo, which is not the same as finding none. */
   subject: PhotoSubjectSchema.nullable().default(null),
 });
 export type ImageMeta = z.infer<typeof ImageMetaSchema>;
@@ -68,8 +69,8 @@ export const VOICE_CURVE_MAX_LEVELS = 6000;
 export const VOICE_CURVE_LEVEL_MAX = 35;
 
 /**
- * Loudness of a voice note over time, measured by the editor when the file is uploaded, so the
- * recipient's phone can move with the voice without analysing audio.
+ * Loudness of a voice note over time, measured by the API after the upload, so the recipient's
+ * phone can move with the voice without analysing audio. Written by the API, like `ImageMeta`.
  */
 export const VoiceCurveSchema = z.object({
   /** Levels per second. */

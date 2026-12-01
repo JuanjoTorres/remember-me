@@ -52,7 +52,7 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 
 - `id` UUID, `gift_id` UUID (FK, cascade), `position` int, `type` (`CardType` enum).
 - `payload` JSONB: shape depends on `type`, validated with the shared Zod contracts on write and read.
-  What the editor measured in the files lives here too (`imageMeta`, `voiceCurve`); rows written before
+  What the API measured in the files lives here too (`imageMeta`, `voiceCurve`); rows written before
   those fields existed read them as `null`.
 - Index on (`gift_id`, `position`). Positions are not unique in the database.
 
@@ -65,6 +65,8 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 
 - `id` UUID, `gift_id` UUID (no FK, indexed), `kind` (`MediaKind`: `IMAGE`, `AUDIO`), `storage_key`
   unique, `content_type`, `bytes`, `created_at`.
+- `measurement` JSONB, nullable: `{ imageMeta, voiceCurve }` as measured in the file. `NULL` until it has
+  been measured; both fields `null` for a file with nothing to tell (a recording that cannot be decoded).
 - One row per stored object. Rows are counted for the per-gift ceiling and drive cleanup.
 
 ### `payment_orders`
@@ -97,6 +99,7 @@ Committed under `apps/api/prisma/migrations`, in order:
 | `20261124210813_gift_lifecycle`         | `gifts.locked_at`, `expires_at` (indexed), `customer_email`, `anniversary_email_sent_at`; `payment_orders.customer_email`; backfills `expires_at` |
 | `20261127150000_free_gift_three_months` | Data only: `expires_at` of free published gifts becomes three months from publication                                                             |
 | `20261201200000_gift_art_direction`     | `ArtDirection` enum and `gifts.art_direction`, default `WINTER_NOTEBOOK` for existing rows                                                        |
+| `20261201230000_media_measurement`      | `media_assets.measurement`                                                                                                                        |
 
 `20261127150000_free_gift_three_months` changes no table: it sets `expires_at` of free published gifts to
 three months from their publication, the rule since 2026-11-27. A free gift published more than three

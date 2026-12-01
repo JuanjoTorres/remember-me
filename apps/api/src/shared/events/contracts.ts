@@ -1,3 +1,4 @@
+import { ImageMetaSchema, VoiceCurveSchema } from '@remember-me/shared-types';
 import { z } from 'zod';
 import { defineEvent } from './event-bus.js';
 
@@ -25,3 +26,23 @@ export const PaymentUnappliedEvent = defineEvent(
   z.object({ orderId: z.string(), giftId: z.uuid(), reason: z.enum(['GIFT_NOT_FOUND']) }),
 );
 export type PaymentUnappliedPayload = z.infer<typeof PaymentUnappliedEvent.schema>;
+
+/** Cards of a gift were saved pointing at these uploaded files, which have nothing measured yet. */
+export const GiftMediaUsedEvent = defineEvent(
+  'gift.media-used',
+  z.object({ giftId: z.uuid(), urls: z.array(z.string().max(500)).min(1).max(10) }),
+);
+export type GiftMediaUsedPayload = z.infer<typeof GiftMediaUsedEvent.schema>;
+
+/** An uploaded file of a gift was measured: the size and subject of a photo, the curve of a voice. */
+export const MediaMeasuredEvent = defineEvent(
+  'media.measured',
+  z.object({
+    giftId: z.uuid(),
+    /** Public URL of the file, as cards store it. */
+    url: z.string().max(500),
+    imageMeta: ImageMetaSchema.nullable(),
+    voiceCurve: VoiceCurveSchema.nullable(),
+  }),
+);
+export type MediaMeasuredPayload = z.infer<typeof MediaMeasuredEvent.schema>;

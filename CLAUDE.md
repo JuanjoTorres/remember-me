@@ -27,6 +27,7 @@
   3. El webhook de Stripe en `payments` emite `PaymentSucceededEvent` (con el `customerEmail` del comprador); el módulo `gifts` se suscribe para activar `isPremium = true`, quitar la caducidad y publicar el regalo.
   4. Idempotencia obligatoria en webhooks guardando `eventId` en la tabla `payment_webhook_logs`.
 - **Multimedia y QR:** Optimización de imágenes a WebP con `sharp`, subida de imágenes y audios (M4A/MP3) a almacenamiento compatible S3 (**Cloudflare R2**), y generación de códigos QR dinámicos apuntando al enlace del regalo, `<WEB_ORIGIN>/<código>` o `<WEB_ORIGIN>/<código>/for/<nombre>`.
+- **Medición de los archivos (decisión del propietario, 2026-12-01):** lo que la experiencia del destinatario necesita saber de una foto (tamaño, caras, punto de interés) y de una nota de voz (curva de volumen) lo mide el módulo `media` en segundo plano después de la subida y llega a las tarjetas por eventos. Ni una subida ni un guardado esperan a la medición ni fallan por ella; el editor no mide nada. Detalle en `.claude/skills/backend/references/media-qr.md`.
 
 ## 4. Reglas de Arquitectura del Frontend (`apps/web`)
 - **Feature-Sliced / Feature-Based (`src/features/`):** `gift-creator`, `gift-experience`, `gift-reveal`, `art-directions`, `checkout` y `shared/`.

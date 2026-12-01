@@ -38,7 +38,9 @@ changed: use `pnpm test --force` to really run the tests again.
 `pnpm verify:infra` (`scripts/verify-infra.sh`) does all of this in one go and removes the app
 containers afterwards; it is what the reviewer runs for a Docker, compose or Caddy change. By hand:
 `docker compose --profile app up --build` builds the three images and starts everything;
-`bash scripts/smoke.sh` then creates, publishes, opens and deletes a gift through HTTP. Local
+`bash scripts/smoke.sh` then creates, publishes, opens and deletes a gift through HTTP, and uploads
+a recording and a portrait from `apps/api/test/fixtures` to a second gift to see them measured (which
+proves ffmpeg and the face model inside the API image). Local
 storage is S3Mock: files disappear when its container is recreated.
 
 ## Decisions

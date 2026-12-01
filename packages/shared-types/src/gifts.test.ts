@@ -52,7 +52,7 @@ describe('card contracts', () => {
   const photo = 'https://media.example/gifts/a/photo.webp';
   const audio = 'https://media.example/gifts/a/voice.m4a';
 
-  it('keeps what the editor measured in a photo, within its ranges', () => {
+  it('keeps what was measured in a photo, within its ranges', () => {
     const card = (imageMeta: unknown) =>
       CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { imageUrl: photo, imageMeta } });
     expect(card(meta).data?.payload).toMatchObject({ imageMeta: meta });

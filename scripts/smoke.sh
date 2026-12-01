@@ -23,6 +23,29 @@ page=$(curl -fsS "$WEB/$slug")
 echo "$page" | grep -q 'For Smoke' || { echo "FAIL: gift page does not show the recipient"; exit 1; }
 echo "gift page: rendered on the server with the gift"
 
+# Files are measured in the background by what the API image carries (ffmpeg, the face model):
+# a recording gets its voice curve and a portrait its one face.
+draft=$(curl -fsS -X POST "$API/gifts" -H 'Content-Type: application/json' -d '{"locale":"en"}')
+draft_id=$(echo "$draft" | json '.gift.id')
+draft_token=$(echo "$draft" | json '.editToken')
+grant=$(echo "$draft" | json '.gift.grant')
+fixtures="$(dirname "$0")/../apps/api/test/fixtures"
+send() { curl -fsS -X POST "$API/media/$1" -H "Authorization: Bearer $grant" -F "file=@$fixtures/$2" | json '.url'; }
+audio=$(send audio voice.m4a)
+image=$(send images portrait.jpg)
+curl -fsS -X POST "$API/gifts/$draft_id/cards" -H "x-edit-token: $draft_token" -H 'Content-Type: application/json' \
+  -d "{\"type\":\"AUDIO_NOTE\",\"payload\":{\"audioUrl\":\"$audio\",\"imageUrl\":\"$image\"}}" >/dev/null
+measured=''
+for attempt in $(seq 1 30); do
+  measured=$(curl -fsS "$API/gifts/$draft_id" -H "x-edit-token: $draft_token" |
+    json '.cards.map((c) => `${c.payload.voiceCurve?.levels.length > 30} ${c.payload.imageMeta?.subject?.faces}`)[0]')
+  [ "$measured" = 'true 1' ] && break
+  sleep 1
+done
+curl -s -o /dev/null -X DELETE "$API/gifts/$draft_id" -H "x-edit-token: $draft_token"
+[ "$measured" = 'true 1' ] || { echo "FAIL: uploaded files were not measured (voice curve, faces: $measured)"; exit 1; }
+echo "media: voice curve and face of the uploaded files measured"
+
 status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/gifts/$id" -H "x-edit-token: $token")
 [ "$status" = 204 ] || { echo "FAIL: cleanup returned $status"; exit 1; }
 [ "$(curl -s -o /dev/null -w '%{http_code}' "$WEB/$slug")" = 404 ] || { echo "FAIL: deleted gift still served"; exit 1; }

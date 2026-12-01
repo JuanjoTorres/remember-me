@@ -16,6 +16,7 @@ All rules live in `apps/api/src/modules/gifts/gifts.service.ts` unless another f
 | `apps/api/src/modules/gifts/slug-generator.ts`               | `generateSlug`, `generateCustomLink`                       |
 | `apps/api/src/modules/gifts/link-guess-guard.ts`             | `LinkGuessGuard`: stops links being found by trying them   |
 | `apps/api/src/modules/gifts/media-url-policy.ts`             | `MediaUrlPolicy`: which media URLs a gift may reference    |
+| `apps/api/src/modules/gifts/media-measured.subscriber.ts`    | Subscribes to `media.measured`                             |
 | `apps/api/src/modules/gifts/payment-succeeded.subscriber.ts` | Subscribes to `payment.succeeded` and calls `applyPayment` |
 | `apps/api/src/modules/gifts/gift-lifecycle.service.ts`       | `deleteExpired` and `sendAnniversaryEmails`                |
 | `apps/api/src/modules/gifts/gift-lifecycle.cron.ts`          | The two daily schedules; no logic                          |
@@ -105,6 +106,22 @@ endpoint that tells whether a link exists must go through this guard.
 - `removeCard` refuses to remove the last card of a published gift (`GIFT_INCOMPLETE`).
 - Plan limits are checked only when adding. Nothing is removed or blocked retroactively.
 - Every card write first refuses a locked gift (see "Locking after delivery").
+
+### Measurements (`imageMeta`, `voiceCurve`)
+
+- Only this module writes them, from what the media module announces; `withStoredMeasurements` drops
+  whatever a request says. `updateCard` keeps a measurement while the card points at the same file and
+  clears it when the file changes.
+- After `addCard` or `updateCard` commits, `askForMeasurements` publishes `gift.media-used` with the
+  files of the card that have nothing measured. A failure there is logged and the card stays saved.
+- `MediaMeasuredSubscriber` (`apps/api/src/modules/gifts/media-measured.subscriber.ts`) handles
+  `media.measured` with `applyMeasurement`: under the gift's row lock it writes the measurement into
+  every card that uses that URL (`imageUrl` for `imageMeta`, `audioUrl` for `voiceCurve`). It is not an
+  edit: it reaches published and locked gifts. Idempotent: the same values are not written again, and a
+  gift or card that is gone is skipped.
+- With the memory driver a file measured before its card is saved is already in the answer of the
+  request that saves the card; otherwise it arrives when the measurement ends. The reveal photo is not
+  measured.
 
 ## Reveal and gift fields
 
@@ -260,9 +277,9 @@ retry. Cards and aliases go with the gift (cascade). Payment orders are kept.
 - 2026-12-01: a gift has an art direction (`gifts.art_direction`). `WINTER_NOTEBOOK` is free and the
   default; `PAPER_CUT` and `MIDNIGHT_POST` are paid (`PREMIUM_ART_DIRECTION`). The plan is in
   `.claude/skills/frontend/references/design-system.md`.
-- 2026-12-01: the editor measures photos (`imageMeta`) and voice notes (`voiceCurve`) in the browser and
-  stores the result in the card payload; the API only validates the ranges. The measurements are optional
-  and never required to save a card.
+- 2026-12-01 (replaces "the editor measures in the browser" of the same day): measurements of photos
+  (`imageMeta`) and voice notes (`voiceCurve`) are made by the API in the background and written into
+  the cards by this module. Saving a card never waits for them and never fails because of them.
 
 - 2026-11-24: editing a draft is never blocked by the plan; the single paywall is publication, with one
   payment. A gift without paid features is published free, with watermark.
