@@ -27,6 +27,13 @@ enum RevealTemplate {
   GIFT_BOX
 }
 
+/// The look of the recipient experience. Same values as `ArtDirectionSchema` in the shared contracts.
+enum ArtDirection {
+  PAPER_CUT
+  WINTER_NOTEBOOK
+  MIDNIGHT_POST
+}
+
 model Gift {
   id                     String          @id @default(uuid()) @db.Uuid
   slug                   String          @unique
@@ -41,6 +48,7 @@ model Gift {
   /// payment idempotent however often and in whatever order its event is delivered.
   appliedOrderIds        String[]        @default([]) @map("applied_order_ids")
   locale                 String          @default("en")
+  artDirection           ArtDirection    @default(WINTER_NOTEBOOK) @map("art_direction")
   recipientName          String          @default("") @map("recipient_name")
   senderName             String          @default("") @map("sender_name")
   revealTemplate         RevealTemplate  @default(BASIC) @map("reveal_template")

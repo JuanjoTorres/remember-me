@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import {
   type CardInput,
   checkAddCard,
+  checkArtDirection,
   checkRevealTemplate,
   type CreateGiftRequest,
   type CreateGiftResponse,
@@ -146,6 +147,12 @@ export class GiftsService {
           'This reveal is part of the full experience',
         );
       }
+      if (changes.artDirection && planApplies(current)) {
+        assertPlanAllows(
+          checkArtDirection(planOf(current), changes.artDirection),
+          'This look is part of the full experience',
+        );
+      }
       if (current.status === 'PUBLISHED' && reveal?.headline === '') {
         throw new AppError('GIFT_INCOMPLETE', 'A published gift needs its surprise', {
           missing: ['REVEAL_HEADLINE'],
@@ -157,6 +164,7 @@ export class GiftsService {
           recipientName: changes.recipientName,
           senderName: changes.senderName,
           locale: changes.locale,
+          artDirection: changes.artDirection,
           revealTemplate: reveal?.template,
           revealHeadline: reveal?.headline,
           revealMessage: reveal?.message,
@@ -278,6 +286,7 @@ export class GiftsService {
         const proFeatures = proFeaturesOf({
           cards: gift.cards,
           reveal: { template: gift.revealTemplate },
+          artDirection: gift.artDirection,
         });
         if (!gift.isPremium && proFeatures.length > 0) {
           // Editing was free; what the gift ended up using is paid for here, once.

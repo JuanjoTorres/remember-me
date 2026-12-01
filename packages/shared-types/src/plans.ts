@@ -9,6 +9,14 @@ export type CardType = z.infer<typeof CardTypeSchema>;
 export const RevealTemplateSchema = z.enum(['BASIC', 'SCRATCH_CARD', 'TICKET', 'GIFT_BOX']);
 export type RevealTemplate = z.infer<typeof RevealTemplateSchema>;
 
+/**
+ * The look of the whole recipient experience: one of the directions of the Design System.
+ * `WINTER_NOTEBOOK` is the free one and the default of every gift.
+ */
+export const ArtDirectionSchema = z.enum(['PAPER_CUT', 'WINTER_NOTEBOOK', 'MIDNIGHT_POST']);
+export type ArtDirection = z.infer<typeof ArtDirectionSchema>;
+export const DEFAULT_ART_DIRECTION: ArtDirection = 'WINTER_NOTEBOOK';
+
 export const QrFormatSchema = z.enum(['png', 'svg']);
 export type QrFormat = z.infer<typeof QrFormatSchema>;
 
@@ -17,6 +25,7 @@ export const PlanCapabilitiesSchema = z.object({
   maxCards: z.number().int().positive().nullable(),
   cardTypes: z.array(CardTypeSchema),
   revealTemplates: z.array(RevealTemplateSchema),
+  artDirections: z.array(ArtDirectionSchema),
   /** Whether "Created with kardoo.me" is shown at the end of the experience. */
   watermark: z.boolean(),
   qrFormats: z.array(QrFormatSchema),
@@ -31,6 +40,7 @@ export const PLAN_CAPABILITIES: Readonly<Record<Plan, PlanCapabilities>> = {
     maxCards: 3,
     cardTypes: ['PHOTO_TEXT'],
     revealTemplates: ['BASIC'],
+    artDirections: [DEFAULT_ART_DIRECTION],
     watermark: true,
     qrFormats: ['png'],
     qrPngSize: 512,
@@ -39,6 +49,7 @@ export const PLAN_CAPABILITIES: Readonly<Record<Plan, PlanCapabilities>> = {
     maxCards: null,
     cardTypes: ['PHOTO_TEXT', 'AUDIO_NOTE', 'TRIVIA'],
     revealTemplates: ['BASIC', 'SCRATCH_CARD', 'TICKET', 'GIFT_BOX'],
+    artDirections: ['PAPER_CUT', 'WINTER_NOTEBOOK', 'MIDNIGHT_POST'],
     watermark: false,
     qrFormats: ['png', 'svg'],
     qrPngSize: 2048,
@@ -57,6 +68,7 @@ export const PremiumCapabilitySchema = z.enum([
   'MAX_CARDS',
   'CARD_TYPE',
   'REVEAL_TEMPLATE',
+  'ART_DIRECTION',
   'AUDIO_UPLOAD',
   'QR_FORMAT',
   'CUSTOM_SLUG',
@@ -84,6 +96,12 @@ export function checkRevealTemplate(plan: Plan, template: RevealTemplate): PlanC
     : { allowed: false, capability: 'REVEAL_TEMPLATE' };
 }
 
+export function checkArtDirection(plan: Plan, artDirection: ArtDirection): PlanCheck {
+  return PLAN_CAPABILITIES[plan].artDirections.includes(artDirection)
+    ? ALLOWED
+    : { allowed: false, capability: 'ART_DIRECTION' };
+}
+
 export function checkQrFormat(plan: Plan, format: QrFormat): PlanCheck {
   return PLAN_CAPABILITIES[plan].qrFormats.includes(format)
     ? ALLOWED
@@ -91,7 +109,13 @@ export function checkQrFormat(plan: Plan, format: QrFormat): PlanCheck {
 }
 
 /** A paid feature that the content of a gift uses. A draft may use them all; publishing needs the plan. */
-export const ProFeatureSchema = z.enum(['EXTRA_CARDS', 'VOICE_NOTE', 'TRIVIA', 'PREMIUM_REVEAL']);
+export const ProFeatureSchema = z.enum([
+  'EXTRA_CARDS',
+  'VOICE_NOTE',
+  'TRIVIA',
+  'PREMIUM_REVEAL',
+  'PREMIUM_ART_DIRECTION',
+]);
 export type ProFeature = z.infer<typeof ProFeatureSchema>;
 
 const PRO_FEATURE_OF_CARD: Partial<Record<CardType, ProFeature>> = {
@@ -103,6 +127,7 @@ const PRO_FEATURE_OF_CARD: Partial<Record<CardType, ProFeature>> = {
 export function proFeaturesOf(gift: {
   cards: readonly { type: CardType }[];
   reveal: { template: RevealTemplate };
+  artDirection: ArtDirection;
 }): ProFeature[] {
   const free = PLAN_CAPABILITIES.FREE;
   const used = new Set<ProFeature>();
@@ -112,5 +137,6 @@ export function proFeaturesOf(gift: {
     if (feature && !free.cardTypes.includes(card.type)) used.add(feature);
   }
   if (!free.revealTemplates.includes(gift.reveal.template)) used.add('PREMIUM_REVEAL');
+  if (!free.artDirections.includes(gift.artDirection)) used.add('PREMIUM_ART_DIRECTION');
   return ProFeatureSchema.options.filter((feature) => used.has(feature));
 }

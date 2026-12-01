@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import {
   ApiErrorSchema,
   CreateGiftResponseSchema,
+  DEFAULT_ART_DIRECTION,
   DRAFT_TTL_DAYS,
   EDIT_GRACE_HOURS,
   freeGiftExpiry,
@@ -194,6 +195,7 @@ describe('gifts', () => {
       ['a voice note', 'VOICE_NOTE'],
       ['a trivia', 'TRIVIA'],
       ['a premium reveal', 'PREMIUM_REVEAL'],
+      ['a paid art direction', 'PREMIUM_ART_DIRECTION'],
     ] as const)('asks for payment when the gift has %s', async (_what, feature) => {
       const { gift, client } = await readyDraft();
       if (feature === 'EXTRA_CARDS') {
@@ -204,6 +206,9 @@ describe('gifts', () => {
       if (feature === 'TRIVIA') await client.addCard(triviaCard).expect(201);
       if (feature === 'PREMIUM_REVEAL') {
         await client.update({ reveal: { template: 'TICKET' } }).expect(200);
+      }
+      if (feature === 'PREMIUM_ART_DIRECTION') {
+        await client.update({ artDirection: 'PAPER_CUT' }).expect(200);
       }
 
       const response = await client.publish().expect(402);
@@ -305,6 +310,44 @@ describe('gifts', () => {
       await client.update({ reveal: { template: 'BASIC' } }).expect(200);
     });
 
+    it('blocks the paid art directions on a free gift', async () => {
+      const { client, gift } = await publishedGift();
+      expect(gift.artDirection).toBe(DEFAULT_ART_DIRECTION);
+      for (const artDirection of ['PAPER_CUT', 'MIDNIGHT_POST']) {
+        const response = await client.update({ artDirection }).expect(402);
+        expect(response.body).toMatchObject({
+          code: 'PREMIUM_REQUIRED',
+          details: { capability: 'ART_DIRECTION' },
+        });
+      }
+      await client.update({ artDirection: DEFAULT_ART_DIRECTION }).expect(200);
+      await client.update({ artDirection: 'NEON' }).expect(400);
+    });
+
+    it('shows the recipient the art direction of a paid gift', async () => {
+      const { gift, editToken } = await createGift(app);
+      await makePremium(app, gift.id);
+      const client = editor(app, gift.id, editToken);
+      await client.addCard(photoCard()).expect(201);
+      await client
+        .update({
+          recipientName: 'Ana',
+          artDirection: 'MIDNIGHT_POST',
+          reveal: { headline: 'Surprise' },
+        })
+        .expect(200);
+      const view = GiftEditorViewSchema.parse((await client.publish().expect(200)).body);
+      expect(view).toMatchObject({
+        artDirection: 'MIDNIGHT_POST',
+        proFeatures: ['PREMIUM_ART_DIRECTION'],
+      });
+      const shown = PublicGiftSchema.parse(
+        (await http().get(`/public/gifts/${view.slug}`).expect(200)).body,
+      );
+      expect(shown.artDirection).toBe('MIDNIGHT_POST');
+      await client.update({ artDirection: 'PAPER_CUT' }).expect(200);
+    });
+
     it('lifts every limit once the gift is premium', async () => {
       const { gift, editToken } = await createGift(app);
       await makePremium(app, gift.id);
@@ -327,6 +370,74 @@ describe('gifts', () => {
       expect(view).toMatchObject({ plan: 'PREMIUM', reveal: { template: 'SCRATCH_CARD' } });
       expect(view.cards).toHaveLength(7);
       expect(view.capabilities.watermark).toBe(false);
+    });
+  });
+
+  describe('what the editor measured in the files', () => {
+    const imageMeta = {
+      width: 1200,
+      height: 1600,
+      faces: 2,
+      shot: 'group',
+      focusX: 0.4,
+      focusY: 0.3,
+    };
+    const voiceCurve = { rate: 20, levels: '00149cfkz' };
+
+    it('keeps the measurements of a photo and the curve of a voice, and shows them', async () => {
+      const { gift, editToken } = await createGift(app);
+      await makePremium(app, gift.id);
+      const client = editor(app, gift.id, editToken);
+      const imageUrl = mediaUrl(gift.id, 'photo.webp');
+      await client.addCard({ type: 'PHOTO_TEXT', payload: { imageUrl, imageMeta } }).expect(201);
+      await client
+        .addCard({
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl: mediaUrl(gift.id, 'voice.m4a'), voiceCurve, imageUrl, imageMeta },
+        })
+        .expect(201);
+      await client.update({ recipientName: 'Ana', reveal: { headline: 'Surprise' } }).expect(200);
+      const view = GiftEditorViewSchema.parse((await client.publish().expect(200)).body);
+      expect(view.cards.map((card) => card.payload)).toMatchObject([
+        { imageMeta },
+        { voiceCurve, imageMeta },
+      ]);
+      const shown = PublicGiftSchema.parse(
+        (await http().get(`/public/gifts/${view.slug}`).expect(200)).body,
+      );
+      expect(shown.cards.map((card) => card.payload)).toMatchObject([
+        { imageMeta },
+        { voiceCurve, imageMeta },
+      ]);
+    });
+
+    it('refuses measurements out of range', async () => {
+      const { gift, editToken } = await createGift(app);
+      const client = editor(app, gift.id, editToken);
+      const imageUrl = mediaUrl(gift.id, 'photo.webp');
+      for (const bad of [
+        { ...imageMeta, focusX: 2 },
+        { ...imageMeta, shot: 'selfie' },
+      ]) {
+        const response = await client
+          .addCard({ type: 'PHOTO_TEXT', payload: { imageUrl, imageMeta: bad } })
+          .expect(400);
+        expect(response.body.code).toBe('VALIDATION_ERROR');
+      }
+    });
+
+    it('still reads a card stored before there were measurements', async () => {
+      const { gift, editToken } = await createGift(app);
+      await app.get(PrismaService).giftCard.create({
+        data: {
+          giftId: gift.id,
+          position: 0,
+          type: 'AUDIO_NOTE',
+          payload: { audioUrl: mediaUrl(gift.id, 'voice.m4a'), imageUrl: null, caption: '' },
+        },
+      });
+      const view = GiftEditorViewSchema.parse((await editor(app, gift.id, editToken).get()).body);
+      expect(view.cards[0]?.payload).toMatchObject({ voiceCurve: null, imageMeta: null });
     });
   });
 

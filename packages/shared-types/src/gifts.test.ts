@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CardInputSchema } from './gifts.js';
+import { CardInputSchema, VOICE_CURVE_MAX_LEVELS, VOICE_CURVE_MAX_RATE } from './gifts.js';
 import {
   addMonths,
   addYears,
@@ -26,7 +26,7 @@ describe('card contracts', () => {
     expect(CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: {} }).success).toBe(false);
     expect(
       CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { text: '  hi  ' } }).data,
-    ).toEqual({ type: 'PHOTO_TEXT', payload: { text: 'hi', imageUrl: null } });
+    ).toEqual({ type: 'PHOTO_TEXT', payload: { text: 'hi', imageUrl: null, imageMeta: null } });
   });
 
   it('requires the correct answer to be one of the options', () => {
@@ -45,6 +45,50 @@ describe('card contracts', () => {
     expect(
       CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { text: 'a\u0000b' } }).success,
     ).toBe(false);
+  });
+
+  const meta = { width: 1200, height: 1600, faces: 1, shot: 'closeUp', focusX: 0.5, focusY: 0.3 };
+  const photo = 'https://media.example/gifts/a/photo.webp';
+  const audio = 'https://media.example/gifts/a/voice.m4a';
+
+  it('keeps what the editor measured in a photo, within its ranges', () => {
+    const card = (imageMeta: unknown) =>
+      CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { imageUrl: photo, imageMeta } });
+    expect(card(meta).data?.payload).toMatchObject({ imageMeta: meta });
+    expect(card({ ...meta, focusY: 1.2 }).success).toBe(false);
+    expect(card({ ...meta, width: 0 }).success).toBe(false);
+    expect(card({ ...meta, faces: -1 }).success).toBe(false);
+    expect(card({ ...meta, shot: 'selfie' }).success).toBe(false);
+  });
+
+  it('drops the measurements of a photo that is not there', () => {
+    expect(
+      CardInputSchema.safeParse({ type: 'PHOTO_TEXT', payload: { text: 'hi', imageMeta: meta } })
+        .data?.payload,
+    ).toMatchObject({ imageUrl: null, imageMeta: null });
+    expect(
+      CardInputSchema.safeParse({
+        type: 'AUDIO_NOTE',
+        payload: { audioUrl: audio, imageMeta: meta },
+      }).data?.payload,
+    ).toMatchObject({ imageUrl: null, imageMeta: null });
+  });
+
+  it('reads cards stored before photos were measured and voices had a curve', () => {
+    expect(
+      CardInputSchema.safeParse({ type: 'AUDIO_NOTE', payload: { audioUrl: audio } }).data?.payload,
+    ).toEqual({ audioUrl: audio, voiceCurve: null, imageUrl: null, imageMeta: null, caption: '' });
+  });
+
+  it('accepts a voice curve of base 36 levels, and nothing longer or faster than allowed', () => {
+    const note = (voiceCurve: unknown) =>
+      CardInputSchema.safeParse({ type: 'AUDIO_NOTE', payload: { audioUrl: audio, voiceCurve } });
+    expect(note({ rate: VOICE_CURVE_MAX_RATE, levels: '0az9' }).success).toBe(true);
+    expect(note({ rate: VOICE_CURVE_MAX_RATE + 1, levels: '0az9' }).success).toBe(false);
+    expect(note({ rate: 10, levels: '' }).success).toBe(false);
+    expect(note({ rate: 10, levels: '0A' }).success).toBe(false);
+    expect(note({ rate: 10, levels: '0'.repeat(VOICE_CURVE_MAX_LEVELS) }).success).toBe(true);
+    expect(note({ rate: 10, levels: '0'.repeat(VOICE_CURVE_MAX_LEVELS + 1) }).success).toBe(false);
   });
 
   it('does not accept a payload of another card type', () => {

@@ -19,16 +19,17 @@ There is no Stripe package in `apps/web/package.json`; do not add one.
 
 Where each reason is raised today:
 
-| Reason            | Raised by                                                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PRO_FEATURES`    | Server `PREMIUM_REQUIRED` answering "Publish and get QR" on the preview, for a free gift with PRO features                                                          |
-| `MAX_CARDS`       | Published free gift: `attempt` with `ADD_CARD` in `GiftEditor`; server `PREMIUM_REQUIRED` (also the fallback)                                                       |
-| `CARD_TYPE`       | Published free gift: `attempt` with `ADD_CARD` for a type the plan lacks                                                                                            |
-| `REVEAL_TEMPLATE` | Published free gift: `attempt` with `PICK_REVEAL` in `RevealSection`                                                                                                |
-| `WATERMARK`       | `openUpgrade('WATERMARK')`: the upgrade link on the preview of a free gift, and the "keep it forever" button of a published free gift (editor and published screen) |
-| `QR_FORMAT`       | `SharePanel` when the format is not in `gift.capabilities.qrFormats`, or the server refuses the download                                                            |
-| `AUDIO_UPLOAD`    | `useUpload` in `MediaInputs.tsx` when the upload answers `PREMIUM_REQUIRED` (published free gift)                                                                   |
-| `CUSTOM_SLUG`     | Nothing in the web raises it today; it can only arrive in a server `PREMIUM_REQUIRED`                                                                               |
+| Reason            | Raised by                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PRO_FEATURES`    | Server `PREMIUM_REQUIRED` answering "Publish and get QR" on the preview, for a free gift with PRO features                                                                                                               |
+| `MAX_CARDS`       | Published free gift: `attempt` with `ADD_CARD` in `GiftEditor`; server `PREMIUM_REQUIRED` (also the fallback)                                                                                                            |
+| `CARD_TYPE`       | Published free gift: `attempt` with `ADD_CARD` for a type the plan lacks                                                                                                                                                 |
+| `REVEAL_TEMPLATE` | Published free gift: `attempt` with `PICK_REVEAL` in `RevealSection`                                                                                                                                                     |
+| `ART_DIRECTION`   | Server `PREMIUM_REQUIRED` only: a published free gift asked for a paid art direction. No editor control raises it yet; the picker arrives with the Design System (`.claude/skills/frontend/references/design-system.md`) |
+| `WATERMARK`       | `openUpgrade('WATERMARK')`: the upgrade link on the preview of a free gift, and the "keep it forever" button of a published free gift (editor and published screen)                                                      |
+| `QR_FORMAT`       | `SharePanel` when the format is not in `gift.capabilities.qrFormats`, or the server refuses the download                                                                                                                 |
+| `AUDIO_UPLOAD`    | `useUpload` in `MediaInputs.tsx` when the upload answers `PREMIUM_REQUIRED` (published free gift)                                                                                                                        |
+| `CUSTOM_SLUG`     | Nothing in the web raises it today; it can only arrive in a server `PREMIUM_REQUIRED`                                                                                                                                    |
 
 The `REMOVE_WATERMARK` and `DOWNLOAD_QR_SVG` intents are defined and unit-tested but no component calls
 `attempt` with them today.

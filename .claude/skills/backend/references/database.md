@@ -43,6 +43,7 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 - `applied_order_ids`: text array of payment order ids already applied. Plain values, no relation. This is
   the idempotency record of `applyPayment`.
 - `locale` (text, default `en`), `recipient_name`, `sender_name`.
+- `art_direction` (`ArtDirection` enum, default `WINTER_NOTEBOOK`): the look of the recipient experience.
 - Reveal as columns: `reveal_template` (`RevealTemplate` enum), `reveal_headline`, `reveal_message`,
   `reveal_detail`, `reveal_image_url` (nullable).
 - `created_at`, `updated_at`.
@@ -51,6 +52,8 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 
 - `id` UUID, `gift_id` UUID (FK, cascade), `position` int, `type` (`CardType` enum).
 - `payload` JSONB: shape depends on `type`, validated with the shared Zod contracts on write and read.
+  What the editor measured in the files lives here too (`imageMeta`, `voiceCurve`); rows written before
+  those fields existed read them as `null`.
 - Index on (`gift_id`, `position`). Positions are not unique in the database.
 
 ### `gift_slug_aliases`
@@ -93,6 +96,7 @@ Committed under `apps/api/prisma/migrations`, in order:
 | `20261122232257_payment_refund_due`     | enum value `REFUND_DUE`, `payment_orders.checkout_url`                                                                                            |
 | `20261124210813_gift_lifecycle`         | `gifts.locked_at`, `expires_at` (indexed), `customer_email`, `anniversary_email_sent_at`; `payment_orders.customer_email`; backfills `expires_at` |
 | `20261127150000_free_gift_three_months` | Data only: `expires_at` of free published gifts becomes three months from publication                                                             |
+| `20261201200000_gift_art_direction`     | `ArtDirection` enum and `gifts.art_direction`, default `WINTER_NOTEBOOK` for existing rows                                                        |
 
 `20261127150000_free_gift_three_months` changes no table: it sets `expires_at` of free published gifts to
 three months from their publication, the rule since 2026-11-27. A free gift published more than three
@@ -137,7 +141,7 @@ None recorded yet.
 ## Change checklist
 
 - `apps/api/prisma/schema.prisma` plus one new folder under `apps/api/prisma/migrations`.
-- An enum mirrored in contracts (`GiftStatus`, `CardType`, `RevealTemplate`, `MediaKind`): the matching
+- An enum mirrored in contracts (`GiftStatus`, `CardType`, `RevealTemplate`, `ArtDirection`, `MediaKind`): the matching
   schema in `packages/shared-types/src/`.
 - Mapper or service that reads the column; raw SQL that names it.
 - Tests of the owning module; they run against a real PostgreSQL with all migrations applied.

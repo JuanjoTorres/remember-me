@@ -110,7 +110,7 @@ endpoint that tells whether a link exists must go through this guard.
 
 `update` accepts partial changes and runs under the gift lock. In order: a locked gift is refused; a
 published gift refuses a different `recipientName`; a reveal template is checked with
-`checkRevealTemplate` when the plan applies; a published gift cannot have its headline set to empty
+`checkRevealTemplate` and an art direction with `checkArtDirection` when the plan applies; a published gift cannot have its headline set to empty
 (`GIFT_INCOMPLETE`).
 
 ## Plan limits and the paywall
@@ -256,6 +256,13 @@ failing subscriber (media cleanup) makes the request fail while the gift still e
 retry. Cards and aliases go with the gift (cascade). Payment orders are kept.
 
 ## Decisions
+
+- 2026-12-01: a gift has an art direction (`gifts.art_direction`). `WINTER_NOTEBOOK` is free and the
+  default; `PAPER_CUT` and `MIDNIGHT_POST` are paid (`PREMIUM_ART_DIRECTION`). The plan is in
+  `.claude/skills/frontend/references/design-system.md`.
+- 2026-12-01: the editor measures photos (`imageMeta`) and voice notes (`voiceCurve`) in the browser and
+  stores the result in the card payload; the API only validates the ranges. The measurements are optional
+  and never required to save a card.
 
 - 2026-11-24: editing a draft is never blocked by the plan; the single paywall is publication, with one
   payment. A gift without paid features is published free, with watermark.

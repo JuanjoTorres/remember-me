@@ -9,19 +9,25 @@ const cards: Card[] = [
     id: 'c1',
     position: 0,
     type: 'PHOTO_TEXT',
-    payload: { text: '', imageUrl: 'https://media.test/1.webp' },
+    payload: { text: '', imageUrl: 'https://media.test/1.webp', imageMeta: null },
   },
   {
     id: 'c2',
     position: 1,
     type: 'AUDIO_NOTE',
-    payload: { audioUrl: 'https://media.test/2.m4a', imageUrl: null, caption: '' },
+    payload: {
+      audioUrl: 'https://media.test/2.m4a',
+      voiceCurve: null,
+      imageUrl: null,
+      imageMeta: null,
+      caption: '',
+    },
   },
   {
     id: 'c3',
     position: 2,
     type: 'PHOTO_TEXT',
-    payload: { text: '', imageUrl: 'https://media.test/3.webp' },
+    payload: { text: '', imageUrl: 'https://media.test/3.webp', imageMeta: null },
   },
 ];
 const steps = stepsOf({ cards });
