@@ -50,18 +50,21 @@ events. An upload and a card save never wait for it and never fail because of it
   nothing to tell (a recording that cannot be decoded) is stored with both fields `null`, announced to
   nobody and not tried again. A failure that is not about the file (storage, database, a failing
   subscriber, ffmpeg missing or stopped for taking too long: `decoderFailed`) is logged and leaves the
-  measurement empty. A face detector that fails announces the size without a subject and stores nothing,
-  for the same reason.
-- **Attempts.** Every time a file is measured, `media_assets.measurement_attempts` goes up first. After
-  `MAX_ATTEMPTS` the file is given up: nothing measures it again, and a photo of which only the size
-  could be read is stored like that on its last attempt.
+  measurement empty. A face detector that fails, or does not answer in `DETECT_TIMEOUT_MS`, gives a
+  measurement in part: the size without a subject is stored and announced, and the file stays
+  unfinished. What is stored is first checked against the contract.
+- **Attempts.** A file is unfinished while it has no measurement or one in part (`unfinished`: its
+  `measurement_retry_at` is still set) and attempts left. Each attempt first raises
+  `measurement_attempts`, with a write that only one instance wins, and sets `measurement_retry_at`
+  with `retryAt`: `RETRY_BASE_MS` after the first failure, doubling each time. Nothing measures the file
+  before that moment. After `MAX_ATTEMPTS` (about five hours in all) it is given up and stays as it is.
 - **Asked by a gift.** `gift.media-used` (a card was saved with files that have nothing measured) is
   answered by `answer`: a measured file is announced again; an unmeasured one is read from storage and
-  measured. Only files of the gift that asks are answered. A stored measurement that no longer fits the
+  measured, if its next attempt is due. Only files of the gift that asks are answered. A stored measurement that no longer fits the
   contract is forgotten and measured again, never republished.
 - **Repair.** `MediaMeasurementCron` (`apps/api/src/modules/media/media-measurement.cron.ts`) runs
-  `repair` every ten minutes unless `SCHEDULED_JOBS=off`: it queues the oldest files without a
-  measurement that still have attempts left and are older than `REPAIR_AFTER_MS`. This is what reaches
+  `repair` every ten minutes unless `SCHEDULED_JOBS=off`: it queues the oldest unfinished files that are due and older than `REPAIR_AFTER_MS`, and returns how
+  many it queued. This is what reaches
   a card saved while the queue was full, during a restart or while a tool was failing, without anyone
   saving it again, also in a published or locked gift; and the files uploaded before measuring existed.
   Safe on several instances: at worst a file is measured twice.
@@ -69,7 +72,8 @@ events. An upload and a card save never wait for it and never fail because of it
   (`facesOf`, `distinctFaces`, `subjectOf`). The model file and its licence are in the `assets` folder of
   the API (`apps/api/assets/README.md`). Decoding and the model run in a worker thread
   (`apps/api/src/modules/media/face-detector.worker.ts`), so the requests of the API are not held while
-  a photo is looked at. The thread starts with the first photo, takes about 200 MB with the model and
+  a photo is looked at. One thread at a time; each keeps its own list of photos, so a thread that ends late cannot fail the
+  photos of the next. It starts with the first photo, takes about 200 MB with the model and
   its runtime, and is let go after `DETECTOR_IDLE_MS` without photos, which frees that memory. The
   worker file is loaded by Node on its own, compiled or (in tests) as written: it imports only packages
   and uses only TypeScript that disappears with the types. `MEDIA_FACE_DETECTION=off` skips it and `subject` is then `null`, as it is when the
@@ -137,9 +141,11 @@ keeps the gift (see `.claude/skills/backend/references/gifts.md`).
 
 ### Known limits
 
-- There is no backoff between attempts: a file that fails is tried again on each save of a card that
-  uses it and on each repair run, up to `MAX_ATTEMPTS`. After a long outage of storage, files uploaded
-  during it are given up and stay unmeasured.
+- A tool that fails for longer than the attempts last (about five hours) costs the files uploaded
+  meanwhile: they stay unmeasured, or with their size only, until `measurement_attempts` is reset by
+  hand.
+- The repair query has no index of its own; it reads `media_assets` every ten minutes on every
+  instance. Fine at today's size.
 - The ffmpeg binary is GPL and is downloaded from GitHub when dependencies are installed, with no
   checksum in the lockfile (owner's decision pending: keep it, or install ffmpeg from the packages of
   the image).

@@ -120,6 +120,9 @@ const WORKER = new URL(
 /** The worker, with the model and its runtime, is let go after this long without a photo. */
 export const DETECTOR_IDLE_MS = 120_000;
 
+/** A photo that gets no answer in this long is given up and its thread is stopped. */
+export const DETECT_TIMEOUT_MS = 30_000;
+
 interface Reply {
   id: number;
   outputs?: Record<string, Float32Array>;
@@ -131,51 +134,60 @@ interface Waiting {
   reject: (error: Error) => void;
 }
 
-let worker: Worker | undefined;
+/** A thread with the photos it has been given and not answered yet. */
+interface Detector {
+  thread: Worker;
+  waiting: Map<number, Waiting>;
+}
+
+let current: Detector | undefined;
 let idle: ReturnType<typeof setTimeout> | undefined;
 let lastId = 0;
-const waiting = new Map<number, Waiting>();
 
 /**
  * The thread that decodes photos and runs the model, started with the first photo. It takes about
  * 200 MB with the model loaded, which is why it is let go when no photo arrives for a while.
  */
-function detector(): Worker {
-  if (worker) return worker;
-  const started = new Worker(WORKER, { workerData: { model: fileURLToPath(MODEL) } });
+function detector(): Detector {
+  if (current) return current;
+  const thread = new Worker(WORKER, { workerData: { model: fileURLToPath(MODEL) } });
   // A thread that only waits for photos must not keep the process alive.
-  started.unref();
+  thread.unref();
+  const started: Detector = { thread, waiting: new Map() };
+  // Only its own photos: a thread that ends late must not fail those given to the next one.
   const fail = (error: Error) => {
-    if (worker === started) worker = undefined;
-    for (const [id, job] of waiting) {
-      waiting.delete(id);
+    if (current === started) current = undefined;
+    for (const [id, job] of started.waiting) {
+      started.waiting.delete(id);
       job.reject(error);
     }
   };
-  started.on('message', ({ id, outputs, error }: Reply) => {
-    const job = waiting.get(id);
+  thread.on('message', ({ id, outputs, error }: Reply) => {
+    const job = started.waiting.get(id);
     if (!job) return;
-    waiting.delete(id);
+    started.waiting.delete(id);
     if (outputs) job.resolve(outputs);
     else job.reject(new Error(error ?? 'The face detector gave no answer'));
   });
-  started.on('error', fail);
-  started.on('exit', () => fail(new Error('The face detector stopped')));
-  worker = started;
+  thread.on('error', fail);
+  thread.on('exit', () => fail(new Error('The face detector stopped')));
+  current = started;
   return started;
 }
 
-/** Stops the thread and frees its memory. The next photo starts it again. */
+/** Stops the thread and frees its memory. The next photo starts another. */
 export async function closeDetector(): Promise<void> {
   clearTimeout(idle);
-  const running = worker;
-  worker = undefined;
-  await running?.terminate();
+  idle = undefined;
+  const running = current;
+  current = undefined;
+  await running?.thread.terminate();
 }
 
 /**
  * The subject of a stored image of the given size. The work is done in another thread: nothing
- * here holds the requests of the API. Rejects when the model cannot run.
+ * here holds the requests of the API. Rejects when the model cannot run or does not answer in
+ * `DETECT_TIMEOUT_MS`.
  */
 export async function detectSubject(
   image: Buffer,
@@ -183,19 +195,33 @@ export async function detectSubject(
   height: number,
 ): Promise<PhotoSubject> {
   clearTimeout(idle);
+  idle = undefined;
   const scale = Math.min(INPUT / width, INPUT / height);
+  const used = detector();
+  let limit: ReturnType<typeof setTimeout> | undefined;
   try {
     const outputs = await new Promise<Record<string, Float32Array>>((resolve, reject) => {
       lastId += 1;
-      waiting.set(lastId, { resolve, reject });
+      used.waiting.set(lastId, { resolve, reject });
+      limit = setTimeout(() => {
+        // A thread that does not answer is not asked again: stopping it fails what it holds.
+        if (current === used) current = undefined;
+        void used.thread.terminate();
+        reject(new Error('The face detector took too long'));
+      }, DETECT_TIMEOUT_MS);
+      limit.unref();
       // A copy is sent: the caller keeps its buffer.
-      detector().postMessage({ id: lastId, image: new Uint8Array(image) });
+      used.thread.postMessage({ id: lastId, image: new Uint8Array(image) });
     });
     const named: Outputs = {};
     for (const [key, data] of Object.entries(outputs)) named[key] = { data };
     return subjectOf(facesOf(named, scale, width, height));
   } finally {
-    if (waiting.size === 0) {
+    clearTimeout(limit);
+    // One timer at most, and only while the thread in use has nothing left to answer.
+    clearTimeout(idle);
+    idle = undefined;
+    if (current && current.waiting.size === 0) {
       idle = setTimeout(() => void closeDetector(), DETECTOR_IDLE_MS);
       idle.unref();
     }

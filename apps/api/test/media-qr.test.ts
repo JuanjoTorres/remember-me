@@ -16,6 +16,8 @@ import {
   MAX_WAITING,
   MediaMeasurementService,
   REPAIR_AFTER_MS,
+  RETRY_BASE_MS,
+  retryAt,
 } from '../src/modules/media/media-measurement.service.js';
 import { MAX_ASSETS_PER_GIFT } from '../src/modules/media/media.service.js';
 import { ObjectStorage } from '../src/modules/media/object-storage.js';
@@ -441,10 +443,9 @@ describe('media and qr', () => {
       const { grant, client } = await setup();
       const { url } = (await upload(grant, 'images', await jpeg(64, 48)).expect(201)).body;
       await measuring().idle();
-      const storageKey = url.slice(url.indexOf('gifts/'));
       await app.get(PrismaService).mediaAsset.updateMany({
-        where: { storageKey },
-        data: { measurement: Prisma.DbNull },
+        where: { storageKey: keyOf(url) },
+        data: { measurement: Prisma.DbNull, measurementAttempts: 0 },
       });
       const read = vi
         .spyOn(app.get(ObjectStorage), 'get')
@@ -456,19 +457,43 @@ describe('media and qr', () => {
       expect(await storedMeasurement(url)).toBeNull();
       expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: null });
       const [card] = GiftEditorViewSchema.parse((await client.get().expect(200)).body).cards;
-      await client
-        .updateCard(card!.id, { type: 'PHOTO_TEXT', payload: { imageUrl: url } })
-        .expect(200);
+      const save = () =>
+        client.updateCard(card!.id, { type: 'PHOTO_TEXT', payload: { imageUrl: url } }).expect(200);
+      // Saved again straight away: still saved, and the file is not read again so soon.
+      await save();
+      await measuring().idle();
+      expect(read).toHaveBeenCalledTimes(1);
+      await makeDue(url);
+      await save();
       await measuring().idle();
       read.mockRestore();
       expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: { width: 64, height: 48 } });
     });
+
+    /** Lets the next attempt of a file be due now, as if its wait had passed. */
+    const makeDue = (url: string) =>
+      app.get(PrismaService).mediaAsset.updateMany({
+        where: { storageKey: keyOf(url), measurementRetryAt: { not: null } },
+        data: { measurementRetryAt: new Date(0) },
+      });
+    const attemptsOf = async (url: string) =>
+      (
+        await app
+          .get(PrismaService)
+          .mediaAsset.findFirstOrThrow({ where: { storageKey: keyOf(url) } })
+      ).measurementAttempts;
 
     it('repairs by itself a file that was left unmeasured, and its cards with it', async () => {
       const { grant, client } = await setup();
       const { url } = (await upload(grant, 'images', fixture('portrait.jpg')).expect(201)).body;
       await measuring().idle();
       const assets = app.get(PrismaService).mediaAsset;
+      // What earlier tests left unmeasured is not this test's business: the repair takes the
+      // oldest files first, so they are put out of its reach.
+      await assets.updateMany({
+        where: { measurement: { equals: Prisma.DbNull } },
+        data: { measurementAttempts: MAX_ATTEMPTS },
+      });
       // As when the card was saved while the queue was full or the process restarted.
       const answer = vi.spyOn(measuring(), 'answer').mockResolvedValue();
       await assets.updateMany({
@@ -480,19 +505,27 @@ describe('media and qr', () => {
       expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: null });
 
       // A file this recent may still be waiting in its queue: it is left alone.
-      const before = await measuring().repair();
+      expect(await measuring().repair()).toBe(0);
       await measuring().idle();
       expect(await storedMeasurement(url)).toBeNull();
       // Nobody saves the card again: the repair alone brings the measurement to it.
-      const later = new Date(Date.now() + REPAIR_AFTER_MS + 1000);
-      expect(await measuring().repair(later)).toBeGreaterThan(before);
+      expect(await measuring().repair(new Date(Date.now() + REPAIR_AFTER_MS + 1000))).toBe(1);
       await measuring().idle();
       expect((await payloadsOf(client))[0]).toMatchObject({
         imageMeta: { width: 330, height: 492, subject: { faces: 1 } },
       });
+      // Measured: the next run has nothing to do.
+      expect(await measuring().repair(new Date(Date.now() + REPAIR_AFTER_MS + 1000))).toBe(0);
     });
 
-    it('gives up on a file after a number of attempts', async () => {
+    it('waits longer after each failed attempt', () => {
+      const now = new Date('2026-12-02T10:00:00Z');
+      expect(retryAt(1, now).getTime() - now.getTime()).toBe(RETRY_BASE_MS);
+      expect(retryAt(2, now).getTime() - now.getTime()).toBe(2 * RETRY_BASE_MS);
+      expect(retryAt(5, now).getTime() - now.getTime()).toBe(16 * RETRY_BASE_MS);
+    });
+
+    it('tries a failing file again only when its wait has passed, and gives up in the end', async () => {
       const { grant, gift } = await setup();
       const { url } = (await upload(grant, 'images', await jpeg(64, 48)).expect(201)).body;
       await measuring().idle();
@@ -505,24 +538,37 @@ describe('media and qr', () => {
       const read = vi
         .spyOn(app.get(ObjectStorage), 'get')
         .mockRejectedValue(new Error('storage is down'));
-      for (let attempt = 0; attempt < MAX_ATTEMPTS + 3; attempt += 1) {
+      const ask = async () => {
         await measuring().answer(gift.id, [url]);
         await measuring().idle();
+      };
+      await ask();
+      expect(read).toHaveBeenCalledTimes(1);
+      // Asked again at once, by a card or by the repair: its wait has not passed.
+      await ask();
+      const soon = new Date(Date.now() + REPAIR_AFTER_MS + 1000);
+      await measuring().repair(soon);
+      await measuring().idle();
+      expect(read).toHaveBeenCalledTimes(1);
+      expect(await attemptsOf(url)).toBe(1);
+      // Once it has, the repair takes it.
+      await makeDue(url);
+      expect(await measuring().repair(soon)).toBeGreaterThanOrEqual(1);
+      await measuring().idle();
+      expect(read).toHaveBeenCalledTimes(2);
+
+      for (let attempt = 0; attempt < MAX_ATTEMPTS + 3; attempt += 1) {
+        await makeDue(url);
+        await ask();
       }
       expect(read).toHaveBeenCalledTimes(MAX_ATTEMPTS);
-      read.mockRestore();
-      // Out of attempts: neither a card nor the repair makes it be measured again.
-      const later = new Date(Date.now() + REPAIR_AFTER_MS + 1000);
-      const queued = await assets.findMany({
-        where: {
-          measurement: { equals: Prisma.DbNull },
-          measurementAttempts: { lt: MAX_ATTEMPTS },
-        },
-        select: { storageKey: true },
-      });
-      expect(queued.map((asset) => asset.storageKey)).not.toContain(storageKey);
-      await measuring().repair(later);
+      expect(await attemptsOf(url)).toBe(MAX_ATTEMPTS);
+      // Out of attempts: neither a card nor the repair, however late, measures it again.
+      await makeDue(url);
+      await measuring().repair(new Date(Date.now() + 365 * 24 * 60 * 60 * 1000));
       await measuring().idle();
+      expect(read).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+      read.mockRestore();
       expect(await storedMeasurement(url)).toBeNull();
     });
 

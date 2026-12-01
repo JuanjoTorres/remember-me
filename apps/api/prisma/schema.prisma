@@ -117,6 +117,8 @@ model MediaAsset {
   measurement Json?
   /// Times the file has been measured without a result that could be stored.
   measurementAttempts Int @default(0) @map("measurement_attempts")
+  /// Not measured again before this moment. Null when it may be measured at any time.
+  measurementRetryAt DateTime? @map("measurement_retry_at")
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([giftId])

@@ -51,19 +51,27 @@ describe('measurement when its tools fail', () => {
     const asset = await app.get(PrismaService).mediaAsset.findFirstOrThrow({
       where: { storageKey: url.slice(url.indexOf('gifts/')) },
     });
-    return { payload: view.cards[0]?.payload, stored: asset.measurement };
+    return { payload: view.cards[0]?.payload, stored: asset.measurement, asset };
   }
 
-  it('gives a photo its size without a subject, and keeps it to be measured again', async () => {
-    const { payload, stored } = await uploadAndSave('images', 'portrait.jpg');
+  it('gives a photo its size without a subject, and keeps it to be completed later', async () => {
+    const { payload, stored, asset } = await uploadAndSave('images', 'portrait.jpg');
     expect(payload).toMatchObject({ imageMeta: { width: 330, height: 492, subject: null } });
-    expect(stored).toBeNull();
+    // What could be measured is kept, with the moment of the next attempt.
+    expect(stored).toEqual({
+      imageMeta: { width: 330, height: 492, subject: null },
+      voiceCurve: null,
+    });
+    expect(asset.measurementAttempts).toBe(1);
+    expect(asset.measurementRetryAt?.getTime()).toBeGreaterThan(Date.now());
   });
 
   it('saves a voice note without a curve, and keeps it to be measured again', async () => {
-    const { payload, stored } = await uploadAndSave('audio', 'voice.m4a');
+    const { payload, stored, asset } = await uploadAndSave('audio', 'voice.m4a');
     expect(payload).toMatchObject({ voiceCurve: null });
     // Not stored as "nothing to tell": the recording was never judged.
     expect(stored).toBeNull();
+    expect(asset.measurementAttempts).toBe(1);
+    expect(asset.measurementRetryAt?.getTime()).toBeGreaterThan(Date.now());
   });
 });

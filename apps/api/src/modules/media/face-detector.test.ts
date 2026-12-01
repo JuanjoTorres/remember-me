@@ -107,13 +107,20 @@ describe('face detector', () => {
       // work in this thread it would fire about once a photo.
       let ticks = 0;
       const ticking = setInterval(() => (ticks += 1), 5);
-      const started = performance.now();
-      for (let photo = 0; photo < 8; photo += 1) await detectSubject(portrait, 330, 492);
-      const took = performance.now() - started;
+      const photos = 8;
+      for (let photo = 0; photo < photos; photo += 1) await detectSubject(portrait, 330, 492);
       clearInterval(ticking);
-      // A third of the ticks that fit in that time is far more than one a photo.
-      expect(took).toBeGreaterThan(8 * 15);
-      expect(ticks).toBeGreaterThan(took / 5 / 3);
+      expect(ticks).toBeGreaterThan(photos * 2);
+    });
+
+    it('is not failed by the end of a thread that was let go just before', async () => {
+      await detectSubject(portrait, 330, 492);
+      // Not awaited, as when the idle timer lets the thread go: the next photo starts another
+      // thread while the first is still ending.
+      const ending = closeDetector();
+      await expect(detectSubject(portrait, 330, 492)).resolves.toMatchObject({ faces: 1 });
+      await ending;
+      await expect(detectSubject(portrait, 330, 492)).resolves.toMatchObject({ faces: 1 });
     });
 
     it('rejects what is not a photo and goes on working', async () => {

@@ -49,7 +49,7 @@ for attempt in $(seq 1 30); do
 done
 curl -s -o /dev/null -X DELETE "$API/gifts/$draft_id" -H "x-edit-token: $draft_token"
 [ "$measured" = "$expected" ] || { echo "FAIL: uploaded files were not measured (voice curve, width, faces: got '$measured', expected '$expected')"; exit 1; }
-echo "media: voice curve and face of the uploaded files measured"
+echo "media: uploaded files measured (voice curve, width, faces: $measured)"
 
 status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/gifts/$id" -H "x-edit-token: $token")
 [ "$status" = 204 ] || { echo "FAIL: cleanup returned $status"; exit 1; }
