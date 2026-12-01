@@ -11,6 +11,7 @@ import { createGift, editor } from './helpers.js';
 // The tools that measure are broken here: the detector cannot run and ffmpeg cannot do its work.
 vi.mock('../src/modules/media/face-detector.js', () => ({
   detectSubject: vi.fn().mockRejectedValue(new Error('the model cannot be loaded')),
+  closeDetector: vi.fn().mockResolvedValue(undefined),
 }));
 vi.mock('../src/modules/media/voice-curve.js', () => ({
   measureVoice: vi.fn().mockRejectedValue(new Error('ffmpeg did not finish: timed out')),

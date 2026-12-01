@@ -1,6 +1,13 @@
 import { VOICE_CURVE_MAX_LEVELS, VOICE_CURVE_MAX_RATE } from '@remember-me/shared-types';
 import { describe, expect, it } from 'vitest';
-import { curveOfSamples, curveRate, encodeLevels, levelsOf, measureVoice } from './voice-curve.js';
+import {
+  curveOfSamples,
+  curveRate,
+  decoderFailed,
+  encodeLevels,
+  levelsOf,
+  measureVoice,
+} from './voice-curve.js';
 
 describe('voice curve', () => {
   it('uses the highest rate whose curve fits the recording', () => {
@@ -42,5 +49,16 @@ describe('voice curve', () => {
   it('gives no curve for content that is not a recording, without throwing', async () => {
     expect(await measureVoice(Buffer.from('not audio at all'), 'mp3')).toBeNull();
     expect(await measureVoice(Buffer.alloc(2000), 'm4a')).toBeNull();
+  });
+
+  it('tells a decoder that could not work from one that refused the file', () => {
+    // An exit code is the verdict of ffmpeg on the file.
+    expect(decoderFailed({ killed: false, code: 1 })).toBe(false);
+    expect(decoderFailed({ code: 183 })).toBe(false);
+    // Stopped at the time limit, or never started: the file was not judged.
+    expect(decoderFailed({ killed: true, code: null })).toBe(true);
+    expect(decoderFailed({ killed: false, code: 'ENOENT' })).toBe(true);
+    expect(decoderFailed({ code: 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER' })).toBe(true);
+    expect(decoderFailed({})).toBe(true);
   });
 });

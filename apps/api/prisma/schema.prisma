@@ -115,6 +115,8 @@ model MediaAsset {
   bytes       Int
   /// What was measured in the file (`imageMeta`, `voiceCurve`). Null until it has been measured.
   measurement Json?
+  /// Times the file has been measured without a result that could be stored.
+  measurementAttempts Int @default(0) @map("measurement_attempts")
   createdAt   DateTime  @default(now()) @map("created_at")
 
   @@index([giftId])

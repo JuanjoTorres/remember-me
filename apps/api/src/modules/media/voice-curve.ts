@@ -73,6 +73,14 @@ export function curveOfSamples(samples: Int16Array, sampleRate: number): VoiceCu
 }
 
 /**
+ * Whether ffmpeg failed to do its work, as opposed to refusing the file. An exit code is its own
+ * verdict on the file; being stopped (the time limit) or never starting says nothing about it.
+ */
+export function decoderFailed(error: { killed?: boolean; code?: unknown }): boolean {
+  return error.killed === true || typeof error.code !== 'number';
+}
+
+/**
  * Decodes the first sound track of a stored recording to mono samples with ffmpeg. `null` when
  * ffmpeg ran and refused the file. Rejects when ffmpeg could not do its work (missing, could not
  * start, stopped for taking too long): that says nothing about the file.
@@ -104,8 +112,7 @@ function decode(file: string, extension: string): Promise<Int16Array | null> {
         maxBuffer: VOICE_MEASURE_MAX_SECONDS * SAMPLE_RATE * 2 + 1024,
       },
       (error, stdout) => {
-        // An exit code is ffmpeg's own verdict on the file; anything else is a failure to run.
-        if (error && (error.killed || typeof error.code !== 'number')) {
+        if (error && decoderFailed(error)) {
           reject(new Error(`ffmpeg did not finish: ${error.killed ? 'timed out' : error.code}`));
           return;
         }

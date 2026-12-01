@@ -2,6 +2,8 @@
 # Smoke test of a running stack (for example `docker compose --profile app up`): health, then one
 # real flow through the API and the server-rendered gift page.
 #   scripts/smoke.sh [api-url] [web-url]
+# Against a host that runs with MEDIA_FACE_DETECTION=off, set SMOKE_FACES=off: the portrait is then
+# only expected to get its size.
 set -euo pipefail
 API="${1:-http://localhost:4000}"
 WEB="${2:-http://localhost:3000}"
@@ -35,15 +37,18 @@ audio=$(send audio voice.m4a)
 image=$(send images portrait.jpg)
 curl -fsS -X POST "$API/gifts/$draft_id/cards" -H "x-edit-token: $draft_token" -H 'Content-Type: application/json' \
   -d "{\"type\":\"AUDIO_NOTE\",\"payload\":{\"audioUrl\":\"$audio\",\"imageUrl\":\"$image\"}}" >/dev/null
+# The portrait is 330 pixels wide and has one face.
+expected='true 330 1'
+[ "${SMOKE_FACES:-on}" = off ] && expected='true 330 undefined'
 measured=''
 for attempt in $(seq 1 30); do
   measured=$(curl -fsS "$API/gifts/$draft_id" -H "x-edit-token: $draft_token" |
-    json '.cards.map((c) => `${c.payload.voiceCurve?.levels.length > 30} ${c.payload.imageMeta?.subject?.faces}`)[0]')
-  [ "$measured" = 'true 1' ] && break
+    json '.cards.map((c) => `${c.payload.voiceCurve?.levels.length > 30} ${c.payload.imageMeta?.width} ${c.payload.imageMeta?.subject?.faces}`)[0]')
+  [ "$measured" = "$expected" ] && break
   sleep 1
 done
 curl -s -o /dev/null -X DELETE "$API/gifts/$draft_id" -H "x-edit-token: $draft_token"
-[ "$measured" = 'true 1' ] || { echo "FAIL: uploaded files were not measured (voice curve, faces: $measured)"; exit 1; }
+[ "$measured" = "$expected" ] || { echo "FAIL: uploaded files were not measured (voice curve, width, faces: got '$measured', expected '$expected')"; exit 1; }
 echo "media: voice curve and face of the uploaded files measured"
 
 status=$(curl -s -o /dev/null -w '%{http_code}' -X DELETE "$API/gifts/$id" -H "x-edit-token: $token")

@@ -1,6 +1,15 @@
 import { IMAGE_META_MAX_FACES } from '@remember-me/shared-types';
-import { describe, expect, it } from 'vitest';
-import { distinctFaces, type Face, facesOf, MIN_FACE_SCORE, subjectOf } from './face-detector.js';
+import { readFileSync } from 'node:fs';
+import { afterAll, describe, expect, it } from 'vitest';
+import {
+  closeDetector,
+  detectSubject,
+  distinctFaces,
+  type Face,
+  facesOf,
+  MIN_FACE_SCORE,
+  subjectOf,
+} from './face-detector.js';
 
 const face = (x: number, y: number, size: number, score = 0.9): Face => ({
   x,
@@ -77,5 +86,39 @@ describe('face detector', () => {
     expect(found?.height).toBeCloseTo(160 / 320);
     expect(found!.x + found!.width / 2).toBeCloseTo(336 / 640);
     expect(found!.y + found!.height / 2).toBeCloseTo(176 / 320);
+  });
+
+  describe('in its own thread', () => {
+    const portrait = readFileSync(new URL('../../../test/fixtures/portrait.jpg', import.meta.url));
+
+    afterAll(() => closeDetector());
+
+    it('looks at several photos at once, and again after being let go', async () => {
+      const found = await Promise.all([1, 2, 3].map(() => detectSubject(portrait, 330, 492)));
+      for (const subject of found) expect(subject).toMatchObject({ faces: 1, shot: 'medium' });
+      expect(found[1]).toEqual(found[0]);
+      await closeDetector();
+      expect(await detectSubject(portrait, 330, 492)).toEqual(found[0]);
+    });
+
+    it('does not hold the thread of the API while it looks', async () => {
+      await detectSubject(portrait, 330, 492);
+      // A timer set to fire every 5 ms keeps firing while the photos are looked at. With the
+      // work in this thread it would fire about once a photo.
+      let ticks = 0;
+      const ticking = setInterval(() => (ticks += 1), 5);
+      const started = performance.now();
+      for (let photo = 0; photo < 8; photo += 1) await detectSubject(portrait, 330, 492);
+      const took = performance.now() - started;
+      clearInterval(ticking);
+      // A third of the ticks that fit in that time is far more than one a photo.
+      expect(took).toBeGreaterThan(8 * 15);
+      expect(ticks).toBeGreaterThan(took / 5 / 3);
+    });
+
+    it('rejects what is not a photo and goes on working', async () => {
+      await expect(detectSubject(Buffer.from('not a photo'), 10, 10)).rejects.toThrow();
+      expect(await detectSubject(portrait, 330, 492)).toMatchObject({ faces: 1 });
+    });
   });
 });

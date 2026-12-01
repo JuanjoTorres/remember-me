@@ -272,8 +272,8 @@ subject }`, the exact size of the stored image and, from its faces, `subject` (`
 
 **Face detection: on the server (2026-12-01).** In the browser it was measured and rejected: MediaPipe
 Face Detector needs about 4.5 MB gzip in the creator's phone. On the server, YuNet (a 230 KB model run
-with `onnxruntime-web`) takes about 60 ms a photo and about 200 MB of memory in the API once the first
-photo arrives. Tried on five photos of the owner: a group of five with a dog, a far full-body shot, a
+with `onnxruntime-web`) takes about 60 ms a photo in a worker thread, and about 200 MB of memory while photos keep
+arriving. Tried on five photos of the owner: a group of five with a dog, a far full-body shot, a
 medium shot, and two screenshots with one and two faces (one with sunglasses); every face found, the dog
 not counted. A second detector (UltraFace) missed the far one. The shot thresholds in
 `apps/api/src/modules/media/face-detector.ts` were set from those five photos: expect to tune them when

@@ -5,22 +5,30 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { ImageMeta, MediaKind, PhotoSubject, VoiceCurve } from '@remember-me/shared-types';
+import {
+  ImageMetaSchema,
+  type MediaKind,
+  type PhotoSubject,
+  VoiceCurveSchema,
+} from '@remember-me/shared-types';
+import { z } from 'zod';
 import sharp from 'sharp';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
 import { GiftMediaUsedEvent, MediaMeasuredEvent } from '../../shared/events/contracts.js';
 import { EventBus } from '../../shared/events/event-bus.js';
 import { PrismaService } from '../../shared/prisma/prisma.service.js';
-import { detectSubject } from './face-detector.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import { closeDetector, detectSubject } from './face-detector.js';
 import { ObjectStorage } from './object-storage.js';
 import { measureVoice } from './voice-curve.js';
 
 /** What is known about a stored file. A file with nothing to tell has both fields `null`. */
-export interface Measurement {
-  imageMeta: ImageMeta | null;
-  voiceCurve: VoiceCurve | null;
-}
+const MeasurementSchema = z.object({
+  imageMeta: ImageMetaSchema.nullable(),
+  voiceCurve: VoiceCurveSchema.nullable(),
+});
+export type Measurement = z.infer<typeof MeasurementSchema>;
 
 interface Asset {
   giftId: string;
@@ -33,6 +41,15 @@ interface Asset {
  * that uses it is saved. Each waiting upload holds its bytes, so this also bounds memory.
  */
 export const MAX_WAITING = 8;
+
+/**
+ * Times a file is measured before it is given up. A tool that keeps failing (the model does not
+ * load, ffmpeg is stopped for taking too long) must not be run for the same file for ever.
+ */
+export const MAX_ATTEMPTS = 5;
+
+/** A file this recent may still be in the queue of the process that received it. */
+export const REPAIR_AFTER_MS = 2 * 60 * 1000;
 
 /**
  * Measures uploaded files in the background, one at a time, and announces the result. Nothing
@@ -62,6 +79,7 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
   async onModuleDestroy(): Promise<void> {
     this.closed = true;
     await this.queue;
+    await closeDetector();
   }
 
   /** Resolves when nothing is waiting to be measured. */
@@ -84,22 +102,32 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
     this.queue = this.queue.then(async () => {
       try {
         if (this.closed) return;
+        // Nothing is measured for a file that was deleted meanwhile, or tried too many times.
+        const row = await this.prisma.mediaAsset.findUnique({ where: { storageKey } });
+        if (!row || row.measurement !== null || row.measurementAttempts >= MAX_ATTEMPTS) return;
+        const attempts = row.measurementAttempts + 1;
+        await this.prisma.mediaAsset.updateMany({
+          where: { storageKey },
+          data: { measurementAttempts: attempts },
+        });
         const { measurement, final } = await this.measure(
           asset,
           body ?? (await this.storage.get(storageKey)),
         );
-        // Nothing is written or announced for a file that was deleted meanwhile.
-        const count = final
-          ? (
-              await this.prisma.mediaAsset.updateMany({
-                where: { storageKey },
-                data: { measurement: { ...measurement } },
-              })
-            ).count
-          : await this.prisma.mediaAsset.count({ where: { storageKey } });
+        // What could only be measured in part is kept as it is once there are no attempts left.
+        const count =
+          final || attempts >= MAX_ATTEMPTS
+            ? (
+                await this.prisma.mediaAsset.updateMany({
+                  where: { storageKey },
+                  data: { measurement: { ...measurement } },
+                })
+              ).count
+            : await this.prisma.mediaAsset.count({ where: { storageKey } });
         if (count > 0) await this.announce(asset.giftId, storageKey, measurement);
       } catch (error) {
-        // Left unmeasured: it is tried again when a card that uses the file is saved.
+        // Left unmeasured: it is tried again when a card that uses the file is saved, and by
+        // `repair`, until its attempts run out.
         if (!this.closed)
           this.logger.warn(`Could not measure or announce ${storageKey}: ${String(error)}`);
       } finally {
@@ -120,9 +148,41 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
       // The gift must be the one the file was uploaded for.
       const asset = await this.prisma.mediaAsset.findFirst({ where: { storageKey, giftId } });
       if (!asset) continue;
-      if (asset.measurement === null) this.schedule(asset);
-      else await this.announce(giftId, storageKey, asset.measurement as unknown as Measurement);
+      if (asset.measurement === null) {
+        this.schedule(asset);
+        continue;
+      }
+      const stored = MeasurementSchema.safeParse(asset.measurement);
+      if (stored.success) {
+        await this.announce(giftId, storageKey, stored.data);
+        continue;
+      }
+      // Stored under a contract that has changed since: forgotten and measured again.
+      await this.prisma.mediaAsset.updateMany({
+        where: { storageKey },
+        data: { measurement: Prisma.DbNull, measurementAttempts: 0 },
+      });
+      this.schedule(asset);
     }
+  }
+
+  /**
+   * Queues the oldest files that were never measured: those dropped by a full queue, by a restart
+   * or by a tool that was failing. Returns how many were queued. Safe to run at any time and on
+   * several instances: a file is measured once more at worst, and never beyond its attempts.
+   */
+  async repair(now = new Date()): Promise<number> {
+    const assets = await this.prisma.mediaAsset.findMany({
+      where: {
+        measurement: { equals: Prisma.DbNull },
+        measurementAttempts: { lt: MAX_ATTEMPTS },
+        createdAt: { lt: new Date(now.getTime() - REPAIR_AFTER_MS) },
+      },
+      orderBy: { createdAt: 'asc' },
+      take: MAX_WAITING,
+    });
+    for (const asset of assets) this.schedule(asset);
+    return assets.length;
   }
 
   /**

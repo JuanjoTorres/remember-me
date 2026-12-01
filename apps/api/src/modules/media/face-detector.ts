@@ -1,7 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
 import { IMAGE_META_MAX_FACES, type PhotoSubject } from '@remember-me/shared-types';
-import * as ort from 'onnxruntime-web';
-import sharp from 'sharp';
 
 /**
  * Finds where the faces of a photo are, so the recipient page can choose a composition and a
@@ -113,45 +112,92 @@ export function facesOf(outputs: Outputs, scale: number, width: number, height: 
 }
 
 const MODEL = new URL('../../../assets/face_detection_yunet_2023mar.onnx', import.meta.url);
+// Tests run the sources as they are written; the built application runs the compiled files.
+const WORKER = new URL(
+  import.meta.url.endsWith('.ts') ? './face-detector.worker.ts' : './face-detector.worker.js',
+  import.meta.url,
+);
+/** The worker, with the model and its runtime, is let go after this long without a photo. */
+export const DETECTOR_IDLE_MS = 120_000;
 
-let session: Promise<ort.InferenceSession> | undefined;
-
-/** Loaded on the first photo and kept: the runtime and the model take memory only once used. */
-function model(): Promise<ort.InferenceSession> {
-  session ??= (async () => {
-    ort.env.wasm.numThreads = 1;
-    return ort.InferenceSession.create(await readFile(MODEL));
-  })();
-  // A failed load is tried again with the next photo.
-  session.catch(() => (session = undefined));
-  return session;
+interface Reply {
+  id: number;
+  outputs?: Record<string, Float32Array>;
+  error?: string;
 }
 
-/** The subject of a stored image of the given size. Throws when the model cannot run. */
+interface Waiting {
+  resolve: (outputs: Record<string, Float32Array>) => void;
+  reject: (error: Error) => void;
+}
+
+let worker: Worker | undefined;
+let idle: ReturnType<typeof setTimeout> | undefined;
+let lastId = 0;
+const waiting = new Map<number, Waiting>();
+
+/**
+ * The thread that decodes photos and runs the model, started with the first photo. It takes about
+ * 200 MB with the model loaded, which is why it is let go when no photo arrives for a while.
+ */
+function detector(): Worker {
+  if (worker) return worker;
+  const started = new Worker(WORKER, { workerData: { model: fileURLToPath(MODEL) } });
+  // A thread that only waits for photos must not keep the process alive.
+  started.unref();
+  const fail = (error: Error) => {
+    if (worker === started) worker = undefined;
+    for (const [id, job] of waiting) {
+      waiting.delete(id);
+      job.reject(error);
+    }
+  };
+  started.on('message', ({ id, outputs, error }: Reply) => {
+    const job = waiting.get(id);
+    if (!job) return;
+    waiting.delete(id);
+    if (outputs) job.resolve(outputs);
+    else job.reject(new Error(error ?? 'The face detector gave no answer'));
+  });
+  started.on('error', fail);
+  started.on('exit', () => fail(new Error('The face detector stopped')));
+  worker = started;
+  return started;
+}
+
+/** Stops the thread and frees its memory. The next photo starts it again. */
+export async function closeDetector(): Promise<void> {
+  clearTimeout(idle);
+  const running = worker;
+  worker = undefined;
+  await running?.terminate();
+}
+
+/**
+ * The subject of a stored image of the given size. The work is done in another thread: nothing
+ * here holds the requests of the API. Rejects when the model cannot run.
+ */
 export async function detectSubject(
   image: Buffer,
   width: number,
   height: number,
 ): Promise<PhotoSubject> {
+  clearTimeout(idle);
   const scale = Math.min(INPUT / width, INPUT / height);
-  const pixels = await sharp(image)
-    .resize(INPUT, INPUT, { fit: 'contain', position: 'left top', background: '#000' })
-    .removeAlpha()
-    .toColourspace('srgb')
-    .raw()
-    .toBuffer();
-  // The model takes blue, green and red planes with values from 0 to 255.
-  const area = INPUT * INPUT;
-  const input = new Float32Array(3 * area);
-  for (let index = 0; index < area; index += 1) {
-    input[index] = pixels[index * 3 + 2] ?? 0;
-    input[area + index] = pixels[index * 3 + 1] ?? 0;
-    input[2 * area + index] = pixels[index * 3] ?? 0;
+  try {
+    const outputs = await new Promise<Record<string, Float32Array>>((resolve, reject) => {
+      lastId += 1;
+      waiting.set(lastId, { resolve, reject });
+      // A copy is sent: the caller keeps its buffer.
+      detector().postMessage({ id: lastId, image: new Uint8Array(image) });
+    });
+    const named: Outputs = {};
+    for (const [key, data] of Object.entries(outputs)) named[key] = { data };
+    return subjectOf(facesOf(named, scale, width, height));
+  } finally {
+    if (waiting.size === 0) {
+      idle = setTimeout(() => void closeDetector(), DETECTOR_IDLE_MS);
+      idle.unref();
+    }
   }
-  const detector = await model();
-  const name = detector.inputNames[0] ?? 'input';
-  const outputs = await detector.run({
-    [name]: new ort.Tensor('float32', input, [1, 3, INPUT, INPUT]),
-  });
-  return subjectOf(facesOf(outputs as unknown as Outputs, scale, width, height));
 }

@@ -12,8 +12,10 @@ import sharp from 'sharp';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import {
+  MAX_ATTEMPTS,
   MAX_WAITING,
   MediaMeasurementService,
+  REPAIR_AFTER_MS,
 } from '../src/modules/media/media-measurement.service.js';
 import { MAX_ASSETS_PER_GIFT } from '../src/modules/media/media.service.js';
 import { ObjectStorage } from '../src/modules/media/object-storage.js';
@@ -225,11 +227,12 @@ describe('media and qr', () => {
       GiftEditorViewSchema.parse((await client.get().expect(200)).body).cards.map(
         (card) => card.payload,
       );
+    const keyOf = (url: string) => url.slice(url.indexOf('gifts/'));
     const storedMeasurement = async (url: string) =>
       (
-        await app.get(PrismaService).mediaAsset.findFirstOrThrow({
-          where: { storageKey: url.slice(url.indexOf('gifts/')) },
-        })
+        await app
+          .get(PrismaService)
+          .mediaAsset.findFirstOrThrow({ where: { storageKey: keyOf(url) } })
       ).measurement;
 
     it('measures a photo after the upload and gives it to the card saved later', async () => {
@@ -279,12 +282,50 @@ describe('media and qr', () => {
       }
     });
 
+    /**
+     * Holds the queue on a first file of the gift until the returned function is called, so that
+     * what a test does meanwhile certainly happens before anything else is measured.
+     */
+    async function holdQueue(grant: string, giftId: string) {
+      const storage = app.get(ObjectStorage);
+      const original = storage.get.bind(storage);
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((resolve) => (release = resolve));
+      const read = vi.spyOn(storage, 'get').mockImplementation(async (key) => {
+        await held;
+        return original(key);
+      });
+      const url = (await upload(grant, 'images', await jpeg(64, 48)).expect(201)).body
+        .url as string;
+      await measuring().idle();
+      const storageKey = keyOf(url);
+      await app.get(PrismaService).mediaAsset.updateMany({
+        where: { storageKey },
+        data: { measurement: Prisma.DbNull, measurementAttempts: 0 },
+      });
+      measuring().schedule({ giftId, kind: 'IMAGE', storageKey });
+      return {
+        url,
+        release: async () => {
+          release();
+          await measuring().idle();
+          read.mockRestore();
+        },
+      };
+    }
+
     it('reaches a card that was saved before the measurement finished', async () => {
-      const { grant, client } = await setup();
+      const { grant, gift, client } = await setup();
+      const queue = await holdQueue(grant, gift.id);
       const { url } = (await upload(grant, 'audio', fixture('voice.m4a')).expect(201)).body;
       await client.addCard({ type: 'AUDIO_NOTE', payload: { audioUrl: url } }).expect(201);
       await client.addCard({ type: 'AUDIO_NOTE', payload: { audioUrl: url } }).expect(201);
-      await measuring().idle();
+      // Both cards are saved and nothing has been measured yet.
+      expect(await storedMeasurement(url)).toBeNull();
+      for (const payload of await payloadsOf(client)) {
+        expect(payload).toMatchObject({ voiceCurve: null });
+      }
+      await queue.release();
       const payloads = await payloadsOf(client);
       expect(payloads).toHaveLength(2);
       for (const payload of payloads) expect(payload).toMatchObject({ voiceCurve: { rate: 20 } });
@@ -342,30 +383,16 @@ describe('media and qr', () => {
 
     it('leaves for later what does not fit in the queue, and still measures it when used', async () => {
       const { grant, gift, client } = await setup();
-      const storage = app.get(ObjectStorage);
-      const original = storage.get.bind(storage);
-      // The queue is held on a first file until the test lets it go.
-      let release: () => void = () => undefined;
-      const held = new Promise<void>((resolve) => (release = resolve));
-      const read = vi.spyOn(storage, 'get').mockImplementation(async (key) => {
-        await held;
-        return original(key);
-      });
+      const queue = await holdQueue(grant, gift.id);
+      const first = queue.url;
       const image = await jpeg(64, 48);
-      const first = (await upload(grant, 'images', image).expect(201)).body.url as string;
-      await measuring().idle();
-      const storageKey = first.slice(first.indexOf('gifts/'));
       const assets = app.get(PrismaService).mediaAsset;
-      await assets.updateMany({ where: { storageKey }, data: { measurement: Prisma.DbNull } });
-      measuring().schedule({ giftId: gift.id, kind: 'IMAGE', storageKey });
 
       const urls = [first];
       for (let index = 0; index < MAX_WAITING + 2; index += 1) {
         urls.push((await upload(grant, 'images', image).expect(201)).body.url);
       }
-      release();
-      await measuring().idle();
-      read.mockRestore();
+      await queue.release();
       // The held file and those that fitted behind it were measured; the last three were not queued.
       const unmeasured = () =>
         assets.count({ where: { giftId: gift.id, measurement: { equals: Prisma.DbNull } } });
@@ -434,6 +461,82 @@ describe('media and qr', () => {
         .expect(200);
       await measuring().idle();
       read.mockRestore();
+      expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: { width: 64, height: 48 } });
+    });
+
+    it('repairs by itself a file that was left unmeasured, and its cards with it', async () => {
+      const { grant, client } = await setup();
+      const { url } = (await upload(grant, 'images', fixture('portrait.jpg')).expect(201)).body;
+      await measuring().idle();
+      const assets = app.get(PrismaService).mediaAsset;
+      // As when the card was saved while the queue was full or the process restarted.
+      const answer = vi.spyOn(measuring(), 'answer').mockResolvedValue();
+      await assets.updateMany({
+        where: { storageKey: keyOf(url) },
+        data: { measurement: Prisma.DbNull, measurementAttempts: 0 },
+      });
+      await client.addCard({ type: 'PHOTO_TEXT', payload: { imageUrl: url } }).expect(201);
+      answer.mockRestore();
+      expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: null });
+
+      // A file this recent may still be waiting in its queue: it is left alone.
+      const before = await measuring().repair();
+      await measuring().idle();
+      expect(await storedMeasurement(url)).toBeNull();
+      // Nobody saves the card again: the repair alone brings the measurement to it.
+      const later = new Date(Date.now() + REPAIR_AFTER_MS + 1000);
+      expect(await measuring().repair(later)).toBeGreaterThan(before);
+      await measuring().idle();
+      expect((await payloadsOf(client))[0]).toMatchObject({
+        imageMeta: { width: 330, height: 492, subject: { faces: 1 } },
+      });
+    });
+
+    it('gives up on a file after a number of attempts', async () => {
+      const { grant, gift } = await setup();
+      const { url } = (await upload(grant, 'images', await jpeg(64, 48)).expect(201)).body;
+      await measuring().idle();
+      const storageKey = keyOf(url);
+      const assets = app.get(PrismaService).mediaAsset;
+      await assets.updateMany({
+        where: { storageKey },
+        data: { measurement: Prisma.DbNull, measurementAttempts: 0 },
+      });
+      const read = vi
+        .spyOn(app.get(ObjectStorage), 'get')
+        .mockRejectedValue(new Error('storage is down'));
+      for (let attempt = 0; attempt < MAX_ATTEMPTS + 3; attempt += 1) {
+        await measuring().answer(gift.id, [url]);
+        await measuring().idle();
+      }
+      expect(read).toHaveBeenCalledTimes(MAX_ATTEMPTS);
+      read.mockRestore();
+      // Out of attempts: neither a card nor the repair makes it be measured again.
+      const later = new Date(Date.now() + REPAIR_AFTER_MS + 1000);
+      const queued = await assets.findMany({
+        where: {
+          measurement: { equals: Prisma.DbNull },
+          measurementAttempts: { lt: MAX_ATTEMPTS },
+        },
+        select: { storageKey: true },
+      });
+      expect(queued.map((asset) => asset.storageKey)).not.toContain(storageKey);
+      await measuring().repair(later);
+      await measuring().idle();
+      expect(await storedMeasurement(url)).toBeNull();
+    });
+
+    it('measures again a file whose stored measurement no longer fits the contract', async () => {
+      const { grant, client } = await setup();
+      const { url } = (await upload(grant, 'images', await jpeg(64, 48)).expect(201)).body;
+      await measuring().idle();
+      await app.get(PrismaService).mediaAsset.updateMany({
+        where: { storageKey: keyOf(url) },
+        data: { measurement: { imageMeta: { width: 'wide' }, voiceCurve: null } },
+      });
+      await client.addCard({ type: 'PHOTO_TEXT', payload: { imageUrl: url } }).expect(201);
+      await measuring().idle();
+      expect(await storedMeasurement(url)).toMatchObject({ imageMeta: { width: 64, height: 48 } });
       expect((await payloadsOf(client))[0]).toMatchObject({ imageMeta: { width: 64, height: 48 } });
     });
 
