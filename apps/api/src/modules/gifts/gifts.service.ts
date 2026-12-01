@@ -88,7 +88,8 @@ function withStoredMeasurements(
   const { imageUrl } = card.payload;
   const imageMeta =
     imageUrl !== null && before.imageUrl === imageUrl ? (before.imageMeta ?? null) : null;
-  const unmeasured = imageUrl !== null && imageMeta === null ? [imageUrl] : [];
+  // A size without a subject is asked for again: the faces may not have been looked for yet.
+  const unmeasured = imageUrl !== null && (imageMeta?.subject ?? null) === null ? [imageUrl] : [];
   if (card.type === 'PHOTO_TEXT') {
     return { card: { ...card, payload: { ...card.payload, imageMeta } }, unmeasured };
   }

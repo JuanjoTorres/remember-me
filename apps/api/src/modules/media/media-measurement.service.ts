@@ -5,7 +5,7 @@ import {
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
-import type { ImageMeta, MediaKind, VoiceCurve } from '@remember-me/shared-types';
+import type { ImageMeta, MediaKind, PhotoSubject, VoiceCurve } from '@remember-me/shared-types';
 import sharp from 'sharp';
 import { ENV } from '../../config/config.module.js';
 import type { Env } from '../../config/env.js';
@@ -58,7 +58,7 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
     );
   }
 
-  /** What is in progress finishes before the application closes. */
+  /** The file being measured is finished before the application closes; those waiting are not. */
   async onModuleDestroy(): Promise<void> {
     this.closed = true;
     await this.queue;
@@ -84,12 +84,19 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
     this.queue = this.queue.then(async () => {
       try {
         if (this.closed) return;
-        const measurement = await this.measure(asset, body ?? (await this.storage.get(storageKey)));
-        // Nothing is written for a file that was deleted meanwhile.
-        const { count } = await this.prisma.mediaAsset.updateMany({
-          where: { storageKey },
-          data: { measurement: { ...measurement } },
-        });
+        const { measurement, final } = await this.measure(
+          asset,
+          body ?? (await this.storage.get(storageKey)),
+        );
+        // Nothing is written or announced for a file that was deleted meanwhile.
+        const count = final
+          ? (
+              await this.prisma.mediaAsset.updateMany({
+                where: { storageKey },
+                data: { measurement: { ...measurement } },
+              })
+            ).count
+          : await this.prisma.mediaAsset.count({ where: { storageKey } });
         if (count > 0) await this.announce(asset.giftId, storageKey, measurement);
       } catch (error) {
         // Left unmeasured: it is tried again when a card that uses the file is saved.
@@ -118,28 +125,34 @@ export class MediaMeasurementService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async measure(asset: Asset, body: Buffer): Promise<Measurement> {
+  /**
+   * `final` is false when part of the measurement failed for a reason that is not the file: what
+   * was found is announced, but nothing is stored, so the file is measured again when asked.
+   */
+  private async measure(
+    asset: Asset,
+    body: Buffer,
+  ): Promise<{ measurement: Measurement; final: boolean }> {
     if (asset.kind === 'AUDIO') {
       const extension = asset.storageKey.slice(asset.storageKey.lastIndexOf('.') + 1);
-      return { imageMeta: null, voiceCurve: await measureVoice(body, extension) };
+      const voiceCurve = await measureVoice(body, extension);
+      return { measurement: { imageMeta: null, voiceCurve }, final: true };
     }
     const { width, height } = await sharp(body).metadata();
-    if (!width || !height) return { imageMeta: null, voiceCurve: null };
-    return {
-      imageMeta: { width, height, subject: await this.subject(body, width, height) },
-      voiceCurve: null,
-    };
-  }
-
-  /** `null` when faces are not looked for or the detector fails: the size alone is still useful. */
-  private async subject(body: Buffer, width: number, height: number) {
-    if (!this.env.MEDIA_FACE_DETECTION) return null;
-    try {
-      return await detectSubject(body, width, height);
-    } catch (error) {
-      this.logger.warn(`Face detection failed: ${String(error)}`);
-      return null;
+    if (!width || !height)
+      return { measurement: { imageMeta: null, voiceCurve: null }, final: true };
+    let subject: PhotoSubject | null = null;
+    let final = true;
+    if (this.env.MEDIA_FACE_DETECTION) {
+      try {
+        subject = await detectSubject(body, width, height);
+      } catch (error) {
+        // The size alone is still useful; the faces are looked for again another time.
+        this.logger.warn(`Face detection failed for ${asset.storageKey}: ${String(error)}`);
+        final = false;
+      }
     }
+    return { measurement: { imageMeta: { width, height, subject }, voiceCurve: null }, final };
   }
 
   private async announce(giftId: string, storageKey: string, found: Measurement): Promise<void> {

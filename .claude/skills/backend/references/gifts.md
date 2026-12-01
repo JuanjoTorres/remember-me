@@ -113,7 +113,8 @@ endpoint that tells whether a link exists must go through this guard.
   whatever a request says. `updateCard` keeps a measurement while the card points at the same file and
   clears it when the file changes.
 - After `addCard` or `updateCard` commits, `askForMeasurements` publishes `gift.media-used` with the
-  files of the card that have nothing measured. A failure there is logged and the card stays saved.
+  files of the card that have nothing measured (a photo whose `imageMeta` has no `subject` counts: its
+  faces may not have been looked for yet). A failure there is logged and the card stays saved.
 - `MediaMeasuredSubscriber` (`apps/api/src/modules/gifts/media-measured.subscriber.ts`) handles
   `media.measured` with `applyMeasurement`: under the gift's row lock it writes the measurement into
   every card that uses that URL (`imageUrl` for `imageMeta`, `audioUrl` for `voiceCurve`). It is not an

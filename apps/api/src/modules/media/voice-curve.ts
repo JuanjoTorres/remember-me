@@ -72,11 +72,15 @@ export function curveOfSamples(samples: Int16Array, sampleRate: number): VoiceCu
   return levels ? { rate, levels } : null;
 }
 
-/** Decodes the first sound track of a stored recording to mono samples with ffmpeg. */
+/**
+ * Decodes the first sound track of a stored recording to mono samples with ffmpeg. `null` when
+ * ffmpeg ran and refused the file. Rejects when ffmpeg could not do its work (missing, could not
+ * start, stopped for taking too long): that says nothing about the file.
+ */
 function decode(file: string, extension: string): Promise<Int16Array | null> {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (!ffmpegPath) {
-      resolve(null);
+      reject(new Error('ffmpeg is not installed'));
       return;
     }
     // prettier-ignore
@@ -100,6 +104,11 @@ function decode(file: string, extension: string): Promise<Int16Array | null> {
         maxBuffer: VOICE_MEASURE_MAX_SECONDS * SAMPLE_RATE * 2 + 1024,
       },
       (error, stdout) => {
+        // An exit code is ffmpeg's own verdict on the file; anything else is a failure to run.
+        if (error && (error.killed || typeof error.code !== 'number')) {
+          reject(new Error(`ffmpeg did not finish: ${error.killed ? 'timed out' : error.code}`));
+          return;
+        }
         if (error || stdout.length < 2) {
           resolve(null);
           return;
@@ -116,7 +125,8 @@ function decode(file: string, extension: string): Promise<Int16Array | null> {
 
 /**
  * Measures a stored recording (`extension` is the one it was stored with). `null` when it cannot
- * be decoded: the voice note is then shown without the movement that follows the voice.
+ * be decoded: the voice note is then shown without the movement that follows the voice. Throws
+ * when the decoder itself failed, so that the recording is measured again later.
  */
 export async function measureVoice(body: Buffer, extension: string): Promise<VoiceCurve | null> {
   // A file and not a pipe: the index of an M4A may be at its end, which needs seeking.

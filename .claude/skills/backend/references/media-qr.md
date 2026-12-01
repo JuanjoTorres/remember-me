@@ -42,11 +42,14 @@ events. An upload and a card save never wait for it and never fail because of it
 
 - **Queue.** One file at a time, in memory, in the process that received the upload
   (`MediaMeasurementService`). At most `MAX_WAITING` files wait (each holds its bytes); one more is not
-  queued. On shutdown the queue is finished first. `idle()` resolves when it is empty (tests use it).
+  queued. On shutdown the file being measured is finished and those waiting are dropped (they are measured when a
+  card that uses them is saved). `idle()` resolves when it is empty (tests use it).
 - **Result.** Stored in `media_assets.measurement` and announced with `media.measured`. A file with
   nothing to tell (a recording that cannot be decoded) is stored with both fields `null`, announced to
   nobody and not tried again. A failure that is not about the file (storage, database, a failing
-  subscriber) is logged and leaves the row as it was.
+  subscriber, ffmpeg missing or stopped for taking too long) is logged and leaves the row as it was, so
+  the file is measured again when a card that uses it is saved. A face detector that fails announces the
+  size without a subject and stores nothing, for the same reason.
 - **Asked by a gift.** `gift.media-used` (a card was saved with files that have nothing measured) is
   answered by `answer`: a measured file is announced again; an unmeasured one is read from storage and
   measured. This is what covers a card saved before or after its measurement, a queue that was full, and
