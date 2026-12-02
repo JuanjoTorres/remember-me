@@ -1,5 +1,6 @@
 import type { ImageMeta, PhotoShot } from '@remember-me/shared-types';
 import { describe, expect, it } from 'vitest';
+import { paperCutKit } from '@/features/art-directions/paper-cut';
 import {
   type ComposableCard,
   type CompositionSpec,
@@ -50,8 +51,6 @@ const SPECS: CompositionSpec[] = [
     photo: 'required',
   },
 ];
-
-import { paperCutKit } from '@/features/art-directions/paper-cut';
 
 describe('the compositions of Papel Recortado', () => {
   const card = (id: string, textLength: number, shot: 'closeUp' | 'wide') => ({

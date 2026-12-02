@@ -217,7 +217,7 @@ async function toSurprise(page: Page): Promise<void> {
   await tapForward(page);
 }
 
-test('the scratch card gives way to a finger, and lifting it is not a tap', async ({ browser }) => {
+test('the scratch card gives way when rubbed, and letting go is not a tap', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
   const page = await open(context, await paperCutGift('SCRATCH_CARD'));
   await toSurprise(page);
@@ -228,7 +228,8 @@ test('the scratch card gives way to a finger, and lifting it is not a tap', asyn
   });
   await expect(page.getByText('Scratch with your finger to uncover it')).toBeVisible();
 
-  // Back and forth across the surface, top to bottom, without lifting.
+  // Back and forth across the surface, top to bottom, without letting go. A mouse does it here:
+  // what only a finger does (the browser taking the gesture for a scroll) is not covered.
   const area = (await surface.boundingBox())!;
   await page.mouse.move(area.x + 20, area.y + 20);
   await page.mouse.down();
@@ -245,7 +246,7 @@ test('the scratch card gives way to a finger, and lifting it is not a tap', asyn
   expect(rows).toBeLessThan(Math.floor((area.height - 30) / 16));
   await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
 
-  // The finger comes up on what is now the bare stage: that ends the gesture, it is not a tap.
+  // Let go on what is now the bare stage: that ends the gesture, it is not a tap.
   await page.mouse.up();
   await page.waitForTimeout(1500);
   await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
@@ -328,18 +329,19 @@ async function downloadsOf(page: Page, slug: string) {
 test('a gift in another direction downloads nothing of Papel Recortado', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
   // What is the direction's own: a rule of its stylesheet, a class of its markup, its typefaces.
-  // Its kit (`a10-scene`), but also the stage and the surprise it runs on (`kd-progress`, `xe-flap`).
-  const ofTheDirection = (text: string) =>
-    ['.th-a', 'a10-scene', 'kd-progress', 'xe-flap'].some((mark) => text.includes(mark));
+  // What is the direction's own: a rule of its stylesheets, and in its scripts the markup of its
+  // kit, of the stage and of the surprise it runs on.
+  const STYLE_MARKS = ['.th-a', '.kd-progress'];
+  const SCRIPT_MARKS = ['a10-scene', 'kd-progress', 'xe-flap'];
+  const marksIn = (files: { url: string; text: string }[], marks: string[]) =>
+    marks.filter((mark) => files.some((file) => file.text.includes(mark)));
 
-  // The check must be able to fail: a gift in the direction does download all of it.
+  // Each mark must be able to fail: a gift in the direction does download every one of them.
   const paper = await downloadsOf(await context.newPage(), await paperCutGift());
-  expect(
-    paper.files.filter((file) => file.url.endsWith('.css') && ofTheDirection(file.text)),
-  ).not.toEqual([]);
-  expect(
-    paper.files.filter((file) => file.url.endsWith('.js') && ofTheDirection(file.text)),
-  ).not.toEqual([]);
+  const styles = paper.files.filter((file) => /\.css(\?|$)/.test(file.url));
+  const scripts = paper.files.filter((file) => /\.js(\?|$)/.test(file.url));
+  expect(marksIn(styles, STYLE_MARKS)).toEqual(STYLE_MARKS);
+  expect(marksIn(scripts, SCRIPT_MARKS)).toEqual(SCRIPT_MARKS);
   expect(paper.fonts.some((url) => /fraunces/i.test(url))).toBe(true);
 
   const page = await context.newPage();
@@ -347,9 +349,7 @@ test('a gift in another direction downloads nothing of Papel Recortado', async (
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
   await expect(page.getByTestId('stage')).toHaveCount(0);
   expect(other.files.length).toBeGreaterThan(0);
-  expect(other.files.filter((file) => ofTheDirection(file.text)).map((file) => file.url)).toEqual(
-    [],
-  );
+  expect(marksIn(other.files, [...STYLE_MARKS, ...SCRIPT_MARKS])).toEqual([]);
   expect(other.fonts.filter((url) => /fraunces|outfit/i.test(url))).toEqual([]);
   await context.close();
 });

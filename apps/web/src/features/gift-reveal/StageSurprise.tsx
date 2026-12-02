@@ -74,6 +74,14 @@ interface StageSurpriseProps {
   onRevealed: () => void;
 }
 
+/** The prize in one sentence each, for a screen reader: every part ends with a full stop of its own. */
+function announcement(reveal: RevealData): string {
+  return [reveal.headline, reveal.detail, reveal.message]
+    .filter(Boolean)
+    .map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`))
+    .join(' ');
+}
+
 const SCRATCH_WIDTH = 326;
 const SCRATCH_HEIGHT = 460;
 
@@ -395,9 +403,7 @@ export function StageSurprise({
       {/* Said once to a screen reader when the prize comes out: the card below is in the page from
           the start, so its appearing announces nothing by itself. */}
       <p className="kd-sr" role="status">
-        {state.done
-          ? [reveal.headline, reveal.detail, reveal.message].filter(Boolean).join('. ')
-          : ''}
+        {state.done ? announcement(reveal) : ''}
       </p>
       <div className="xp" aria-hidden={!state.done}>
         {reveal.imageUrl && <PrizePhoto imageUrl={reveal.imageUrl} />}

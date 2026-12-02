@@ -125,7 +125,8 @@ Decisions the design left open, taken here and for the owner to confirm:
 What the second review of phase 2 left open was closed on 2026-12-02: a resumed voice note goes on
 from where its rays were; a composition that holds the text is chosen before avoiding a repeat, so long
 messages stay in the postcard; the prize is said to screen readers when it comes out; and the browser
-tests scratch the card by gesture and pull the stub of the boarding pass.
+tests rub the scratch card and pull the stub of the boarding pass (with a mouse: what only a finger
+does, such as the browser taking the gesture for a scroll, is still tried by hand).
 
 Not built in phase 2:
 

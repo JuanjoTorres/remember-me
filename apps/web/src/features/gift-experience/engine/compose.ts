@@ -68,7 +68,8 @@ export function score(card: ComposableCard, spec: CompositionSpec): number {
 /**
  * The composition of each card, in order; `null` when the direction has none for that card.
  *
- * - Two cards in a row never get the same composition if the direction has another that fits.
+ * - Compositions that hold the card's text come first; among them, two cards in a row never get
+ *   the same one if the direction has another that fits.
  * - A card whose photo was not measured takes its turn in a plain rotation, so older gifts and
  *   photos the editor could not analyse still vary.
  * - Equal scores are settled by the card id, not by chance.

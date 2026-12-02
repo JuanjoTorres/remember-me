@@ -325,7 +325,8 @@ describe('a gift in Papel Recortado', () => {
       type: 'AUDIO_NOTE',
       payload: {
         audioUrl: 'https://media.test/gifts/g/voice.m4a',
-        voiceCurve: { rate: 20, levels: '0z0z0z0z' },
+        // Loud from its first instant, so the signals rise as soon as it plays.
+        voiceCurve: { rate: 20, levels: 'zzzzzzzz' },
         imageUrl: null,
         imageMeta: null,
         caption: 'Recorded in the car',
@@ -345,12 +346,18 @@ describe('a gift in Papel Recortado', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pause voice note' }));
     expect(stage()).toHaveClass('st-pause');
     // Paused, the rays stay where they were; resuming goes on from there.
-    const turned = Number(stage().style.getPropertyValue('--rot'));
+    const read = (name: string) => Number(stage().style.getPropertyValue(name));
+    const turned = read('--rot');
+    const slow = read('--a3');
     expect(turned).toBeGreaterThan(0);
+    expect(slow).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
     await act(() => vi.advanceTimersByTimeAsync(50));
-    expect(Number(stage().style.getPropertyValue('--rot'))).toBeGreaterThanOrEqual(turned);
+    // The same few frames again. Starting over from rest they would only reach where they were;
+    // going on from there, the rays have turned further and the slow signal has kept rising.
+    expect(read('--rot')).toBeGreaterThan(turned);
+    expect(read('--a3')).toBeGreaterThan(slow);
     const before = played.filter((what) => what === 'pause').length;
     await tap();
     expect(played.filter((what) => what === 'pause').length).toBeGreaterThan(before);
