@@ -745,3 +745,54 @@ for (const [direction, theme] of [
     await context.close();
   });
 }
+
+for (const [direction, theme] of [
+  ['WINTER_NOTEBOOK', 'th-b'],
+  ['PAPER_CUT', 'th-a'],
+] as const) {
+  test(`the longest prize stays under the scratch surface until it is scratched (${direction})`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await open(context, await paperCutGift('SCRATCH_CARD', direction, true));
+    await expect(stage(page)).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await tapForward(page);
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await tapForward(page);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await page.getByRole('button', { name: /^Option 2/ }).click({ force: true });
+    await expect(stage(page)).toHaveClass(/\bwon\b/);
+    await tapForward(page);
+    const surface = page.getByTestId('scratch-surface');
+    await expect(surface).toBeVisible();
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await expect(surface).toHaveCSS('opacity', '1');
+
+    // Nothing of the prize shows around the surface: every text of it is behind the surface.
+    const cover = (await surface.boundingBox())!;
+    for (const part of ['.xpt', '.xpd', '.xpm']) {
+      const box = (await page.locator(`.xp ${part}`).boundingBox())!;
+      expect(box.y, `${part}: top`).toBeGreaterThanOrEqual(cover.y - 1);
+      expect(box.y + box.height, `${part}: bottom`).toBeLessThanOrEqual(cover.y + cover.height + 1);
+      expect(box.x, `${part}: left`).toBeGreaterThanOrEqual(cover.x - 1);
+      expect(box.x + box.width, `${part}: right`).toBeLessThanOrEqual(cover.x + cover.width + 1);
+    }
+    // It was shrunk to fit its card, which keeps the size of the surface.
+    const card = page.locator('.xp');
+    expect(
+      Number(await card.evaluate((element) => (element as HTMLElement).style.zoom)),
+    ).toBeLessThan(1);
+    const box = (await card.boundingBox())!;
+    // (Within a few pixels: a direction may tilt the surface a little.)
+    expect(Math.abs(box.height - cover.height)).toBeLessThan(10);
+    expect(Math.abs(box.width - cover.width)).toBeLessThan(10);
+    await context.close();
+  });
+}

@@ -33,16 +33,6 @@ function bottomWithin(element: HTMLElement, ancestor: HTMLElement): number | nul
   return top + element.offsetHeight;
 }
 
-/**
- * The scale a text needs to end by `limit` when it now ends at `bottom` and is `height` tall:
- * 1 when it already fits, never less than `MIN_FIT`. Pure.
- */
-export function fitScale(height: number, bottom: number, limit: number): number {
-  if (height <= 0 || bottom <= limit) return 1;
-  const room = height - (bottom - limit);
-  return Math.max(MIN_FIT, Math.min(1, room / height));
-}
-
 /** The boxes of a memory that centre their pieces in a column: a composition, a trivia. */
 const COLUMN = '.cp, .tv';
 
@@ -93,6 +83,11 @@ interface Measured {
   top: number | null;
   limit: number;
   absolute: boolean;
+  /**
+   * Its height is set by the design and what it holds is taller (the card under a scratch
+   * surface): there it is the content that must fit the box, not the box that must end somewhere.
+   */
+  fixedHeight: boolean;
 }
 
 /** The width to write on a text so that, shrunk to `scale`, its box is as wide as designed. */
@@ -108,6 +103,36 @@ function widthAt(measured: Measured, scale: number): string {
 function heightAt(measured: Measured, scale: number): number {
   measured.text.style.width = widthAt(measured, scale);
   return measured.text.offsetHeight * scale;
+}
+
+/** How tall the pieces a box lays out are together, in its own pixels. */
+function contentHeight(box: HTMLElement): number {
+  const pieces = [...box.children].filter(
+    (piece): piece is HTMLElement =>
+      piece instanceof HTMLElement &&
+      piece.offsetHeight > 0 &&
+      getComputedStyle(piece).position !== 'absolute',
+  );
+  const first = pieces[0];
+  const last = pieces[pieces.length - 1];
+  return first && last ? last.offsetTop + last.offsetHeight - first.offsetTop : 0;
+}
+
+/** The room a box has for its pieces, in its own pixels. */
+function innerHeight(box: HTMLElement): number {
+  const style = getComputedStyle(box);
+  return box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+}
+
+/**
+ * Whether what a box of fixed height holds fits in it once shrunk to `scale`. The box keeps its
+ * designed size on the stage, so in its own pixels it is larger by as much as it is shrunk.
+ */
+function contentFitsAt(measured: Measured, scale: number): boolean {
+  const { text } = measured;
+  text.style.width = widthAt(measured, scale);
+  text.style.height = `${measured.height / scale}px`;
+  return contentHeight(text) <= innerHeight(text) + 0.5;
 }
 
 /** The largest scale, from `MIN_FIT` to 1, at which `fits` holds; `fits` gets smaller-is-easier. */
@@ -134,6 +159,7 @@ export function fitTexts(stage: HTMLElement): void {
   for (const text of texts) {
     text.style.zoom = '';
     text.style.removeProperty('width');
+    text.style.removeProperty('height');
     for (const length of PLACED) text.style.removeProperty(length);
   }
   // Everything is read before anything is tried, at the designed size.
@@ -161,6 +187,7 @@ export function fitTexts(stage: HTMLElement): void {
       top: bottom === null ? null : bottom - text.offsetHeight,
       limit: container.clientHeight - margin,
       absolute: style.position === 'absolute',
+      fixedHeight: contentHeight(text) > innerHeight(text) + 0.5,
     };
   });
 
@@ -186,13 +213,16 @@ export function fitTexts(stage: HTMLElement): void {
   for (const one of measured) {
     if (one.top === null) continue;
     const { top, limit } = one;
-    const own = largestScale((candidate) => top + heightAt(one, candidate) <= limit);
+    const own = one.fixedHeight
+      ? largestScale((candidate) => contentFitsAt(one, candidate))
+      : largestScale((candidate) => top + heightAt(one, candidate) <= limit);
     scales.set(one.text, Math.min(own, scales.get(one.text) ?? 1));
   }
 
   for (const one of measured) {
     const scale = scales.get(one.text) ?? 1;
     one.text.style.removeProperty('width');
+    one.text.style.removeProperty('height');
     if (scale === 1) continue;
     // A text placed by the design (the writing of a postcard, the card of a prize) keeps its
     // corner and its width: `zoom` scales those lengths too, so they are written larger by as
@@ -205,6 +235,7 @@ export function fitTexts(stage: HTMLElement): void {
       }
       one.text.style.width = widthAt(one, scale);
     }
+    if (one.fixedHeight) one.text.style.height = `${one.height / scale}px`;
     one.text.style.zoom = scale.toFixed(3);
   }
 }

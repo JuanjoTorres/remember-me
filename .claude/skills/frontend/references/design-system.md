@@ -190,7 +190,9 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   size and when the memory changes what it shows (a solved trivia writes its message). Every text of
   the creator is marked, in both kits: the message of a photo card, the writing of the postcard, the
   question, answers and message of a trivia (which share a column and give a little each), the caption
-  of a voice note (which only has to end inside the stage: it sits at its foot), and the card of the prize, which must end above the link under it
+  of a voice note (which only has to end inside the stage: it sits at its foot), and the card of the prize
+  (under a scratch surface that card has a fixed height: there its content is fitted to the card, so
+  nothing of the prize shows around the surface before it is scratched), which must end above the link under it
   (`data-kd-fit-margin`). Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
   unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
@@ -208,7 +210,10 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
 
 Known limits: emoji were not seen on a phone (the development machine has no colour emoji font); the
 steps of `titleSize` were chosen by eye, not measured against every name; a text of very many lines is
-shrunk down to `MIN_FIT` (45 %) and past that would still run out; `zoom` is ignored by Firefox before
+shrunk down to `MIN_FIT` (45 %) and past that would still run out; a poem on a card without a photo is
+written in the left half of the postcard only and ends at 9.6 real pixels on a 375 × 667 phone, and on
+a postcard of 280 characters the postmark is drawn over the end of some lines (both wait for the limits
+the owner agreed to, see "Decisions"); `zoom` is ignored by Firefox before
 version 126, where a long text overflows as it would without the fit; blank lines are dropped on the
 postcard and kept under a photo; line breaks are kept in the message of a card and of the prize, not in
 a trivia or a caption (single-line fields in the editor); the caption written as the heading of the
@@ -301,6 +306,11 @@ Owner decisions, 2026-12-01:
   rest, so it looks right on every device. The owner confirmed the interpretation in "Scaling in three
   bands" on 2026-12-01.
 - **D6 · Branch.** Work on `feat/design-system`, created from `main` after pull request 7 was merged.
+- **Texts may be limited so that they read well** (2026-12-02). The owner prefers a limit in the
+  editor to a text shrunk until it is hard to read. Not built yet; to do in its own change: a limit of
+  lines for the text of a card (a 16-line poem on a card without a photo ends at 9.6 real pixels on a
+  375 × 667 phone) and shorter maxima for the prize where the fit goes below a readable size. The
+  limits belong in `packages/shared-types`, applied to what is saved, not to what is already stored.
 - **Navigation by tap only** (2026-12-02): the gift never advances by itself, unlike stories. The
   prototype's auto mode is not product.
 - **Order.** First one complete journey in Papel Recortado, verified; then B and C on the same
