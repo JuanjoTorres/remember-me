@@ -122,6 +122,19 @@ Decisions the design left open, taken here and for the owner to confirm:
 - The arch shows the whole photo in its frame: there is no subject cut-out.
 - Messages over 150 characters step their type down to the smallest readable size.
 
+Left open by the second review of phase 2 (2026-12-02), to fix before the editor offers the direction:
+
+- The voice visual snaps when a paused note is resumed: the smoothed signals and the turn of the rays
+  start again from zero.
+- Scratching by gesture and dragging the stub run in no test (jsdom has no canvas; the browser test
+  opens the envelope). They were tried by hand.
+- Two long messages in a row: the second gets the arch or the layers, because a composition is never
+  repeated, although only the postcard is declared for long text. It was not seen in a browser.
+- The prize is not announced to screen readers: its live region never changes content.
+- The browser test of isolation recognises the direction's scripts by the kit's markup only.
+- The comment in `apps/web/src/features/gift-experience/stage/exit-animations.ts` still says the
+  direction stylesheets are not ported.
+
 Not built in phase 2:
 
 - Parallax (`--px`, `--py` from the pointer or the tilt of the phone) and the subject cut-out.
@@ -164,8 +177,8 @@ Things that only a browser shows (jsdom cannot):
 - The stage must be centred with absolute positioning. Centring it with grid or flex let a stage larger
   than the frame overflow on one side: on a 375 × 667 screen the bottom was cut. Checked on six screen
   sizes with a temporary page; phase 2 must add a browser test of it, because unit tests cannot see it.
-- Before hydration the stage is drawn at scale 1 (the layout needs a measurement). Phase 2 decides
-  whether that flash needs an inline script, once a real route shows it.
+- Before hydration the stage would be drawn at scale 1, so it is hidden until it has been measured
+  (phase 2).
 
 The gaps the second review of phase 1 listed were closed in phase 2: the stage is not seen unscaled
 (browser test), `a4b` carries its prefix now that `a.css` is ported, equal hashes are settled by a plain
@@ -285,9 +298,10 @@ Rules:
    six layers (background, back decoration, frame, subject / photo, front decoration, text) and which
    pieces have ambient motion. Engine, interactions and machines do not change.
 3. No composition knows the previous or the next one: there are no per-pair transitions.
-4. Fonts come from `next/font/local` (Fraunces, Outfit, Caveat, Libre Caslon Text, Special Elite, Bodoni
-   Moda, Jost; OFL licence), loading only those of the gift's direction. No network during the Docker / CI
-   build.
+4. Fonts (Fraunces, Outfit, Caveat, Libre Caslon Text, Special Elite, Bodoni Moda, Jost; OFL licence)
+   are files in the repository declared with `@font-face` in each direction's own stylesheet, so only
+   those of the gift's direction load and the Docker / CI build needs no network (see "Built in phase
+   2" for why not `next/font/local`).
 5. Only the components and CSS of the gift's direction are downloaded (the server knows `artDirection`).
    Verify that Next.js splits the CSS too.
 6. Texts go in both message files (`experience` namespace) and are resolved on the server
