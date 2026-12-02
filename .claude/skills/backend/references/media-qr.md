@@ -50,8 +50,8 @@ events. An upload and a card save never wait for it and never fail because of it
   nothing to tell (a recording that cannot be decoded) is stored with both fields `null`, announced to
   nobody and not tried again. A failure that is not about the file (storage, database, a failing
   subscriber, ffmpeg missing or stopped for taking too long: `decoderFailed`) is logged and leaves the
-  measurement empty. A face detector that fails, or does not answer in `DETECT_TIMEOUT_MS`, gives a
-  measurement in part: the size without a subject is stored and announced, and the file stays
+  measurement empty. A photo whose pixels cannot be read gets its size and no subject, for good. A
+  face detector that fails, or does not answer in `DETECT_TIMEOUT_MS`, gives a measurement in part: the size without a subject is stored and announced, and the file stays
   unfinished. What is stored is first checked against the contract.
 - **Attempts.** A file is unfinished while it has no measurement or one in part (`unfinished`: its
   `measurement_retry_at` is still set) and attempts left. Each attempt first raises
@@ -144,6 +144,14 @@ keeps the gift (see `.claude/skills/backend/references/gifts.md`).
 - A tool that fails for longer than the attempts last (about five hours) costs the files uploaded
   meanwhile: they stay unmeasured, or with their size only, until `measurement_attempts` is reset by
   hand.
+- The repair takes at most `MAX_WAITING` files per run and instance, oldest first: about 48 an hour.
+  After the first deploy it works through every file uploaded before measuring existed, and after an
+  outage through everything left unfinished; files due again go before newer ones never tried.
+- A stored measurement that no longer fits the contract is only measured again when a card that uses
+  the file is saved; the repair does not look for them, so a card of a locked gift keeps the old one.
+- Not covered by a test: the time limit of a detection, the release of the thread by its idle timer
+  (tests call `closeDetector` themselves), and two instances claiming the same file.
+- On shutdown the file in progress is awaited, which can take up to `DETECT_TIMEOUT_MS`.
 - The repair query has no index of its own; it reads `media_assets` every ten minutes on every
   instance. Fine at today's size.
 - The ffmpeg binary is GPL and is downloaded from GitHub when dependencies are installed, with no

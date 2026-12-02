@@ -103,6 +103,7 @@ Committed under `apps/api/prisma/migrations`, in order:
 | `20261201200000_gift_art_direction`         | `ArtDirection` enum and `gifts.art_direction`, default `WINTER_NOTEBOOK` for existing rows                                                        |
 | `20261201230000_media_measurement`          | `media_assets.measurement`                                                                                                                        |
 | `20261202100000_media_measurement_attempts` | `media_assets.measurement_attempts`                                                                                                               |
+| `20261202110000_media_measurement_retry_at` | `media_assets.measurement_retry_at`                                                                                                               |
 
 `20261127150000_free_gift_three_months` changes no table: it sets `expires_at` of free published gifts to
 three months from their publication, the rule since 2026-11-27. A free gift published more than three

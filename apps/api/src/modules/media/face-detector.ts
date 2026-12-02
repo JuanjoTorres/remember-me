@@ -127,10 +127,13 @@ interface Reply {
   id: number;
   outputs?: Record<string, Float32Array>;
   error?: string;
+  /** The photo itself could not be read. */
+  unreadable?: boolean;
 }
 
 interface Waiting {
-  resolve: (outputs: Record<string, Float32Array>) => void;
+  /** `null`: the photo could not be read. */
+  resolve: (outputs: Record<string, Float32Array> | null) => void;
   reject: (error: Error) => void;
 }
 
@@ -162,11 +165,12 @@ function detector(): Detector {
       job.reject(error);
     }
   };
-  thread.on('message', ({ id, outputs, error }: Reply) => {
+  thread.on('message', ({ id, outputs, error, unreadable }: Reply) => {
     const job = started.waiting.get(id);
     if (!job) return;
     started.waiting.delete(id);
     if (outputs) job.resolve(outputs);
+    else if (unreadable) job.resolve(null);
     else job.reject(new Error(error ?? 'The face detector gave no answer'));
   });
   thread.on('error', fail);
@@ -185,22 +189,23 @@ export async function closeDetector(): Promise<void> {
 }
 
 /**
- * The subject of a stored image of the given size. The work is done in another thread: nothing
- * here holds the requests of the API. Rejects when the model cannot run or does not answer in
+ * The subject of a stored image of the given size, or `null` when its pixels cannot be read
+ * (which no later attempt would change). The work is done in another thread: nothing here holds
+ * the requests of the API. Rejects when the model cannot run or does not answer in
  * `DETECT_TIMEOUT_MS`.
  */
 export async function detectSubject(
   image: Buffer,
   width: number,
   height: number,
-): Promise<PhotoSubject> {
+): Promise<PhotoSubject | null> {
   clearTimeout(idle);
   idle = undefined;
   const scale = Math.min(INPUT / width, INPUT / height);
   const used = detector();
   let limit: ReturnType<typeof setTimeout> | undefined;
   try {
-    const outputs = await new Promise<Record<string, Float32Array>>((resolve, reject) => {
+    const outputs = await new Promise<Record<string, Float32Array> | null>((resolve, reject) => {
       lastId += 1;
       used.waiting.set(lastId, { resolve, reject });
       limit = setTimeout(() => {
@@ -213,6 +218,7 @@ export async function detectSubject(
       // A copy is sent: the caller keeps its buffer.
       used.thread.postMessage({ id: lastId, image: new Uint8Array(image) });
     });
+    if (!outputs) return null;
     const named: Outputs = {};
     for (const [key, data] of Object.entries(outputs)) named[key] = { data };
     return subjectOf(facesOf(named, scale, width, height));

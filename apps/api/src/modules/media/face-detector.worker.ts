@@ -32,6 +32,9 @@ function model(): Promise<ort.InferenceSession> {
   return session;
 }
 
+/** Thrown for a photo whose pixels cannot be read: the fault is in the file, not in the model. */
+class UnreadablePhoto extends Error {}
+
 /** What the model answers for a photo placed in the top left corner of the square. */
 async function look(image: Uint8Array): Promise<Record<string, Float32Array>> {
   const pixels = await sharp(image)
@@ -39,7 +42,10 @@ async function look(image: Uint8Array): Promise<Record<string, Float32Array>> {
     .removeAlpha()
     .toColourspace('srgb')
     .raw()
-    .toBuffer();
+    .toBuffer()
+    .catch((error: unknown) => {
+      throw new UnreadablePhoto(String(error));
+    });
   // The model takes blue, green and red planes with values from 0 to 255.
   const area = INPUT * INPUT;
   const input = new Float32Array(3 * area);
@@ -65,6 +71,11 @@ async function look(image: Uint8Array): Promise<Record<string, Float32Array>> {
 parentPort?.on('message', (job: Job) => {
   look(job.image).then(
     (outputs) => parentPort?.postMessage({ id: job.id, outputs }),
-    (error: unknown) => parentPort?.postMessage({ id: job.id, error: String(error) }),
+    (error: unknown) =>
+      parentPort?.postMessage({
+        id: job.id,
+        error: String(error),
+        unreadable: error instanceof UnreadablePhoto,
+      }),
   );
 });

@@ -32,7 +32,12 @@ draft_id=$(echo "$draft" | json '.gift.id')
 draft_token=$(echo "$draft" | json '.editToken')
 grant=$(echo "$draft" | json '.gift.grant')
 fixtures="$(dirname "$0")/../apps/api/test/fixtures"
-send() { curl -fsS -X POST "$API/media/$1" -H "Authorization: Bearer $grant" -F "file=@$fixtures/$2" | json '.url'; }
+send() {
+  local answer
+  answer=$(curl -sS -X POST "$API/media/$1" -H "Authorization: Bearer $grant" -F "file=@$fixtures/$2")
+  echo "$answer" | grep -q '"url"' || { echo "FAIL: uploading $2 was refused: $answer" >&2; exit 1; }
+  echo "$answer" | json '.url'
+}
 audio=$(send audio voice.m4a)
 image=$(send images portrait.jpg)
 curl -fsS -X POST "$API/gifts/$draft_id/cards" -H "x-edit-token: $draft_token" -H 'Content-Type: application/json' \

@@ -123,8 +123,9 @@ describe('face detector', () => {
       await expect(detectSubject(portrait, 330, 492)).resolves.toMatchObject({ faces: 1 });
     });
 
-    it('rejects what is not a photo and goes on working', async () => {
-      await expect(detectSubject(Buffer.from('not a photo'), 10, 10)).rejects.toThrow();
+    it('finds no subject in what cannot be read as a photo, and goes on working', async () => {
+      // The fault is in the file: it is an answer, not a failure to try again.
+      expect(await detectSubject(Buffer.from('not a photo'), 10, 10)).toBeNull();
       expect(await detectSubject(portrait, 330, 492)).toMatchObject({ faces: 1 });
     });
   });
