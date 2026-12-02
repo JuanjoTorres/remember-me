@@ -67,8 +67,10 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
   unique, `content_type`, `bytes`, `created_at`.
 - `measurement` JSONB, nullable: `{ imageMeta, voiceCurve }` as measured in the file. `NULL` until it has
   been measured; both fields `null` for a file with nothing to tell (a recording that cannot be decoded).
-- `measurement_attempts` int, default 0, and `measurement_retry_at`, nullable: times the file was
-  measured, and the moment before which it is not measured again (null once the measurement is final).
+- `measurement_attempts` int, default 0: raised before every attempt to measure the file, the first
+  included. `measurement_retry_at`, nullable: the moment before which it is not measured again; cleared
+  when the measurement is final, and left set on a file given up after its last attempt (readers check
+  the attempts first). The comment in the schema says "without a result", which is not exact.
 - One row per stored object. Rows are counted for the per-gift ceiling and drive cleanup.
 
 ### `payment_orders`

@@ -152,6 +152,18 @@ keeps the gift (see `.claude/skills/backend/references/gifts.md`).
 - Not covered by a test: the time limit of a detection, the release of the thread by its idle timer
   (tests call `closeDetector` themselves), and two instances claiming the same file.
 - On shutdown the file in progress is awaited, which can take up to `DETECT_TIMEOUT_MS`.
+- Photos measured while `MEDIA_FACE_DETECTION=off` are final: switching detection on later does not
+  give them a subject.
+- A stored photo whose metadata cannot be read is retried like a failing tool (six attempts), unlike one
+  whose pixels cannot be read. Unlikely: stored images are always re-encoded by sharp.
+- No test sees the repair fire on its schedule (the cron class is tested by hand), nor the two new
+  paths of `scripts/smoke.sh` (`SMOKE_FACES=off`, a refused upload). Look for "Unmeasured files queued
+  again" in the logs of the first deploy.
+- The detector is one per process, not per application: closing any Nest application stops it. Fine
+  with one application; the tests that start two use them one after the other. Whether a detection in
+  progress is finished on shutdown is not proven.
+- The repair tests give up every other unfinished file of the shared test database to keep their own
+  in reach; a later test must not rely on a file an earlier one left unfinished.
 - The repair query has no index of its own; it reads `media_assets` every ten minutes on every
   instance. Fine at today's size.
 - The ffmpeg binary is GPL and is downloaded from GitHub when dependencies are installed, with no
