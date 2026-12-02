@@ -343,7 +343,7 @@ function Voice({ status, onToggle, buttonLabel, time, caption, imageUrl }: Voice
       </div>
       <div className="time k fd d7">{time}</div>
       {caption && (
-        <p className="cap k fd d8" data-kd-fit="" data-kd-fit-margin="4">
+        <p className="cap k fd d8" data-kd-fit="" data-kd-fit-margin="0">
           {caption}
         </p>
       )}

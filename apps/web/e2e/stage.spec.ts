@@ -403,105 +403,135 @@ async function downloadsOf(page: Page, slug: string) {
   return { files: await Promise.all(texts), fonts };
 }
 
-test('each direction downloads its own look and nothing of the other', async ({ browser }) => {
+test('each direction downloads its own look and nothing of the others', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
   // What is only one direction's: rules of its own stylesheets, the markup of its kit in its
-  // scripts, and its typefaces. The stage and the surprise are shared by both.
+  // scripts, and its typefaces. The stage and the surprise are shared by all.
   const OWN = {
-    paper: {
+    'th-a': {
       styles: ['.a10-scene', '.rsunw'],
       scripts: ['a10-scene', 'rsunw'],
       fonts: /fraunces|outfit/i,
     },
-    winter: {
+    'th-b': {
       styles: ['.b10-card', '.kd-hw-s'],
       scripts: ['b10-card', 'kd-hw-s'],
       fonts: /caveat|caslon|special-elite/i,
     },
+    'th-c': {
+      styles: ['.c10-card', '.rrays'],
+      scripts: ['c10-card', 'rrays'],
+      fonts: /bodoni|jost/i,
+    },
   };
+  type Theme = keyof typeof OWN;
   type Files = { url: string; text: string }[];
   const marksIn = (files: Files, marks: string[]) =>
     marks.filter((mark) => files.some((file) => file.text.includes(mark)));
   const stylesOf = (files: Files) => files.filter((file) => /\.css(\?|$)/.test(file.url));
   const scriptsOf = (files: Files) => files.filter((file) => /\.js(\?|$)/.test(file.url));
 
-  const paperPage = await context.newPage();
-  const paper = await downloadsOf(paperPage, await paperCutGift());
-  await expect(paperPage.getByTestId('stage')).toHaveClass(/\bth-a\b/);
-  const winterPage = await context.newPage();
-  const winter = await downloadsOf(winterPage, await defaultGift());
-  await expect(winterPage.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
-  await expect(winterPage.getByTestId('stage')).toHaveClass(/\bth-b\b/);
-
-  // Each mark must be able to fail: a gift does download every mark of its own direction.
-  for (const [own, mine] of [
-    [OWN.paper, paper],
-    [OWN.winter, winter],
+  const seen = new Map<Theme, Awaited<ReturnType<typeof downloadsOf>>>();
+  for (const [theme, slug] of [
+    ['th-a', await paperCutGift()],
+    ['th-b', await defaultGift()],
+    ['th-c', await paperCutGift('BASIC', 'MIDNIGHT_POST')],
   ] as const) {
-    expect(marksIn(stylesOf(mine.files), own.styles)).toEqual(own.styles);
-    expect(marksIn(scriptsOf(mine.files), own.scripts)).toEqual(own.scripts);
-    expect(mine.fonts.some((url) => own.fonts.test(url))).toBe(true);
+    const page = await context.newPage();
+    seen.set(theme, await downloadsOf(page, slug));
+    await expect(page.getByTestId('stage')).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    await page.close();
   }
-  // And none of the other's.
-  for (const [other, mine] of [
-    [OWN.winter, paper],
-    [OWN.paper, winter],
-  ] as const) {
-    expect(marksIn(mine.files, [...other.styles, ...other.scripts])).toEqual([]);
-    expect(mine.fonts.filter((url) => other.fonts.test(url))).toEqual([]);
+  for (const [theme, mine] of seen) {
+    // Each mark must be able to fail: a gift does download every mark of its own direction.
+    const own = OWN[theme];
+    expect(marksIn(stylesOf(mine.files), own.styles), theme).toEqual(own.styles);
+    expect(marksIn(scriptsOf(mine.files), own.scripts), theme).toEqual(own.scripts);
+    expect(
+      mine.fonts.some((url) => own.fonts.test(url)),
+      theme,
+    ).toBe(true);
+    // And none of the others'.
+    for (const other of Object.keys(OWN) as Theme[]) {
+      if (other === theme) continue;
+      const theirs = OWN[other];
+      expect(
+        marksIn(mine.files, [...theirs.styles, ...theirs.scripts]),
+        `${theme} / ${other}`,
+      ).toEqual([]);
+      expect(
+        mine.fonts.filter((url) => theirs.fonts.test(url)),
+        `${theme} / ${other}`,
+      ).toEqual([]);
+    }
   }
   await context.close();
 });
 
-test('a gift in the direction not rebuilt yet keeps the previous experience and downloads nothing of the stage', async ({
+test('a recipient lives a gift in Correo de Medianoche from the cover to the end', async ({
   browser,
 }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
-  const page = await context.newPage();
-  // Paid like Papel Recortado, so it is made and published the same way.
-  const midnight = await downloadsOf(page, await paperCutGift('BASIC', 'MIDNIGHT_POST'));
-  await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
-  await expect(page.getByTestId('stage')).toHaveCount(0);
-  // Its own way of moving, walked from end to end: buttons, not taps on a stage.
-  await page.getByRole('button', { name: 'Next' }).click();
+  const page = await open(context, await paperCutGift('TICKET', 'MIDNIGHT_POST'));
+  await expect(stage(page)).toHaveClass(/\bth-c\b/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  expect(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('italic 62px "Bodoni Moda"') && document.fonts.check('16px Jost');
+    }),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.c0 h1')!).fontFamily),
+  ).toContain('Bodoni Moda');
+
+  await tapForward(page);
   await expect(page.getByText('Remember this day?')).toBeVisible();
-  await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.locator('.ph img')).toHaveAttribute('src', /\/gifts\/.+\.webp$/);
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  // The message sits on the screen: the stylesheets reached the page in the order of the design.
+  const message = (await page.getByText('Remember this day?').boundingBox())!;
+  expect(message.y + message.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+  await page.mouse.click(30, 60);
+  await expect(page.getByText('Tap to begin')).toBeVisible();
+  await tapForward(page);
+  await expect(page.getByText('Remember this day?')).toBeVisible();
+
   // The trivia holds the way until it is solved.
-  await expect(page.getByText('Where did we meet?')).toBeVisible();
+  await tapForward(page);
+  await expect(page.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Paris' }).click();
+  await tapForward(page);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Paris' }).click({ force: true });
   await expect(page.getByText('Not quite. Try again.')).toBeVisible();
-  await page.getByRole('button', { name: 'Lisbon' }).click();
-  await page.getByRole('button', { name: /Continue/ }).click();
-  // The envelope, then the surprise; paid, so without a watermark.
-  await expect(page.getByText('We are going to Lisbon')).toBeHidden();
-  await page.getByRole('button', { name: 'Tap to open' }).click();
-  await expect(page.getByText('We are going to Lisbon')).toBeVisible();
-  await expect(page.getByText('Pack light.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Watch again' })).toBeVisible();
+  await page.getByRole('button', { name: 'Lisbon' }).click({ force: true });
+  await expect(stage(page)).toHaveClass(/\bwon\b/);
+
+  // The night passage: a tap on its stub tears it and spells the destination.
+  await tapForward(page);
+  const stub = page.getByRole('button', { name: /tear off the stub/i });
+  await expect(stub).toBeVisible();
+  await expect(page.getByText('NIGHT PASSAGE')).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await expect(page.locator('.xp')).toHaveCSS('opacity', '0');
+  await stub.click({ force: true });
+  await expect(page.getByRole('img', { name: 'Destination: LISBON' })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  await expect(page.locator('.xp')).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+
+  // The end: paid, so without a watermark, and it can be lived again.
+  await tapForward(page);
+  await expect(page.getByRole('heading', { name: 'With love, Sarah' })).toBeVisible();
   await expect(page.getByTestId('watermark')).toHaveCount(0);
-
-  // Nothing of the stage, of its surprise or of either rebuilt direction; none of their typefaces.
-  const STAGE_MARKS = ['kd-progress', 'xe-flap', 'a10-scene', 'b10-card', '.kd-frame', '.th-b'];
-  expect(midnight.files.length).toBeGreaterThan(0);
-  expect(
-    STAGE_MARKS.filter((mark) => midnight.files.some((file) => file.text.includes(mark))),
-  ).toEqual([]);
-  expect(
-    midnight.fonts.filter((url) => /fraunces|outfit|caveat|caslon|special-elite/i.test(url)),
-  ).toEqual([]);
-
-  // The marks can fail: a gift on the stage downloads the shared ones.
-  const staged = await downloadsOf(await context.newPage(), await defaultGift());
-  for (const mark of ['kd-progress', 'xe-flap', '.kd-frame', '.th-b']) {
-    expect(
-      staged.files.some((file) => file.text.includes(mark)),
-      mark,
-    ).toBe(true);
-  }
+  await page.getByRole('button', { name: 'Watch again' }).click({ force: true });
+  await expect(page.getByText('Tap to begin')).toBeVisible();
   await context.close();
 });
 
@@ -637,6 +667,7 @@ test('a poem under a photo stays whole and readable on a short phone', async ({ 
 for (const [direction, theme] of [
   ['WINTER_NOTEBOOK', 'th-b'],
   ['PAPER_CUT', 'th-a'],
+  ['MIDNIGHT_POST', 'th-c'],
 ] as const) {
   test(`a trivia and a prize as long as they can be stay on a short phone (${direction})`, async ({
     browser,
@@ -712,6 +743,7 @@ for (const [direction, theme] of [
 for (const [direction, theme] of [
   ['WINTER_NOTEBOOK', 'th-b'],
   ['PAPER_CUT', 'th-a'],
+  ['MIDNIGHT_POST', 'th-c'],
 ] as const) {
   test(`the caption of a voice note reads on a short phone, short or long (${direction})`, async ({
     browser,
@@ -759,6 +791,7 @@ for (const [direction, theme] of [
 for (const [direction, theme] of [
   ['WINTER_NOTEBOOK', 'th-b'],
   ['PAPER_CUT', 'th-a'],
+  ['MIDNIGHT_POST', 'th-c'],
 ] as const) {
   test(`the longest prize stays under the scratch surface until it is scratched (${direction})`, async ({
     browser,

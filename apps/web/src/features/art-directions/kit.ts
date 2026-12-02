@@ -135,7 +135,13 @@ export interface DirectionKit {
     /** Which of the two invitations is painted on the surface: "Scratch here" or the handwritten one. */
     scratchLabel: 'here' | 'hand';
     /** Heading of the boarding pass. */
-    ticketHeading: (labels: { ticketTitle: string; ticketOneWay: string }) => string;
+    /** The passing shine of the surface, as the three numbers of an RGB colour. White if absent. */
+    shineColour?: string;
+    ticketHeading: (labels: {
+      ticketTitle: string;
+      ticketOneWay: string;
+      ticketNight: string;
+    }) => string;
     /** What is written on the letter that comes out of the envelope. */
     letter: (to: { name: string; fallback: string }) => string;
   };

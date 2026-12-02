@@ -107,6 +107,14 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
 - Owner's decision after the ninth review (2026-12-02): what it and the earlier reviews left open is
   technical debt, listed in the reference under "Technical debt", and the work goes on with phase 4.
 
+## Phase 4: Correo de Medianoche
+
+- Built: the third direction on the stage (seal cover, arch among rays, iris, midnight postcard,
+  "constellation" voice, wax-seal trivia, the four surprises, closing screen).
+- Removed: the experience that existed before the Design System, which no direction used any more,
+  with its tests and four messages. Framer Motion and `canvas-confetti` left the recipient path.
+- Review and CI: recorded here when the pull request is reviewed.
+
 ## Not checked by anyone
 
 - Real devices: audio on iOS Safari, scratching and dragging with a finger, safe areas.
