@@ -3,13 +3,12 @@
 Read this before working on the redesign of what a recipient sees after scanning the QR code: art
 directions, the stage, phases, compositions, the voice visual, trivia skins and the surprises.
 
-**Status (2026-12-02): phases 0 to 3 done.** Gifts in `WINTER_NOTEBOOK` (the free, default direction,
-so every gift made in the editor today) and in `PAPER_CUT` are shown on the stage of the Design System,
-from the cover to the end ("Built in phase 2", "Built in phase 3"). `MIDNIGHT_POST` still gets the
-experience described in `.claude/skills/frontend/references/gift-experience.md` and
-`.claude/skills/frontend/references/gift-reveal.md`. The editor does not offer a choice of direction yet
-(phase 5). What is under "Target architecture" and "Technical choices" and not listed as built is still
-a plan. Each phase updates this file: what it built moves from plan to fact, with real file paths.
+**Status (2026-12-02): phases 0 to 4 done.** Every gift is shown on the stage of the Design System, in
+the look of its direction: `WINTER_NOTEBOOK` (free and default), `PAPER_CUT` and `MIDNIGHT_POST` ("Built
+in phase 2", "3" and "4"). The experience that existed before was removed in phase 4. The editor does
+not offer a choice of direction yet (phase 5), so the two paid directions exist only when the API is
+asked for them. What is under "Target architecture" and "Technical choices" and not listed as built is
+still a plan. Each phase updates this file: what it built moves from plan to fact, with real file paths.
 
 ## Where the design lives
 
@@ -84,8 +83,9 @@ both measured by the API after the upload (`.claude/skills/backend/references/me
 
 How it fits together:
 
-- `GiftExperience` picks by `gift.artDirection`: a direction in its `STAGED` table is loaded with
-  `next/dynamic`; any other gets the current experience. Recipient page and editor preview share it.
+- `GiftExperience` picks by `gift.artDirection`: each direction, in its `DIRECTIONS` table, is loaded
+  with `next/dynamic`. Recipient page and editor preview share it. (In phase 2 the table held one
+  direction and the others got the previous experience, which no longer exists.)
 - **Navigation is by tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the
   left third of the frame goes back, anywhere else forward; arrow keys and two buttons (`kd-nav`, visible
   only on keyboard focus) do the same. A click on a button, link or canvas is not a tap, and neither is
@@ -140,7 +140,8 @@ Not built in phase 2:
 - The browser tests walk the envelope, the scratch card, the boarding pass and one photo composition;
   the gift box, the voice and the other compositions are tested without stylesheets (jsdom) and were
   checked by eye.
-- The old experience still ships Framer Motion and `canvas-confetti` for `MIDNIGHT_POST`.
+- (Closed in phase 4: Framer Motion and `canvas-confetti` left the recipient path with the previous
+  experience.)
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
 
@@ -242,6 +243,35 @@ finger.
 Seen in a browser by the author, from screenshots at 390 × 844: every memory, the four surprises from
 wrapped to prize, the end. Not seen: a 375 × 667 phone, a tablet and reduced motion in this direction.
 
+## Built in phase 4: Correo de Medianoche, and the end of the previous experience
+
+| File                                                                          | What it is                                                                                                                                                                                         |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src/features/art-directions/midnight-post/index.tsx`                | `midnightPostKit`: the prototype's markup for the seal of the cover, the arch among rays, the iris, the midnight postcard, the "constellation" voice, wax-seal trivia and end; the scratch surface |
+| `apps/web/src/features/art-directions/midnight-post/midnight-post.css`        | Port of reference `c.css`                                                                                                                                                                          |
+| `apps/web/src/features/art-directions/midnight-post/extras.css`               | Hand-written: typefaces (Bodoni Moda, Jost), the prototype pages' own rules, and what a real gift needs                                                                                            |
+| `apps/web/src/features/gift-experience/directions/MidnightPostExperience.tsx` | `StageExperience` with this kit                                                                                                                                                                    |
+
+- It reuses everything: the stage, the surprises, the voice hook, the text fitting, the title steps. Its
+  voice needs no drawing of its own (the constellation moves from the custom properties alone), its
+  stylesheets write no words, and its messages are plain text.
+- Compositions: `arch` (close-ups, portraits), `iris` (wide and square shots), `postcard` (any, long
+  text, and a card without a photo, which is the postcard without its photo).
+- The kit contract gained `shineColour` (the shine of the scratch surface is gold here) and the heading
+  of the boarding pass (`ticketNight`). `c8un` joined the exit animations the stage waits for.
+- **The previous experience was removed**: no direction used it any more. Gone: the stories body of
+  `GiftExperience`, the three card components, `Reveal` and its four templates, `RevealContent`,
+  `scratch.ts`, with the tests of that code (`GiftExperience.test.tsx`, `scratch.test.ts`) and the four
+  messages only it used. `GiftExperience` is now only the choice of direction. Framer Motion and
+  `canvas-confetti` are no longer on the recipient path (the editor's sheet and the payment return
+  still use them).
+- The browser test that walked the previous experience through this direction now walks Correo de
+  Medianoche; the isolation test compares the three directions; the tests of full-length texts run in
+  the three.
+- Seen in a browser by the author, from screenshots at 390 × 844: every memory, the boarding pass from
+  wrapped to prize, the scratch surface, the end. Not seen: a short phone, a tablet and reduced motion
+  in this direction (the full-length tests run it on a 375 × 667 phone).
+
 How the ported stylesheets work:
 
 - `apps/web/test/design-css.test.ts` fails if a ported file differs from the port of its reference, if a
@@ -258,7 +288,7 @@ How the ported stylesheets work:
   not in that list, so porting a direction's stylesheet cannot leave an exit unwaited.
 - The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
   orientation), the direction class, the phase, `hid`, and the state classes of the memory.
-- `a.css` (phase 2) and `b.css` (phase 3) are ported; `c.css` comes with its phase.
+- The three direction stylesheets are ported: `a.css` (phase 2), `b.css` (phase 3), `c.css` (phase 4).
   Their keyframe names must be passed to the port together with the shared ones.
 - Measured with a temporary page (2026-12-01): tokens, aliases, motion and stage compile in the Next.js
   build into one separate stylesheet of about 7 KB gzip, loaded only where `Stage` is used.
@@ -307,7 +337,23 @@ Known, measured, and left for later on purpose. Each item says what a recipient 
    caption under a title that says it "reads"; clicks on pieces that are still moving are forced.
 7. **A browser without `Intl.Segmenter`** (Firefox before 125) splits an emoji of several code points
    differently from the server; React repairs it on the client.
-8. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
+8. From the review of phase 4:
+   - nothing asserts any more that the experience is the `main` landmark of the recipient page and a
+     plain `div` when `embedded` in the preview (the removed tests did; the behaviour is in
+     `StageExperience`);
+   - nothing enforces that Framer Motion and `canvas-confetti` stay off the recipient path: it was
+     checked by hand on the build, and the shared `Sheet` imports Framer Motion;
+   - the caption of a voice note now uses the whole foot of the stage (its margin went from 4 px to
+     none, in the three directions, so that an ordinary caption is not shrunk in Correo de Medianoche):
+     on a short phone a long one ends flush with the bottom of the screen;
+   - in Correo de Medianoche a wrong answer and the answers not picked are not dimmed: the entrance
+     animation of the reference holds them at full opacity. Ported as it is; the owner decides whether
+     to depart from the reference;
+   - which composition a photo gets depends on whether its measurement arrived before the gift was
+     opened, so the browser walk of a direction does not always exercise the same one;
+   - small leftovers in code comments and one dead rule (a comment of the kit contract on the wrong
+     field, an example path in the boundaries test, a rule that hides an element never rendered).
+9. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
    contrast and 44 px targets, and the prize being in the accessibility tree twice once revealed.
 
 ## Starting point
@@ -525,7 +571,7 @@ composition's padding (56 px); fainter during ON and during the surprise. Tap zo
 visual response and are disabled during the surprise. A tap during ON is a cut (`cut`). Keyboard arrows
 and accessible names stay.
 
-## Current to new
+## Current to new (done: the left column no longer exists)
 
 | Current                                                             | New                                          | Action                                                            |
 | ------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
@@ -559,10 +605,11 @@ needs `pnpm verify:infra`.
   reduced motion, accessibility. Visual verification: Playwright screenshots at 390 × 844 of every memory
   and phase, next to the prototype running locally (done by eye; nothing is stored). The existing
   browser tests were left as they were, since they cover the other directions, and
-  `apps/web/e2e/paper-cut.spec.ts` was added.
+  `apps/web/e2e/stage.spec.ts` was added.
 - **Phase 3 · Cuaderno de Invierno (done, 2026-12-02).** See "Built in phase 3". As planned: only its folder: letter-by-letter writing, tape, stamps, ink-stroke
   voice. From here on the free plan uses the new design.
-- **Phase 4 · Correo de Medianoche.** Only its folder: lines that draw themselves, iris, duotone (SVG /
+- **Phase 4 · Correo de Medianoche (done, 2026-12-02).** See "Built in phase 4"; it also removed the
+  previous experience. As planned: only its folder: lines that draw themselves, iris, duotone (SVG /
   CSS filter), constellation voice.
 - **Phase 5 · Editor and wrap-up.** Direction picker with `PRO`, preview, references updated, the owner's
   local prototypes discarded once they validate.
@@ -579,9 +626,9 @@ section 1).
 2. Cases that were not designed, with real data: text only, pop-out without a cut-out, 280-character texts
    in every composition, photos without `imageMeta`.
 3. Weight: confirm that only the direction in use is downloaded (JavaScript, CSS and fonts).
-4. Tests: `apps/web/src/features/gift-experience/GiftExperience.test.tsx` and the browser tests depend on
-   the current tap zones, labels and `data-testid="scratch-surface"`; they are rewritten without being
-   weakened. jsdom has no `getAnimations`.
+4. Tests: the unit and browser tests of the previous experience depended on its tap zones, labels and
+   `data-testid="scratch-surface"`; they were rewritten for the stage as each direction moved to it,
+   and the last of the old ones went with the code they tested (phase 4). jsdom has no `getAnimations`.
 5. `apps/web/src/app/globals.css` forces 0.01 ms under reduced motion: the navigation contract must work
    the same.
 6. `apps/web/e2e/gift-flow.spec.ts` checks that the scripts served to the recipient do not contain
@@ -593,7 +640,7 @@ section 1).
 - `art-directions` is on the recipient path: the import rule in `apps/web/eslint.config.mjs` and
   `apps/web/test/recipient-boundaries.test.ts` cover it. It imports nothing from other features;
   `gift-experience` and `gift-reveal` import it.
-- A new direction: a folder with its kit, its port in `PORTED`, an entry in `STAGED`
+- A new direction: a folder with its kit, its port in `PORTED`, an entry in `DIRECTIONS`
   (`apps/web/src/features/gift-experience/GiftExperience.tsx`) and a file in the `directions` folder of
   `gift-experience`. Its stylesheets are imported by the kit, in the prototype's order.
 - A reference stylesheet changed or a new one is ported: add it to `PORTED` in

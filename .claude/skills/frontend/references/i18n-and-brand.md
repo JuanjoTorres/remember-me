@@ -62,7 +62,8 @@ string, so every enum member needs its key.
   from `formatPrice` over API amounts.
 - Three messages do spell out a technical number that also lives in code; change both together:
   `creator.audioHint` (`MAX_RECORDING_MS` in `MediaInputs.tsx`), `creator.optionsHint` (the option count of
-  `TriviaPayloadSchema`) and `creator.templateHint.GIFT_BOX` (`TAPS_TO_OPEN` in `GiftBoxReveal.tsx`).
+  `TriviaPayloadSchema`) and `creator.templateHint.GIFT_BOX` (`BOX_TAPS` in
+  `apps/web/src/features/gift-reveal/surprise-machine.ts`).
 - Dates and prices are formatted in code with the UI locale (`toLocaleDateString`, `formatPrice` in
   `apps/web/src/features/shared/format.ts`) and passed in as strings.
 
@@ -116,8 +117,8 @@ None recorded yet.
 ## Change checklist
 
 - Both message files, same keys, same placeholders; run `pnpm --filter web test`.
-- Recipient text: `ExperienceLabels`, `experienceLabels`, and the `labels` fixture in
-  `apps/web/src/features/gift-experience/GiftExperience.test.tsx`.
+- Recipient text: `ExperienceLabels`, `buildExperienceLabels`. Tests build their labels from the English
+  messages with `apps/web/test/experience-labels.ts`, so there is no fixture to keep in step.
 - Text asserted by tests: component tests render the English messages; `apps/web/e2e` specs use English
   labels and one Spanish heading.
 - New namespace, locale rule or brand rule: update this file.

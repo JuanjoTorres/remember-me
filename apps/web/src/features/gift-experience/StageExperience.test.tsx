@@ -5,6 +5,7 @@ import { englishLabels } from '../../../test/experience-labels';
 import { GiftExperience } from './GiftExperience';
 import { weightOf } from './StageExperience';
 import PaperCutExperience from './directions/PaperCutExperience';
+import MidnightPostExperience from './directions/MidnightPostExperience';
 import WinterNotebookExperience from './directions/WinterNotebookExperience';
 
 const photo = 'https://media.test/gifts/g/photo.webp';
@@ -570,10 +571,124 @@ describe('how much room a text asks for', () => {
 });
 
 describe('GiftExperience', () => {
-  it('keeps the current experience for a direction that is not rebuilt yet', () => {
-    const value = gift({ artDirection: 'MIDNIGHT_POST' });
-    render(<GiftExperience gift={value} labels={englishLabels(value)} />);
-    expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');
+  it.each([
+    ['PAPER_CUT', 'th-a', 'paper-cut'],
+    ['WINTER_NOTEBOOK', 'th-b', 'winter-notebook'],
+    ['MIDNIGHT_POST', 'th-c', 'midnight-post'],
+  ] as const)(
+    'shows a %s gift on the stage, in its own look',
+    async (artDirection, theme, name) => {
+      vi.useRealTimers();
+      const value = gift({ artDirection });
+      render(<GiftExperience gift={value} labels={englishLabels(value)} />);
+      // Each direction is loaded on its own.
+      const shown = await screen.findByTestId('stage');
+      expect(shown).toHaveClass(theme);
+      expect(shown.closest('.kd')).toHaveAttribute('data-kardoo-theme', name);
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');
+    },
+  );
+});
+
+describe('a gift in Correo de Medianoche', () => {
+  function openMidnight(value: PublicGift) {
+    return render(<MidnightPostExperience gift={value} labels={englishLabels(value)} />);
+  }
+  const midnight = (overrides: Partial<PublicGift> = {}) =>
+    gift({ artDirection: 'MIDNIGHT_POST', ...overrides });
+
+  it('opens on its seal and shows a close-up in the arch among rays', async () => {
+    openMidnight(midnight());
+    expect(stage()).toHaveClass('stage', 'th-c', 'on');
+    expect(document.querySelector('.cp.c0 .c0-seal')).not.toBeNull();
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.c1c .ph.popf.arch img')).toHaveAttribute('src', photo);
+    expect(screen.getByText('Remember this day?')).toHaveAttribute('data-kd-fit', '');
+  });
+
+  it('shows a card without a photo as the midnight postcard without its photo', async () => {
+    const value = midnight();
+    value.cards[0] = {
+      id: 'text',
+      position: 0,
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: null, imageMeta: null, text: 'No photo of that day.' },
+    };
+    openMidnight(value);
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.c10c')).toHaveClass('kd-nophoto');
+    expect(document.querySelector('.c10-phw')).toBeNull();
+    expect(document.querySelector('.c10-ttl')).toHaveTextContent('For Sarah');
+    expect(document.querySelector('.c10-pm')).toHaveTextContent('No. 1');
+  });
+
+  it('plays its trivia on wax-seal cards and names the boarding pass its own way', async () => {
+    const value = midnight({ reveal: { ...gift().reveal, template: 'TICKET' } });
+    openMidnight(value);
+    await settle();
+    await tap();
+    await tap();
+    expect(stage()).toHaveClass('tc', 'v1');
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    expect(stage()).toHaveClass('won');
+    expect(screen.getByText('Row 7!')).toBeInTheDocument();
+    await tap();
+    expect(stage()).toHaveClass('xm-pass');
+    expect(screen.getByText('NIGHT PASSAGE')).toBeInTheDocument();
+    expect(document.querySelector('.xs .rrays')).not.toBeNull();
+  });
+
+  it('draws its constellation for a voice note and ends on its seal', async () => {
+    class FakeAudio extends EventTarget {
+      preload = '';
+      currentTime = 0;
+      duration = 4;
+      ended = false;
+      play() {
+        return Promise.resolve();
+      }
+      pause() {
+        this.dispatchEvent(new Event('pause'));
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    const value = midnight({ watermark: true });
+    value.cards = [
+      {
+        id: 'voice',
+        position: 0,
+        type: 'AUDIO_NOTE',
+        payload: {
+          audioUrl: 'https://media.test/gifts/g/voice.m4a',
+          voiceCurve: { rate: 20, levels: 'zzzzzzzz' },
+          imageUrl: photo,
+          imageMeta: closeUp,
+          caption: 'Listen with your eyes closed.',
+        },
+      },
+    ];
+    openMidnight(value);
+    await settle();
+    await tap();
+    expect(stage()).toHaveClass('st-idle');
+    expect(stage()).not.toHaveClass('nf');
+    expect(document.querySelectorAll('.wc .csvg .stx')).toHaveLength(9);
+    expect(document.querySelector('.wc .hub .vph img')).toHaveAttribute('src', photo);
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(stage()).toHaveClass('st-play');
+    expect(Number(stage().style.getPropertyValue('--a'))).toBeGreaterThan(0);
+
+    await tap();
+    fireEvent.click(screen.getByRole('button', { name: 'Open the gift box, tap three times' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the gift box, tap three times' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the gift box, tap three times' }));
+    await act(() => vi.advanceTimersByTimeAsync(900));
+    await tap();
+    expect(document.querySelector('.fin .c0-seal')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+    expect(screen.getByTestId('watermark')).toBeInTheDocument();
   });
 });

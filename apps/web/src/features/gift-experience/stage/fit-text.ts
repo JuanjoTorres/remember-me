@@ -172,9 +172,9 @@ export function fitTexts(stage: HTMLElement): void {
     const bottom = bottomWithin(text, container);
     // What contains a text inside the stage has padding of its own under it (a paper label);
     // a text may also ask for another margin, for what the design puts under it.
-    const asked = Number(text.dataset.kdFitMargin);
+    const asked = text.dataset.kdFitMargin === undefined ? NaN : Number(text.dataset.kdFitMargin);
     const margin =
-      Number.isFinite(asked) && asked > 0 ? asked : container === stage ? STAGE_MARGIN : MARGIN;
+      Number.isFinite(asked) && asked >= 0 ? asked : container === stage ? STAGE_MARGIN : MARGIN;
     return {
       text,
       width: text.offsetWidth,

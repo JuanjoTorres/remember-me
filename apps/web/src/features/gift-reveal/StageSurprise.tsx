@@ -53,6 +53,8 @@ export interface SurpriseLabels {
   ticketTitle: string;
   /** The heading some directions give the pass instead: "Ticket · one way". */
   ticketOneWay: string;
+  /** And another: "Night passage". */
+  ticketNight: string;
   ticketPassenger: string;
   ticketSeat: string;
   ticketStub: string;
@@ -285,9 +287,10 @@ export function StageSurprise({
         // A shine crosses the surface every 4.5 s: it invites a touch without moving anything.
         const along = -260 + ((now / 4500) % 1) * (width + 520);
         const shine = context.createLinearGradient(along, 0, along + 260, height * 0.5);
-        shine.addColorStop(0, 'rgba(255,255,255,0)');
-        shine.addColorStop(0.5, 'rgba(255,255,255,.28)');
-        shine.addColorStop(1, 'rgba(255,255,255,0)');
+        const colour = kit.surprise.shineColour ?? '255,255,255';
+        shine.addColorStop(0, `rgba(${colour},0)`);
+        shine.addColorStop(0.5, `rgba(${colour},.28)`);
+        shine.addColorStop(1, `rgba(${colour},0)`);
         context.fillStyle = shine;
         context.fillRect(0, 0, width, height);
         context.globalCompositeOperation = 'destination-out';

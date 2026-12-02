@@ -407,7 +407,7 @@
 .kd .th-c .xe-seal {
   background: linear-gradient(110deg, #bca16b 42%, #f1dca0 50%, #bca16b 58%);
   background-size: 300% 100%;
-  animation: foil 5s linear infinite;
+  animation: kd-foil 5s linear infinite;
   box-shadow: inset 0 0 0 5px rgba(16, 32, 27, 0.25);
 }
 .kd .th-c .xe-card {

@@ -30,9 +30,9 @@ the Tailwind plugin.
 - The same file sets the body background and colour, a global `:focus-visible` outline in `ember`, and a
   `prefers-reduced-motion` rule that cuts CSS animation and transition durations.
 - A few places repeat token values as hex literals because they cannot use a class: `themeColor` in the two
-  root layouts, confetti colours in `apps/web/src/features/gift-reveal/Reveal.tsx` and
-  `apps/web/src/features/checkout/PaymentSuccess.tsx`, the canvas in
-  `apps/web/src/features/gift-reveal/ScratchCardReveal.tsx`. Change them together with the token.
+  root layouts and the confetti colours in `apps/web/src/features/checkout/PaymentSuccess.tsx`. Change
+  them together with the token. (The recipient experience has its own tokens and colours, per art
+  direction: `.claude/skills/frontend/references/design-system.md`.)
 - One non-token colour is in use: Tailwind's `emerald-700` for the "available" state in
   `apps/web/src/features/checkout/CustomSlugField.tsx`.
 
@@ -99,16 +99,14 @@ To add or change a colour or font, edit the `@theme` block. Do not write hex val
 
 ## Animation
 
-- framer-motion is used in `Sheet.tsx`, `apps/web/src/features/gift-experience/GiftExperience.tsx`,
-  `apps/web/src/features/gift-experience/cards/TriviaCard.tsx`, and the reveal templates `BasicReveal`,
-  `GiftBoxReveal`, `TicketReveal`. The editor itself has no motion beyond the sheet.
-- Patterns in use: `AnimatePresence` for enter/exit (`mode="wait"` for the story cross-fade); spring
-  transitions for things that arrive; keyframe arrays for shakes and idle loops; changing `key` to replay
-  an animation; `drag` with constraints for the ticket stub; `whileTap` for press feedback.
+- framer-motion is used only in `Sheet.tsx`. The editor itself has no motion beyond the sheet, and the
+  recipient experience does not use it: the stage animates with the stylesheets ported from the Design
+  System (`.claude/skills/frontend/references/design-system.md`).
 - Small state changes use CSS (`transition-…`, `animate-spin` for spinners).
-- Reduced motion: CSS animations and transitions are shortened globally; both confetti calls check
-  `prefers-reduced-motion` themselves. framer-motion animations are not gated today.
-- Confetti (`canvas-confetti`) is only fired from `Reveal.tsx` and `PaymentSuccess.tsx`.
+- Reduced motion: CSS animations and transitions are shortened globally; the confetti call checks
+  `prefers-reduced-motion` itself. framer-motion animations are not gated today.
+- Confetti (`canvas-confetti`) is only fired from `PaymentSuccess.tsx`; the surprise of a gift has its
+  own, in CSS.
 
 ## Decisions
 

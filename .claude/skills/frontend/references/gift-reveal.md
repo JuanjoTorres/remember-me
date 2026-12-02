@@ -1,121 +1,61 @@
 # The surprise (`gift-reveal`)
 
-Read this before touching the last step of the recipient experience: a reveal template, the scratch logic,
-confetti, the watermark, or before adding a template.
+Read this before touching what happens at the last card of a gift: the four surprises, the prize, the
+scratch surface, the confetti.
 
-This feature is part of the recipient path: the same import limits as `gift-experience` apply
-(`.claude/skills/frontend/references/gift-experience.md`).
+## Files
 
-## Pieces (`apps/web/src/features/gift-reveal`)
+| File                                                    | Role                                                                        |
+| ------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/web/src/features/gift-reveal/StageSurprise.tsx`   | The surprise on the stage: the four kinds, the prize, the gestures          |
+| `apps/web/src/features/gift-reveal/surprise-machine.ts` | Steps, timings, classes, the split-flap word, the scratched share; no React |
 
-| File                    | Does                                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `Reveal.tsx`            | The step itself: picks the template component, owns `revealed`, fires confetti, calls `onRevealed`.         |
-| `RevealContent.tsx`     | The uncovered surprise, shared by all templates: photo, headline, detail, message. `tone` is dark or light. |
-| `BasicReveal.tsx`       | Template `BASIC` (free): a sealed envelope that opens with one tap.                                         |
-| `ScratchCardReveal.tsx` | Template `SCRATCH_CARD`: a foil canvas over the content, rubbed away with finger or mouse.                  |
-| `TicketReveal.tsx`      | Template `TICKET`: a boarding pass naming the recipient; the stub is dragged sideways or tapped.            |
-| `GiftBoxReveal.tsx`     | Template `GIFT_BOX`: a box that shakes on each tap and opens after `TAPS_TO_OPEN` taps, showing the count.  |
-| `scratch.ts`            | Pure scratch maths: `SCRATCH_THRESHOLD` and `clearedRatio`.                                                 |
+`StageSurprise` is rendered by `StageExperience` on the `reveal` memory. The look comes from the ported
+stylesheet `apps/web/src/features/art-directions/shared/surprises.css` and from the kit of the gift's
+direction (`surprise` in `apps/web/src/features/art-directions/kit.ts`): the backdrop, the frame of the
+prize photo, the surface to scratch, the heading of the boarding pass, what the letter says.
 
-## How a template is selected
+## The four kinds (`SURPRISE_KIND`)
 
-- The creator chooses it in `apps/web/src/features/gift-creator/components/RevealSection.tsx`. The options
-  are `RevealTemplateSchema.options`; a template missing from `gift.capabilities.revealTemplates` shows the
-  premium badge and goes through `editor.attempt` with `PICK_REVEAL`. The API enforces the same rule.
-- The recipient gets it as `gift.reveal.template` in `PublicGift`. `Reveal` looks the component up in
-  `TEMPLATES`, a `Record<RevealTemplate, ComponentType<RevealProps>>`, so a template without a component
-  does not compile.
+| Template       | Kind   | Gesture                                                                               |
+| -------------- | ------ | ------------------------------------------------------------------------------------- |
+| `BASIC`        | `env`  | One tap on the envelope: the seal, the flap, the letter, then the prize               |
+| `GIFT_BOX`     | `box`  | Three taps, each one answered                                                         |
+| `SCRATCH_CARD` | `scr`  | Rub the surface; at `SCRATCH_DONE_PERCENT` the rest gives way                         |
+| `TICKET`       | `pass` | Drag the stub past `STUB_TEAR_DISTANCE`, or tap it; the letters flip and spell a word |
 
-## Contract between `Reveal` and a template
-
-Every template receives `RevealProps`: `reveal` (the data), `revealed`, `onReveal`, `labels`
-(`RevealLabels`), `recipientName`. A template:
-
-- renders its "wrapped" state while `revealed` is false and calls `onReveal()` when the gesture completes;
-- renders `RevealContent` once `revealed` is true;
-- never fires confetti and never renders the watermark itself.
-
-`onReveal` in `Reveal` is idempotent: it sets `revealed`, calls `celebrate()` and then `onRevealed`.
-`Reveal` also renders the `revealNow` shortcut under every template except `BASIC`, so someone who cannot
-perform the gesture can still open the gift. Keep it for any new gesture-based template.
-
-`RevealLabels` has one string per template (the call to action) plus `ticketTitle`, `ticketPassenger` and
-`revealNow`. They are filled on the server by `apps/web/src/features/gift-experience/labels.ts`.
-
-## Scratch logic
-
-- On mount the canvas backing store is sized to its displayed box, filled with a gold gradient, and the
-  call-to-action label is drawn on it.
-- Pointer events draw with `destination-out` and a round brush of `BRUSH_RADIUS`. A mouse scratches only
-  while a button is pressed; pointer capture keeps the stroke when the finger leaves the canvas. The canvas
-  has `touch-none` so the page does not scroll.
-- Reading the canvas back is expensive, so the cleared share is measured only every few moves (the modulo in
-  `scratch`), with `clearedRatio` sampling pixels by its `stride`. At `SCRATCH_THRESHOLD` it calls
-  `onReveal()` and the canvas fades out with a CSS opacity transition.
-- The content under the foil is `aria-hidden` until revealed. The canvas carries
-  `data-testid="scratch-surface"`, used by the tests.
-
-## Confetti
-
-`celebrate()` in `Reveal.tsx` fires two `canvas-confetti` bursts, the second after a short timeout. It does
-nothing when the visitor prefers reduced motion. The colours are hex literals that repeat the theme tokens
-(ember, gold, paper); if a token changes in `apps/web/src/app/globals.css`, change them here and in
-`apps/web/src/features/checkout/PaymentSuccess.tsx` too.
+- The state is `SurpriseState` (`step`, `done`, `tick`, `percent`) and reaches the stylesheets as classes
+  of the stage (`surpriseClasses`: `xm-box s1 s2 done tk nf`).
+- Timings are `SURPRISE_TIMINGS`, from the design's `Sorpresas` board. Timers are cleared on unmount.
+- The link under the surprise opens it at once for whoever cannot or does not want to make the gesture,
+  and wraps it again once open. Every drag has a tap alternative.
+- The split-flap spells the last word of the headline when it has 3 to 8 letters (`flapWord`), in the
+  capitals of the gift's language; otherwise a generic word.
+- The scratch surface is a canvas the kit paints; a mask records what was rubbed and
+  `scratchedPercent` measures it every tenth stroke. It keeps `data-testid="scratch-surface"`.
+- The prize (`.xp`) is in the page from the start, hidden; a `role="status"` paragraph says it to screen
+  readers when it comes out. It is fitted to its place like every text of the creator, also inside the
+  fixed card under the scratch surface (`data-kd-fit-box`), so nothing of it shows before scratching.
+- Confetti is the eight CSS pieces of the design (`.xcf`), not `canvas-confetti`.
+- A stray tap on the stage does not leave an unopened surprise; that rule is in `StageExperience`.
 
 ## Watermark
 
-- Whether a gift has one is decided by the API: `PublicGift.watermark`, derived from
-  `PLAN_CAPABILITIES[plan].watermark` (`packages/shared-types/src/plans.ts`). The web never decides it from
-  the plan on the recipient side.
-- It is rendered by `apps/web/src/features/gift-experience/GiftExperience.tsx`, not by this feature: a link
-  to the home page with `data-testid="watermark"`, shown only after the reveal, next to "watch again".
-- Its text is the `experience.watermark` message with `{brand}`.
-- In the editor, `SharePanel` shows a note about it when `gift.capabilities.watermark` is true, and the
-  `WATERMARK` upgrade reason offers to remove it.
-
-## Add a template
-
-Contract and API (see `.claude/skills/backend/references/contracts.md`):
-
-1. `RevealTemplateSchema` and the `revealTemplates` lists of `PLAN_CAPABILITIES` in
-   `packages/shared-types/src/plans.ts`; rebuild the package.
-2. The `RevealTemplate` enum in `apps/api/prisma/schema.prisma` and a migration.
-
-Web, recipient side:
-
-3. A component in `apps/web/src/features/gift-reveal` that follows the contract above.
-4. An entry in `TEMPLATES` in `Reveal.tsx`.
-5. A line in `experienceLabels` and an `experience.reveal*` message in both languages.
-
-Web, editor side:
-
-6. An entry in `ICONS` in `RevealSection.tsx`, and `creator.template.<NAME>` and
-   `creator.templateHint.<NAME>` in both message files. If the list of premium templates is named in a
-   text (`checkout.reason.REVEAL_TEMPLATE`, `checkout.featureReveals`, `home.step2Text`), update it.
-
-## The surprise on the stage of the Design System
-
-A gift in a rebuilt direction (see `.claude/skills/frontend/references/design-system.md`) does not use
-`Reveal` and the templates of this file. Its surprise is `apps/web/src/features/gift-reveal/StageSurprise.tsx`:
-envelope (`BASIC`), gift box, scratch card and boarding pass, drawn by the ported stylesheets and driven
-by `apps/web/src/features/gift-reveal/surprise-machine.ts` (steps, timings, classes; tested in
-`apps/web/src/features/gift-reveal/surprise-machine.test.ts`). Confetti there is CSS, not
-`canvas-confetti`. The scratch surface keeps `data-testid="scratch-surface"`.
+A free gift (`gift.watermark`) ends with a link to the home page on the closing screen, after the
+surprise, with `data-testid="watermark"`. It is rendered by `StageExperience` and placed by the kit.
 
 ## Decisions
 
-- 2026-12-01: the surprises will be rebuilt on the recipient Design System, in phases. The decisions and the plan
-  are in `.claude/skills/frontend/references/design-system.md`; this file describes the code as it is
-  today.
+- 2026-12-02: the reveal templates that existed before the Design System (`Reveal`, the four template
+  components, `RevealContent`, `scratch.ts`) were removed with the rest of the previous experience.
 
 ## Change checklist
 
-- Tests: a case in `apps/web/src/features/gift-experience/GiftExperience.test.tsx` (its `labels` fixture
-  needs the new key), `apps/web/src/features/gift-reveal/scratch.test.ts` for scratch maths,
-  `apps/web/src/features/checkout/upgrade-triggers.test.ts` (it lists the premium templates), and the
-  reveal part of `apps/web/e2e/premium-flow.spec.ts` or `apps/web/e2e/gift-flow.spec.ts`.
-- Strings: `experience` and `creator` namespaces, both languages.
-- References: this file; `.claude/skills/frontend/references/gift-creator.md` if the picker changes;
-  `.claude/skills/backend/references/contracts.md` and `.claude/skills/backend/references/endpoints.md` for
-  the contract and API side.
+- A timing, a step or a class: `surprise-machine.ts` with
+  `apps/web/src/features/gift-reveal/surprise-machine.test.ts`.
+- The gestures and the fit of the prize can only be seen in a browser: `apps/web/e2e/stage.spec.ts`
+  (scratching, the stub, the longest prize) and `apps/web/e2e/premium-flow.spec.ts` (scratching by touch).
+- A new reveal template: `RevealTemplateSchema` and the plan rules in `packages/shared-types`, a kind in
+  `SURPRISE_KIND`, its markup in `StageSurprise.tsx`, its rules in a hand-written stylesheet, the editor's
+  picker (`.claude/skills/frontend/references/gift-creator.md`).
+- A text: `SurpriseLabels` in `StageSurprise.tsx`, `buildExperienceLabels`, both message files.

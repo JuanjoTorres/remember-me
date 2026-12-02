@@ -32,18 +32,8 @@ export function buildExperienceLabels(
     pause: t('pause'),
     triviaWrong: t('triviaWrong'),
     triviaRight: t('triviaRight'),
-    continue: t('continue'),
     replay: t('replay'),
     watermark: t('watermark', { brand: BRAND_NAME }),
-    reveal: {
-      BASIC: t('revealBasic'),
-      SCRATCH_CARD: t('revealScratch'),
-      TICKET: t('revealTicket'),
-      GIFT_BOX: t('revealBox'),
-      revealNow: t('revealNow'),
-      ticketTitle: t('ticketTitle'),
-      ticketPassenger: t('ticketPassenger'),
-    },
     stage: {
       ribbon: name ? t('stageRibbon', { name }) : t('stageRibbonNoName'),
       postcardLine: sender
@@ -81,6 +71,7 @@ export function buildExperienceLabels(
         letter: coverFor,
         ticketTitle: t('ticketTitle'),
         ticketOneWay: t('ticketOneWay'),
+        ticketNight: t('ticketNight'),
         ticketPassenger: name
           ? t('ticketPassengerLine', { passenger: t('ticketPassenger'), name })
           : t('ticketPassenger'),

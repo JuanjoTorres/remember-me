@@ -1,0 +1,134 @@
+/*
+ * Written by hand, next to the port of the reference stylesheet (midnight-post.css), which is
+ * never edited. As in the other directions: the typefaces, the rules the prototype pages carried
+ * in their own <style> (C-Recorrido and Sorpresas), and what a real gift needs.
+ */
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: normal;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/bodoni-moda-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Bodoni Moda';
+  font-style: italic;
+  font-weight: 400 900;
+  font-display: swap;
+  src: url('./fonts/bodoni-moda-latin-wght-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Jost';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/jost-latin-wght-normal.woff2') format('woff2');
+}
+
+/* From the <style> of the prototype pages. */
+.kd .th-c .rrays {
+  left: -5px;
+  top: 210px;
+  width: 400px;
+  height: 400px;
+  opacity: 0.5;
+  transition: opacity 1s;
+}
+.kd .th-c.done .rrays {
+  opacity: 0.9;
+}
+.kd .th-c .xtip {
+  letter-spacing: 0.14em;
+  font-size: 13px;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.kd .th-c .xp {
+  border: 1.5px solid var(--acc);
+  box-shadow:
+    0 0 0 5px var(--pap),
+    0 0 0 6.5px var(--acc);
+}
+.kd .th-c .xpt {
+  font-style: italic;
+  font-weight: 400;
+  font-size: 36px;
+}
+.kd .th-c .xpd {
+  color: var(--acc);
+  letter-spacing: 0.3em;
+}
+.kd .th-c .xpph {
+  border-radius: 999px 999px 0 0;
+  width: 150px;
+  height: 170px;
+  align-self: center;
+  border: 1.5px solid var(--acc);
+}
+.kd .th-c.off .xtip {
+  opacity: 0;
+}
+.kd .th-c .tapz {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.kd .th-c .fin h2 {
+  font-style: italic;
+  font-weight: 400;
+}
+.kd .th-c .fin p {
+  letter-spacing: 0.2em;
+  font-size: 12px;
+  text-transform: uppercase;
+  color: var(--acc);
+}
+.kd .th-c .fin button {
+  letter-spacing: 0.14em;
+  font-size: 12px;
+  border-color: var(--acc);
+  color: var(--acc);
+  text-transform: uppercase;
+}
+
+/* A real gift. */
+
+/* A card without a photo was never designed: it is the midnight postcard without its photo. */
+.kd .th-c .c10c.kd-nophoto .c10-phw {
+  display: none;
+}
+/* Long messages under a composition step their type down, never below what still reads. */
+.kd .th-c .msg.kd-long {
+  font-size: max(15px, var(--kd-min-message, 15px));
+  line-height: 1.38;
+}
+
+/* A long name steps a title down instead of running out of its place; a word longer than a line
+   is broken. The design was drawn with short names. */
+.kd .th-c h1.kd-title-m {
+  font-size: 44px;
+  overflow-wrap: anywhere;
+}
+.kd .th-c h1.kd-title-s {
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+.kd .th-c .fin h2.kd-title-m {
+  font-size: 32px;
+  overflow-wrap: anywhere;
+}
+.kd .th-c .fin h2.kd-title-s {
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.kd .th-c .c10-ttl.kd-title-m {
+  font-size: 26px;
+  overflow-wrap: anywhere;
+}
+.kd .th-c .c10-ttl.kd-title-s {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
