@@ -17,11 +17,13 @@ export function buildExperienceLabels(
   t: ExperienceTranslator,
   gift: Pick<PublicGift, 'recipientName' | 'senderName'>,
 ): ExperienceLabels {
+  const { recipientName: name, senderName: sender } = gift;
+  const coverFor = name ? t('coverFor', { name }) : t('coverForNoName');
+  // The number of a card is not known here: `{n}` stays in the text for whoever draws the card.
+  const number = '{n}';
   return {
     coverEyebrow: t('coverEyebrow'),
-    coverFor: gift.recipientName
-      ? t('coverFor', { name: gift.recipientName })
-      : t('coverForNoName'),
+    coverFor,
     coverFrom: gift.senderName ? t('coverFrom', { name: gift.senderName }) : '',
     coverStart: t('coverStart'),
     next: t('next'),
@@ -41,6 +43,43 @@ export function buildExperienceLabels(
       revealNow: t('revealNow'),
       ticketTitle: t('ticketTitle'),
       ticketPassenger: t('ticketPassenger'),
+    },
+    stage: {
+      ribbon: name ? t('stageRibbon', { name }) : t('stageRibbonNoName'),
+      postcardLine: sender
+        ? t('stagePostcardLine', { number, name: sender })
+        : t('stagePostcardLineNoName', { number }),
+      stampCaption: t('stageStampCaption', { number }),
+      voiceAgain: t('voiceAgain'),
+      endTitle: name ? t('endTitle', { name }) : t('endTitleNoName'),
+      endFrom: sender ? t('endFrom', { name: sender }) : '',
+      surprise: {
+        envelopeTips: [0, 1, 2, 3].map((step) =>
+          t(`surpriseEnvelope${step}` as 'surpriseEnvelope0'),
+        ),
+        boxTips: [0, 1, 2].map((step) => t(`surpriseBox${step}` as 'surpriseBox0')),
+        ticketTips: [0, 1, 2, 3].map((step) => t(`surpriseTicket${step}` as 'surpriseTicket0')),
+        scratchTip: t('surpriseScratch'),
+        scratchProgress: t('surpriseScratchProgress', { percent: '{percent}' }),
+        scratchHere: t('revealScratch'),
+        showMe: t('revealNow'),
+        again: t('surpriseAgain'),
+        openEnvelope: t('surpriseOpenEnvelope'),
+        openBox: t('surpriseOpenBox'),
+        scratchSurface: t('surpriseScratchSurface'),
+        tearStub: t('surpriseTearStub'),
+        letter: coverFor,
+        ticketTitle: t('ticketTitle'),
+        ticketPassenger: name
+          ? t('ticketPassengerLine', { passenger: t('ticketPassenger'), name })
+          : t('ticketPassenger'),
+        ticketSeat: t('ticketSeat'),
+        ticketStub: t('ticketStub'),
+        ticketStamp: [t('ticketStamp1'), t('ticketStamp2')],
+        destinationHidden: t('ticketDestinationHidden'),
+        destination: t('ticketDestination', { word: '{word}' }),
+        flapFallback: t('ticketFlapFallback'),
+      },
     },
   };
 }

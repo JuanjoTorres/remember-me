@@ -1,0 +1,220 @@
+import { type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
+import { PHOTO } from './fixtures';
+import { deliverPaidWebhook, lastCheckoutSession } from './helpers';
+
+const API = 'http://localhost:4000';
+const WEB = 'http://localhost:3000';
+
+/**
+ * A published gift in Papel Recortado, made through the API: the editor does not offer the
+ * direction yet. A paid direction is published by its payment.
+ */
+async function paperCutGift(): Promise<string> {
+  const created = (await (
+    await fetch(`${API}/gifts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale: 'en' }),
+    })
+  ).json()) as { gift: { id: string; grant: string }; editToken: string };
+  const { id, grant } = created.gift;
+  const edit = async (method: string, path: string, body: object) => {
+    const response = await fetch(`${API}/gifts/${id}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'x-edit-token': created.editToken },
+      body: JSON.stringify(body),
+    });
+    expect(response.ok, `${method} ${path}`).toBe(true);
+    return response.json() as Promise<{ grant: string; slug: string; status: string }>;
+  };
+  const form = new FormData();
+  form.append('file', new Blob([new Uint8Array(PHOTO)], { type: 'image/png' }), 'photo.png');
+  const uploaded = (await (
+    await fetch(`${API}/media/images`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${grant}` },
+      body: form,
+    })
+  ).json()) as { url: string };
+
+  await edit('POST', '/cards', {
+    type: 'PHOTO_TEXT',
+    payload: { imageUrl: uploaded.url, text: 'Remember this day?' },
+  });
+  await edit('POST', '/cards', {
+    type: 'TRIVIA',
+    payload: { question: 'Where did we meet?', options: ['Paris', 'Lisbon'], correctIndex: 1 },
+  });
+  const ready = await edit('PATCH', '', {
+    recipientName: 'Sarah',
+    senderName: 'Juan',
+    artDirection: 'PAPER_CUT',
+    reveal: { headline: 'We are going to Lisbon', message: 'Pack light.' },
+  });
+  const checkout = await fetch(`${API}/payments/checkout-session`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ready.grant}` },
+    body: JSON.stringify({ giftId: id, successUrl: `${WEB}/paid`, cancelUrl: `${WEB}/cancel` }),
+  });
+  expect(checkout.ok, 'checkout session').toBe(true);
+  expect(await deliverPaidWebhook(await lastCheckoutSession(), 499)).toBe(200);
+  const published = (await (
+    await fetch(`${API}/gifts/${id}`, { headers: { 'x-edit-token': created.editToken } })
+  ).json()) as { slug: string; status: string };
+  expect(published.status).toBe('PUBLISHED');
+  return published.slug;
+}
+
+const stage = (page: Page) => page.getByTestId('stage');
+/** A tap on the right of the screen, away from anything of the memory. */
+const tapForward = (page: Page) => {
+  const { width } = page.viewportSize() ?? { width: 390 };
+  return page.mouse.click(width - 40, 60);
+};
+
+async function open(context: BrowserContext, slug: string): Promise<Page> {
+  const page = await context.newPage();
+  await page.goto(`/${slug}`);
+  return page;
+}
+
+test('a recipient lives a gift in Papel Recortado from the cover to the end, at their own pace', async ({
+  browser,
+}) => {
+  const slug = await paperCutGift();
+  const context = await browser.newContext({ ...devices['Pixel 7'], locale: 'es-ES' });
+  const page = await open(context, slug);
+
+  // The cover, in the look and the typefaces of the direction.
+  await expect(stage(page)).toHaveClass(/\bth-a\b/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  expect(
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      return document.fonts.check('600 60px Fraunces') && document.fonts.check('16px Outfit');
+    }),
+  ).toBe(true);
+  expect(
+    await page.evaluate(() => getComputedStyle(document.querySelector('.a0 h1')!).fontFamily),
+  ).toContain('Fraunces');
+
+  // The stage is whole and centred on the screen, scaled to it.
+  const viewport = page.viewportSize()!;
+  const box = (await stage(page).boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(-0.5);
+  expect(box.y).toBeGreaterThanOrEqual(-0.5);
+  expect(box.x + box.width).toBeLessThanOrEqual(viewport.width + 0.5);
+  expect(box.y + box.height).toBeLessThanOrEqual(viewport.height + 0.5);
+  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(1);
+  // As large as the screen allows: it touches the screen on its tighter side.
+  const scale = Math.min(viewport.width / 390, viewport.height / 844);
+  expect(box.width).toBeCloseTo(390 * scale, 0);
+  expect(box.height).toBeCloseTo(844 * scale, 0);
+
+  // Nothing moves by itself.
+  await page.waitForTimeout(4000);
+  await expect(page.getByText('Tap to begin')).toBeVisible();
+
+  await tapForward(page);
+  await expect(page.getByText('Remember this day?')).toBeVisible();
+  await expect(page.locator('.ph img')).toHaveAttribute('src', /\/gifts\/.+\.webp$/);
+  // A tap on the left goes back, and forward again.
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await page.mouse.click(30, 60);
+  await expect(page.getByText('Tap to begin')).toBeVisible();
+  await tapForward(page);
+  await expect(page.getByText('Remember this day?')).toBeVisible();
+
+  // The trivia holds the way until it is solved.
+  await tapForward(page);
+  await expect(page.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Paris' }).click({ force: true });
+  await expect(page.getByText('Not quite. Try again.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lisbon' }).click({ force: true });
+  await expect(stage(page)).toHaveClass(/\bwon\b/);
+
+  // The surprise: a stray tap does not leave it; opening it shows the prize.
+  await tapForward(page);
+  const envelope = page.getByRole('button', { name: 'Open the envelope' });
+  await expect(envelope).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  await page.waitForTimeout(1500);
+  await expect(envelope).toBeVisible();
+  await envelope.click({ force: true });
+  await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+
+  // The end: a paid gift carries no watermark, and can be lived again.
+  await tapForward(page);
+  await expect(page.getByRole('heading', { name: 'With love, Sarah' })).toBeVisible();
+  await expect(page.getByTestId('watermark')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Watch again' }).click({ force: true });
+  await expect(page.getByText('Tap to begin')).toBeVisible();
+  await context.close();
+});
+
+test('the stage fits a short phone without being cut on either side, and is never seen unscaled', async ({
+  browser,
+}) => {
+  const slug = await paperCutGift();
+  // An iPhone SE: shorter than the stage even at its smallest scale.
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  // Without scripts the page is what the server sent: the stage must not show at the wrong size.
+  const still = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+    javaScriptEnabled: false,
+  });
+  const before = await open(still, slug);
+  await expect(before.getByTestId('stage')).toBeHidden();
+  await still.close();
+
+  const page = await open(context, slug);
+  await expect(stage(page)).toBeVisible();
+  await expect(page.locator('.kd-frame')).toHaveAttribute('data-kd-band', 'compact');
+  const frame = (await page.locator('.kd-frame').boundingBox())!;
+  const box = (await stage(page).boundingBox())!;
+  // Scaled to its smallest, and as much is cut above as below: centred, not pushed to one side.
+  expect(box.width).toBeCloseTo(390 * 0.85, 0);
+  expect(Math.abs(box.x + box.width / 2 - (frame.x + frame.width / 2))).toBeLessThan(1);
+  expect(Math.abs(box.y + box.height / 2 - (frame.y + frame.height / 2))).toBeLessThan(1);
+  expect(box.height).toBeLessThanOrEqual(frame.height + 1);
+  // The way to begin is on screen.
+  const start = (await page.getByText('Tap to begin').boundingBox())!;
+  expect(start.y + start.height).toBeLessThanOrEqual(667);
+  await context.close();
+});
+
+test('only a gift in Papel Recortado downloads its typefaces', async ({ browser }) => {
+  const slug = await paperCutGift();
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await context.newPage();
+  const fonts: string[] = [];
+  page.on('request', (request) => {
+    if (/\.woff2(\?|$)/.test(request.url())) fonts.push(request.url());
+  });
+  await page.goto(`/${slug}`);
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  expect(fonts.some((url) => /fraunces/i.test(url))).toBe(true);
+
+  // The home page, like any page that is not this gift, asks for none of its typefaces.
+  const other = await context.newPage();
+  const elsewhere: string[] = [];
+  other.on('request', (request) => {
+    if (/fraunces|outfit/i.test(request.url())) elsewhere.push(request.url());
+  });
+  await other.goto('/');
+  await other.waitForLoadState('networkidle');
+  expect(elsewhere).toEqual([]);
+  await context.close();
+});

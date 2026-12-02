@@ -1,0 +1,101 @@
+/*
+ * Written by hand, next to the port of the reference stylesheet (paper-cut.css), which is never
+ * edited. Three things live here:
+ *
+ * 1. The typefaces of the direction. The reference names them 'Fraunces' and 'Outfit'; the files
+ *    are the variable fonts of the same name (SIL Open Font Licence, see fonts/README.md), latin
+ *    subset. They load with this stylesheet, so only a gift in this direction downloads them.
+ * 2. The rules the prototype pages carried in their own <style> instead of in the stylesheets
+ *    (A-Recorrido and Sorpresas): they are part of the design.
+ * 3. What a real gift needs and the prototype never had; each rule says why.
+ */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/fraunces-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Fraunces';
+  font-style: italic;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/fraunces-latin-wght-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('./fonts/outfit-latin-wght-normal.woff2') format('woff2');
+}
+
+/* 2. From the <style> of the prototype pages. */
+.kd .th-a .tsun {
+  left: -90px;
+  top: -90px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: var(--c3);
+}
+.kd .th-a .rsunw {
+  left: -110px;
+  bottom: -110px;
+  width: 300px;
+  height: 300px;
+}
+.kd .th-a .rsun {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--acc);
+  transition: transform 1.2s var(--ease);
+}
+.kd .th-a.done .rsun {
+  transform: scale(1.25);
+}
+.kd .th-a .xtip {
+  color: var(--fg);
+}
+.kd .th-a .xp {
+  box-shadow: 0 4px 0 rgba(29, 19, 38, 0.3);
+}
+.kd .th-a .xpd {
+  color: var(--acc);
+}
+.kd .th-a .xpst {
+  width: 176px;
+  height: 200px;
+  align-self: center;
+  --frc: var(--c3);
+}
+.kd .th-a.nf .xpst {
+  display: none;
+}
+.kd .th-a.off .xtip {
+  opacity: 0;
+}
+.kd .th-a .tapz {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* 3. A real gift. */
+
+/* A card without a photo was never designed. It is shown as the postcard without its stamp, and
+   the message takes the room the stamp leaves. */
+.kd .th-a .a10.kd-nophoto .a10-ph {
+  display: none;
+}
+/* Long messages (up to 280 characters) must fit under a composition: the type steps down, never
+   below the size that still reads at the scale of the stage. */
+.kd .th-a .msg.kd-long {
+  font-size: max(15px, var(--kd-min-message, 15px));
+  line-height: 1.38;
+}

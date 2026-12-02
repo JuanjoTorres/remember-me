@@ -1,7 +1,7 @@
 'use client';
 
 import type { ArtDirection } from '@remember-me/shared-types';
-import { type CSSProperties, type ReactNode, type RefObject, useRef } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, type RefObject, useRef } from 'react';
 import { DIRECTION_STAGE } from '@/features/art-directions/directions';
 import '@/features/art-directions/shared/tokens.css';
 import '@/features/art-directions/shared/aliases.css';
@@ -23,6 +23,14 @@ export interface StageProps {
   stateClassName?: string;
   /** From `useStagePhases`: the element whose animations tell when an exit is over. */
   stageRef?: RefObject<HTMLDivElement | null>;
+  /** Custom properties of the memory on stage, such as the focal point of its photo (`--fy`). */
+  vars?: Record<`--${string}`, string | number>;
+  /** Drawn over the frame and outside the scaled stage: the progress bar, the ways to navigate. */
+  chrome?: ReactNode;
+  /** A tap anywhere on the frame. */
+  onFrameClick?: (event: MouseEvent<HTMLDivElement>) => void;
+  /** Language of the gift, for the browser and for screen readers. */
+  lang?: string;
   children: ReactNode;
 }
 
@@ -40,6 +48,10 @@ export function Stage({
   orientation = 'V',
   stateClassName,
   stageRef,
+  vars,
+  chrome,
+  onFrameClick,
+  lang,
   children,
 }: StageProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
@@ -65,6 +77,9 @@ export function Stage({
     transform: `translate(-50%, -50%) scale(${layout.scale})`,
     '--kd-scale': layout.scale,
     '--kd-min-message': `${layout.minMessageSize}px`,
+    // Never seen before it has its scale: until then the frame shows the background alone.
+    visibility: layout.measured ? undefined : 'hidden',
+    ...vars,
   } as CSSProperties;
 
   return (
@@ -73,10 +88,13 @@ export function Stage({
       className="kd kd-frame"
       data-kardoo-theme={theme}
       data-kd-band={layout.band}
+      lang={lang}
+      onClick={onFrameClick}
     >
       <div ref={stageRef} className={className} style={style} data-testid="stage">
         {clean ? null : children}
       </div>
+      {chrome}
     </div>
   );
 }

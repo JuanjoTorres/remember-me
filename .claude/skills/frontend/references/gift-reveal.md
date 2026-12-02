@@ -94,6 +94,15 @@ Web, editor side:
    `creator.templateHint.<NAME>` in both message files. If the list of premium templates is named in a
    text (`checkout.reason.REVEAL_TEMPLATE`, `checkout.featureReveals`, `home.step2Text`), update it.
 
+## The surprise on the stage of the Design System
+
+A gift in a rebuilt direction (see `.claude/skills/frontend/references/design-system.md`) does not use
+`Reveal` and the templates of this file. Its surprise is `apps/web/src/features/gift-reveal/StageSurprise.tsx`:
+envelope (`BASIC`), gift box, scratch card and boarding pass, drawn by the ported stylesheets and driven
+by `apps/web/src/features/gift-reveal/surprise-machine.ts` (steps, timings, classes; tested in
+`apps/web/src/features/gift-reveal/surprise-machine.test.ts`). Confetti there is CSS, not
+`canvas-confetti`. The scratch surface keeps `data-testid="scratch-surface"`.
+
 ## Decisions
 
 - 2026-12-01: the surprises will be rebuilt on the recipient Design System, in phases. The decisions and the plan

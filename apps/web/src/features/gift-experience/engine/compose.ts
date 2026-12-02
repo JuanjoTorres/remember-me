@@ -93,7 +93,8 @@ export function pickCompositions(
     if (card.imageMeta) {
       chosen = [...top].sort(
         (a, b) =>
-          hash(`${card.id}:${a.id}`) - hash(`${card.id}:${b.id}`) || a.id.localeCompare(b.id),
+          // Equal hashes fall back to the ids compared as plain text, which no locale changes.
+          hash(`${card.id}:${a.id}`) - hash(`${card.id}:${b.id}`) || (a.id < b.id ? -1 : 1),
       )[0];
     } else {
       // Rotation in the order the direction lists its compositions, skipping the ones ruled out.

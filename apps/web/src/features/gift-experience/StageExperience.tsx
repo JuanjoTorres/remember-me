@@ -1,0 +1,375 @@
+'use client';
+
+import type { Card, PublicGift } from '@remember-me/shared-types';
+import Link from 'next/link';
+import {
+  Fragment,
+  type MouseEvent,
+  type PointerEvent,
+  type RefObject,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { DIRECTION_STAGE } from '@/features/art-directions/directions';
+import type { DirectionKit } from '@/features/art-directions/kit';
+import { StageSurprise } from '@/features/gift-reveal/StageSurprise';
+import { type ComposableCard, orientationOf, pickCompositions } from './engine/compose';
+import { memoriesOf } from './engine/timeline';
+import type { ExperienceLabels } from './GiftExperience';
+import { clock, useVoice } from './interactions/useVoice';
+import { Stage, type StageOrientation } from './stage/Stage';
+import { useStagePhases } from './stage/useStagePhases';
+import { canAdvance, type Memory } from './stories';
+import { usePreloadMedia } from './usePreloadMedia';
+
+/** Share of the width, from the left, where a tap goes back. The rest goes forward. */
+const BACK_ZONE = 1 / 3;
+/** What a tap on the frame must not be mistaken for. */
+const INTERACTIVE = 'button, a, canvas, input, [data-kd-own-taps]';
+/** The design's focal point when a photo has none measured, and the range it allows. */
+const DEFAULT_FOCUS = 24;
+const MAX_FOCUS = 64;
+
+const ORIENTATION = { portrait: 'V', landscape: 'H', square: 'S' } as const;
+
+function photoOf(memory: Memory | undefined) {
+  if (memory?.kind !== 'card' || memory.card.type === 'TRIVIA') return null;
+  const { imageUrl, imageMeta } = memory.card.payload;
+  return imageUrl ? { imageUrl, imageMeta } : null;
+}
+
+/**
+ * A gift on the stage of the Design System: one memory at a time, each coming in, living and
+ * leaving in its phases, with the look of the gift's art direction (`kit`).
+ *
+ * It moves only when the recipient asks (owner decision, 2026-12-02): a tap on the left third
+ * goes back and anywhere else goes forward, as do the arrow keys and two buttons for the keyboard
+ * and for screen readers. A trivia holds the way forward until it is solved, and a surprise until
+ * it is opened.
+ */
+export function StageExperience({
+  gift,
+  labels,
+  kit,
+  embedded = false,
+}: {
+  gift: PublicGift;
+  labels: ExperienceLabels;
+  kit: DirectionKit;
+  /** Fills its container instead of the screen: the creator's preview shows it under a banner. */
+  embedded?: boolean;
+}) {
+  const memories = useMemo(() => memoriesOf(gift), [gift]);
+  const { timings } = DIRECTION_STAGE[kit.direction];
+  const phases = useStagePhases({ count: memories.length, timings });
+  // The preview can lose cards while it is open: never point past the last memory.
+  const index = Math.min(phases.index, memories.length - 1);
+  const memory = memories[index];
+  const [solved, setSolved] = useState<string[]>([]);
+  // What the memory on stage has told about itself. It belongs to one mount: a memory that
+  // comes on starts from nothing, whatever the one before left.
+  const [told, setTold] = useState({ mount: -1, stateClass: '', revealed: false });
+  const { mount } = phases;
+  const own = told.mount === mount ? told : { mount, stateClass: '', revealed: false };
+  const { stateClass, revealed } = own;
+  const setStateClass = useCallback(
+    (className: string) =>
+      setTold((current) => ({
+        mount,
+        stateClass: className,
+        revealed: current.mount === mount && current.revealed,
+      })),
+    [mount],
+  );
+  const setRevealed = useCallback(
+    () =>
+      setTold((current) => ({
+        mount,
+        stateClass: current.mount === mount ? current.stateClass : '',
+        revealed: true,
+      })),
+    [mount],
+  );
+  usePreloadMedia(memories, index, gift.reveal.imageUrl);
+
+  const compositions = useMemo(() => {
+    const cards = gift.cards.filter((card) => card.type !== 'TRIVIA' && card.type !== 'AUDIO_NOTE');
+    const composable: ComposableCard[] = cards.map((card) => ({
+      id: card.id,
+      hasPhoto: card.type === 'PHOTO_TEXT' && card.payload.imageUrl !== null,
+      imageMeta: card.type === 'PHOTO_TEXT' ? card.payload.imageMeta : null,
+      textLength: card.type === 'PHOTO_TEXT' ? card.payload.text.length : 0,
+    }));
+    const chosen = pickCompositions(composable, kit.compositions);
+    return new Map(cards.map((card, at) => [card.id, chosen[at] ?? null]));
+  }, [gift.cards, kit.compositions]);
+
+  const forward =
+    canAdvance(memories, { index, solved }) && (memory?.kind !== 'reveal' || revealed);
+  const backward = index > 0;
+  const { navigate } = phases;
+  const next = useCallback(() => {
+    if (forward) navigate(index + 1);
+  }, [forward, navigate, index]);
+  const previous = useCallback(() => {
+    if (backward) navigate(index - 1);
+  }, [backward, navigate, index]);
+  const restart = useCallback(() => {
+    setSolved([]);
+    navigate(0);
+  }, [navigate]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'ArrowRight') next();
+      if (event.key === 'ArrowLeft') previous();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [next, previous]);
+
+  // A gesture that began on something of its own (scratching, dragging the stub) can end on the
+  // bare frame once that thing is gone; the click that follows is the end of the gesture, not a tap.
+  const gestureOnOwn = useRef(false);
+  const onFramePointerDown = (event: PointerEvent<HTMLElement>) => {
+    gestureOnOwn.current = (event.target as Element).closest(INTERACTIVE) !== null;
+  };
+  const onFrameClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (gestureOnOwn.current) {
+      gestureOnOwn.current = false;
+      return;
+    }
+    // The surprise is a moment of its own: until it is open, a stray tap must not leave it.
+    if (memory?.kind === 'reveal' && !revealed) return;
+    if ((event.target as Element).closest(INTERACTIVE)) return;
+    const frame = event.currentTarget.getBoundingClientRect();
+    if (event.clientX - frame.left < frame.width * BACK_ZONE) previous();
+    else next();
+  };
+
+  if (!memory) return null;
+  const leaving = phases.phase === 'off' || phases.phase === 'cut' || phases.phase === 'gap';
+  const photo = photoOf(memory);
+  const orientation: StageOrientation = photo?.imageMeta
+    ? ORIENTATION[orientationOf(photo.imageMeta)]
+    : 'V';
+  const focus = photo?.imageMeta?.subject
+    ? Math.min(MAX_FOCUS, Math.max(0, Math.round(photo.imageMeta.subject.focusY * 100)))
+    : DEFAULT_FOCUS;
+  const noPhoto =
+    memory.kind === 'card' && memory.card.type === 'AUDIO_NOTE' && !memory.card.payload.imageUrl;
+  const quiet = phases.phase === 'on' || memory.kind === 'reveal';
+  const Root = embedded ? 'div' : 'main';
+  const cardNumber =
+    memory.kind === 'card' ? gift.cards.findIndex((card) => card.id === memory.card.id) + 1 : 0;
+
+  const chrome = (
+    <>
+      <div className="kd-progress" data-quiet={quiet} aria-hidden="true">
+        {memories.map((_, at) => (
+          <span key={at} data-past={at <= index} />
+        ))}
+      </div>
+      <button
+        type="button"
+        className="kd-nav"
+        data-side="previous"
+        onClick={previous}
+        disabled={!backward}
+      >
+        {labels.previous}
+      </button>
+      <button type="button" className="kd-nav" data-side="next" onClick={next} disabled={!forward}>
+        {labels.next}
+      </button>
+    </>
+  );
+
+  return (
+    <Root
+      // The whole screen, however wide: the direction's background fills what the stage leaves.
+      className={`relative w-full select-none ${embedded ? 'h-full' : 'h-dvh'}`}
+      onPointerDownCapture={onFramePointerDown}
+    >
+      <Stage
+        direction={kit.direction}
+        phase={phases.phase}
+        hidden={phases.hidden}
+        orientation={orientation}
+        stateClassName={[stateClass, noPhoto ? 'nf' : ''].filter(Boolean).join(' ')}
+        stageRef={phases.stageRef}
+        vars={{ '--fy': `${focus}%` }}
+        chrome={chrome}
+        onFrameClick={onFrameClick}
+        lang={gift.locale}
+      >
+        {/* Keyed by the mount, so a memory that comes back starts again from its entrance. */}
+        <Fragment key={phases.mount}>
+          {memory.kind === 'cover' && (
+            <kit.Cover
+              eyebrow={labels.coverEyebrow}
+              forText={labels.coverFor}
+              name={gift.recipientName}
+              fromText={labels.coverFrom}
+              startText={labels.coverStart}
+              onStart={next}
+            />
+          )}
+          {memory.kind === 'card' && memory.card.type === 'PHOTO_TEXT' && (
+            <kit.Photo
+              composition={compositions.get(memory.card.id) ?? ''}
+              imageUrl={memory.card.payload.imageUrl}
+              text={memory.card.payload.text}
+              number={cardNumber}
+              ribbon={labels.stage.ribbon}
+              postcardTitle={labels.coverFor}
+              postcardName={gift.recipientName}
+              postcardLine={labels.stage.postcardLine.replace('{n}', String(cardNumber))}
+              stampCaption={labels.stage.stampCaption.replace('{n}', String(cardNumber))}
+            />
+          )}
+          {memory.kind === 'card' && memory.card.type === 'AUDIO_NOTE' && (
+            <VoiceMemory
+              card={memory.card}
+              kit={kit}
+              labels={labels}
+              stageRef={phases.stageRef}
+              paused={phases.hidden || leaving}
+              onStateClass={setStateClass}
+            />
+          )}
+          {memory.kind === 'card' && memory.card.type === 'TRIVIA' && (
+            <TriviaMemory
+              card={memory.card}
+              kit={kit}
+              labels={labels}
+              alreadySolved={solved.includes(memory.card.id)}
+              onStateClass={setStateClass}
+              onSolved={(cardId) =>
+                setSolved((current) => (current.includes(cardId) ? current : [...current, cardId]))
+              }
+            />
+          )}
+          {memory.kind === 'reveal' && (
+            <StageSurprise
+              reveal={gift.reveal}
+              labels={labels.stage.surprise}
+              kit={kit}
+              leaving={leaving}
+              onStateClass={setStateClass}
+              onRevealed={setRevealed}
+            />
+          )}
+          {memory.kind === 'end' && (
+            <kit.End
+              title={labels.stage.endTitle}
+              fromText={labels.stage.endFrom}
+              replayLabel={labels.replay}
+              onReplay={restart}
+              watermark={
+                gift.watermark ? (
+                  <Link href="/" data-testid="watermark">
+                    {labels.watermark}
+                  </Link>
+                ) : null
+              }
+            />
+          )}
+        </Fragment>
+      </Stage>
+    </Root>
+  );
+}
+
+type VoiceCard = Extract<Card, { type: 'AUDIO_NOTE' }>;
+type TriviaCard = Extract<Card, { type: 'TRIVIA' }>;
+
+function VoiceMemory({
+  card,
+  kit,
+  labels,
+  stageRef,
+  paused,
+  onStateClass,
+}: {
+  card: VoiceCard;
+  kit: DirectionKit;
+  labels: ExperienceLabels;
+  stageRef: RefObject<HTMLElement | null>;
+  paused: boolean;
+  onStateClass: (className: string) => void;
+}) {
+  const { audioUrl, voiceCurve, caption, imageUrl } = card.payload;
+  const voice = useVoice({ audioUrl, curve: voiceCurve, stageRef, paused });
+  useLayoutEffect(() => {
+    onStateClass([kit.voiceClass, `st-${voice.status}`].filter(Boolean).join(' '));
+  }, [kit.voiceClass, voice.status, onStateClass]);
+  const buttonLabel =
+    voice.status === 'play'
+      ? labels.pause
+      : voice.status === 'end'
+        ? labels.stage.voiceAgain
+        : labels.play;
+  return (
+    <kit.Voice
+      status={voice.status}
+      onToggle={voice.toggle}
+      buttonLabel={buttonLabel}
+      time={`${clock(voice.seconds)} / ${clock(voice.duration)}`}
+      caption={caption}
+      imageUrl={imageUrl}
+    />
+  );
+}
+
+function TriviaMemory({
+  card,
+  kit,
+  labels,
+  alreadySolved,
+  onStateClass,
+  onSolved,
+}: {
+  card: TriviaCard;
+  kit: DirectionKit;
+  labels: ExperienceLabels;
+  /** Solved earlier in this visit: coming back to it shows it solved. */
+  alreadySolved: boolean;
+  onStateClass: (className: string) => void;
+  onSolved: (cardId: string) => void;
+}) {
+  const { question, options, correctIndex, successMessage } = card.payload;
+  const [wrong, setWrong] = useState<ReadonlySet<number>>(new Set());
+  const [solved, setSolved] = useState<number | null>(alreadySolved ? correctIndex : null);
+  useLayoutEffect(() => {
+    onStateClass(
+      [kit.triviaClass, wrong.size > 0 ? 'hasno' : '', solved !== null ? 'won' : '']
+        .filter(Boolean)
+        .join(' '),
+    );
+  }, [kit.triviaClass, wrong, solved, onStateClass]);
+  const pick = (option: number) => {
+    if (solved !== null || wrong.has(option)) return;
+    if (option === correctIndex) {
+      setSolved(option);
+      onSolved(card.id);
+    } else {
+      setWrong((current) => new Set(current).add(option));
+    }
+  };
+  return (
+    <kit.Trivia
+      question={question}
+      options={options}
+      wrong={wrong}
+      solved={solved}
+      onPick={pick}
+      hint={labels.triviaWrong}
+      successMessage={successMessage || labels.triviaRight}
+    />
+  );
+}

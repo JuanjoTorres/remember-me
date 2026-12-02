@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import confetti from 'canvas-confetti';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { englishLabels } from '../../../test/experience-labels';
 import { type ExperienceLabels, GiftExperience } from './GiftExperience';
 
 vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
@@ -30,6 +31,8 @@ const labels: ExperienceLabels = {
     ticketTitle: 'Boarding pass',
     ticketPassenger: 'Passenger',
   },
+  // Only the stage of the Design System reads these; the experience under test here does not.
+  stage: englishLabels({ recipientName: 'Sarah', senderName: 'Juan' }).stage,
 };
 
 function gift(template: RevealTemplate, overrides: Partial<PublicGift> = {}): PublicGift {
