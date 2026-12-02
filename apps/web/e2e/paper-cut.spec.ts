@@ -9,7 +9,9 @@ const WEB = 'http://localhost:3000';
  * A published gift in Papel Recortado, made through the API: the editor does not offer the
  * direction yet. A paid direction is published by its payment.
  */
-async function paperCutGift(): Promise<string> {
+async function paperCutGift(
+  template: 'BASIC' | 'GIFT_BOX' | 'SCRATCH_CARD' | 'TICKET' = 'BASIC',
+): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
       method: 'POST',
@@ -49,7 +51,7 @@ async function paperCutGift(): Promise<string> {
     recipientName: 'Sarah',
     senderName: 'Juan',
     artDirection: 'PAPER_CUT',
-    reveal: { headline: 'We are going to Lisbon', message: 'Pack light.' },
+    reveal: { template, headline: 'We are going to Lisbon', message: 'Pack light.' },
   });
   const checkout = await fetch(`${API}/payments/checkout-session`, {
     method: 'POST',
@@ -202,6 +204,88 @@ test('the stage fits a short phone without being cut on either side, and is neve
   await context.close();
 });
 
+/** From the cover to the surprise, solving the trivia on the way. */
+async function toSurprise(page: Page): Promise<void> {
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  await expect(page.getByText('Remember this day?')).toBeVisible();
+  await tapForward(page);
+  await expect(page.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await page.getByRole('button', { name: 'Lisbon' }).click({ force: true });
+  await expect(stage(page)).toHaveClass(/\bwon\b/);
+  await tapForward(page);
+}
+
+test('the scratch card gives way to a finger, and lifting it is not a tap', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await open(context, await paperCutGift('SCRATCH_CARD'));
+  await toSurprise(page);
+  const surface = page.getByTestId('scratch-surface');
+  await expect(surface).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bxm-scr\b.*\bvis\b|\bvis\b.*\bxm-scr\b/, {
+    timeout: 10_000,
+  });
+  await expect(page.getByText('Scratch with your finger to uncover it')).toBeVisible();
+
+  // Back and forth across the surface, top to bottom, without lifting.
+  const area = (await surface.boundingBox())!;
+  await page.mouse.move(area.x + 20, area.y + 20);
+  await page.mouse.down();
+  let rows = 0;
+  for (let y = 20; y < area.height - 10; y += 16) {
+    await page.mouse.move(area.x + area.width - 20, area.y + y, { steps: 6 });
+    await page.mouse.move(area.x + 20, area.y + y + 8, { steps: 6 });
+    rows += 1;
+    if (rows === 6) await expect(page.getByText(/Keep scratching · \d+ %/)).toBeVisible();
+    if (await stage(page).evaluate((element) => element.classList.contains('done'))) break;
+  }
+  await expect(stage(page)).toHaveClass(/\bdone\b/);
+  // It gave way before the whole surface was rubbed.
+  expect(rows).toBeLessThan(Math.floor((area.height - 30) / 16));
+  await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+
+  // The finger comes up on what is now the bare stage: that ends the gesture, it is not a tap.
+  await page.mouse.up();
+  await page.waitForTimeout(1500);
+  await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bxm-scr\b/);
+  await context.close();
+});
+
+test('the stub of the boarding pass springs back from a short pull and tears off with a long one', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await open(context, await paperCutGift('TICKET'));
+  await toSurprise(page);
+  const stub = page.getByRole('button', { name: /tear off the stub/i });
+  await expect(stub).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await expect(page.getByRole('img', { name: 'Destination hidden' })).toBeVisible();
+
+  const pull = async (distance: number) => {
+    const box = (await stub.boundingBox())!;
+    await page.mouse.move(box.x + 30, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + 30 + distance, box.y + box.height / 2, { steps: 8 });
+    await page.mouse.up();
+  };
+  await pull(40);
+  await page.waitForTimeout(600);
+  await expect(stage(page)).not.toHaveClass(/\bs1\b/);
+  await expect(page.getByRole('img', { name: 'Destination hidden' })).toBeVisible();
+
+  await pull(160);
+  await expect(stage(page)).toHaveClass(/\bs1\b/);
+  await expect(page.getByRole('img', { name: 'Destination: LISBON' })).toBeVisible({
+    timeout: 10_000,
+  });
+  await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  await expect(page.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+  await context.close();
+});
+
 /** A published gift in the default direction, which is free: no payment involved. */
 async function defaultGift(): Promise<string> {
   const created = (await (
@@ -244,7 +328,9 @@ async function downloadsOf(page: Page, slug: string) {
 test('a gift in another direction downloads nothing of Papel Recortado', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
   // What is the direction's own: a rule of its stylesheet, a class of its markup, its typefaces.
-  const ofTheDirection = (text: string) => text.includes('.th-a') || text.includes('a10-scene');
+  // Its kit (`a10-scene`), but also the stage and the surprise it runs on (`kd-progress`, `xe-flap`).
+  const ofTheDirection = (text: string) =>
+    ['.th-a', 'a10-scene', 'kd-progress', 'xe-flap'].some((mark) => text.includes(mark));
 
   // The check must be able to fail: a gift in the direction does download all of it.
   const paper = await downloadsOf(await context.newPage(), await paperCutGift());

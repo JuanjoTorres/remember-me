@@ -137,6 +137,26 @@ describe('a gift in Papel Recortado', () => {
     expect(screen.getByText('No photo of that day.')).toBeInTheDocument();
   });
 
+  it('keeps long messages in the composition made for them, and steps their type down', async () => {
+    const long = 'A long message that goes on and on. '.repeat(7).trim();
+    expect(long.length).toBeGreaterThan(150);
+    const value = gift();
+    value.cards = [0, 1].map((position) => ({
+      id: `long-${position}`,
+      position,
+      type: 'PHOTO_TEXT' as const,
+      payload: { imageUrl: photo, imageMeta: closeUp, text: long },
+    }));
+    open(value);
+    await settle();
+    for (let card = 0; card < value.cards.length; card += 1) {
+      await tap();
+      // The postcard both times: a second long message does not move to a tighter composition.
+      expect(document.querySelector('.cp.a10')).not.toBeNull();
+      expect(screen.getByText(long)).toHaveClass('msg', 'kd-long');
+    }
+  });
+
   it('holds the way forward at a trivia until it is solved', async () => {
     open();
     await settle();
@@ -183,6 +203,7 @@ describe('a gift in Papel Recortado', () => {
     await key('ArrowRight');
     expect(stage()).toHaveClass('xm-box');
 
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
     const box = screen.getByRole('button', { name: 'Open the gift box, tap three times' });
     fireEvent.click(box);
     expect(stage()).toHaveClass('s1', 'tk');
@@ -197,6 +218,10 @@ describe('a gift in Papel Recortado', () => {
     expect(stage()).toHaveClass('done');
     expect(screen.getByRole('heading', { name: 'We are going to Lisbon' })).toBeInTheDocument();
     expect(screen.getByText('14 March')).toBeInTheDocument();
+    // Said to a screen reader when it comes out, and not before.
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'We are going to Lisbon. 14 March. Pack light.',
+    );
     // A fourth tap changes nothing.
     fireEvent.click(box);
     expect(stage()).not.toHaveClass('s4');
@@ -319,9 +344,13 @@ describe('a gift in Papel Recortado', () => {
     expect(played).toContain('play');
     fireEvent.click(screen.getByRole('button', { name: 'Pause voice note' }));
     expect(stage()).toHaveClass('st-pause');
+    // Paused, the rays stay where they were; resuming goes on from there.
+    const turned = Number(stage().style.getPropertyValue('--rot'));
+    expect(turned).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
     await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(Number(stage().style.getPropertyValue('--rot'))).toBeGreaterThanOrEqual(turned);
     const before = played.filter((what) => what === 'pause').length;
     await tap();
     expect(played.filter((what) => what === 'pause').length).toBeGreaterThan(before);

@@ -81,8 +81,13 @@ export function pickCompositions(
   let turn = 0;
   return cards.map((card) => {
     const fitting = specs.filter((spec) => eligible(card, spec));
-    const fresh = fitting.filter((spec) => spec.id !== previous);
-    const candidates = fresh.length > 0 ? fresh : fitting;
+    // Text comes first: among the compositions that hold it. Only when none does are all of them
+    // considered. Not repeating the previous one comes after that, so a second long message in a
+    // row repeats the composition made for long text rather than crowd another.
+    const roomy = fitting.filter((spec) => card.textLength <= spec.maxText);
+    const pool = roomy.length > 0 ? roomy : fitting;
+    const fresh = pool.filter((spec) => spec.id !== previous);
+    const candidates = fresh.length > 0 ? fresh : pool;
     if (candidates.length === 0) return null;
 
     const scored = candidates.map((spec) => ({ spec, value: score(card, spec) }));

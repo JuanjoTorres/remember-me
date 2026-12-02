@@ -51,6 +51,49 @@ const SPECS: CompositionSpec[] = [
   },
 ];
 
+import { paperCutKit } from '@/features/art-directions/paper-cut';
+
+describe('the compositions of Papel Recortado', () => {
+  const card = (id: string, textLength: number, shot: 'closeUp' | 'wide') => ({
+    id,
+    hasPhoto: true,
+    imageMeta: {
+      width: 1200,
+      height: 1600,
+      subject: { faces: 1, shot, focusX: 0.5, focusY: 0.3 },
+    },
+    textLength,
+  });
+
+  it('give a close-up the arch and a wide shot the layers', () => {
+    expect(
+      pickCompositions([card('a', 40, 'closeUp'), card('b', 40, 'wide')], paperCutKit.compositions),
+    ).toEqual(['arch', 'layers']);
+  });
+
+  it('keep every long message in the postcard, also several in a row', () => {
+    const cards = ['a', 'b', 'c'].map((id) => card(id, 260, 'closeUp'));
+    expect(pickCompositions(cards, paperCutKit.compositions)).toEqual([
+      'postcard',
+      'postcard',
+      'postcard',
+    ]);
+    // A short one after them is free again to take what suits its photo.
+    expect(
+      pickCompositions([...cards, card('d', 40, 'closeUp')], paperCutKit.compositions)[3],
+    ).toBe('arch');
+  });
+
+  it('show a card without a photo as the postcard', () => {
+    expect(
+      pickCompositions(
+        [{ id: 't', hasPhoto: false, imageMeta: null, textLength: 30 }],
+        paperCutKit.compositions,
+      ),
+    ).toEqual(['postcard']);
+  });
+});
+
 describe('orientation of a photo', () => {
   it('tells portrait, landscape and nearly square apart', () => {
     expect(orientationOf({ width: 1200, height: 1600 })).toBe('portrait');

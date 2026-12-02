@@ -122,18 +122,10 @@ Decisions the design left open, taken here and for the owner to confirm:
 - The arch shows the whole photo in its frame: there is no subject cut-out.
 - Messages over 150 characters step their type down to the smallest readable size.
 
-Left open by the second review of phase 2 (2026-12-02), to fix before the editor offers the direction:
-
-- The voice visual snaps when a paused note is resumed: the smoothed signals and the turn of the rays
-  start again from zero.
-- Scratching by gesture and dragging the stub run in no test (jsdom has no canvas; the browser test
-  opens the envelope). They were tried by hand.
-- Two long messages in a row: the second gets the arch or the layers, because a composition is never
-  repeated, although only the postcard is declared for long text. It was not seen in a browser.
-- The prize is not announced to screen readers: its live region never changes content.
-- The browser test of isolation recognises the direction's scripts by the kit's markup only.
-- The comment in `apps/web/src/features/gift-experience/stage/exit-animations.ts` still says the
-  direction stylesheets are not ported.
+What the second review of phase 2 left open was closed on 2026-12-02: a resumed voice note goes on
+from where its rays were; a composition that holds the text is chosen before avoiding a repeat, so long
+messages stay in the postcard; the prize is said to screen readers when it comes out; and the browser
+tests scratch the card by gesture and pull the stub of the boarding pass.
 
 Not built in phase 2:
 
@@ -145,8 +137,9 @@ Not built in phase 2:
   a trivia or the surprise disables it.
 - The scratch surface is painted once: if Outfit has not loaded by then, its label stays in the
   fallback face. The fonts are the latin subset; other letters fall back glyph by glyph.
-- The browser test walks the envelope and one photo composition; the other surprises, the voice and
-  the other compositions are tested without stylesheets (jsdom) and were checked by eye.
+- The browser tests walk the envelope, the scratch card, the boarding pass and one photo composition;
+  the gift box, the voice and the other compositions are tested without stylesheets (jsdom) and were
+  checked by eye.
 - The old experience still ships Framer Motion and `canvas-confetti` for the other two directions.
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
@@ -338,7 +331,8 @@ Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compo
   orientation, the longest text it holds, and whether it needs a photo.
 - A card is scored by shot (when the photo has a `subject`), orientation and text length; text that does
   not fit outweighs everything else.
-- Two cards in a row never get the same composition when another fits. Ties are settled by a hash of the
+- Compositions that hold the card's text are considered first. Among them, two cards in a row never
+  get the same one when another fits. Ties are settled by a hash of the
   card id, so the result is the same on the server and in the browser, whatever the order of the specs.
 - A photo without `imageMeta` (older cards) takes its turn in a plain rotation. A card without a photo
   only gets a composition declared for text; in Papel Recortado that is the postcard without its stamp.

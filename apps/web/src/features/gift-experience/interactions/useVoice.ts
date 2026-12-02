@@ -85,6 +85,12 @@ export function useVoice({
     };
   }, [audioUrl]);
 
+  /** Where the three signals and the turn of the rays are, kept between a pause and its resume. */
+  const motion = useRef<{ signals: [number, number, number]; turn: number }>({
+    signals: [0, 0, 0],
+    turn: 0,
+  });
+
   // While it plays: the signals follow the curve, frame by frame.
   useEffect(() => {
     const stage = stageRef.current;
@@ -97,13 +103,16 @@ export function useVoice({
       stage.style.setProperty('--p', progress.toFixed(4));
       stage.style.setProperty('--rot', turn.toFixed(2));
     };
-    if (status === 'idle') paint([0, 0, 0], 0, 0);
-    if (status === 'end') paint([0, 0, 0], 1, 0);
+    // A note that starts over, or has ended, goes back to rest. A paused one keeps where its
+    // signals and its turn were, so that resuming goes on from there instead of jumping.
+    if (status === 'idle' || status === 'end') {
+      motion.current = { signals: [0, 0, 0], turn: 0 };
+      paint([0, 0, 0], status === 'end' ? 1 : 0, 0);
+    }
     if (status !== 'play' || !element) return;
 
     let frame = 0;
-    let signals: [number, number, number] = [0, 0, 0];
-    let turn = 0;
+    let { signals, turn } = motion.current;
     const tick = () => {
       const at = element.currentTime;
       signals = smooth(signals, levelAt(curve, at));
@@ -112,6 +121,7 @@ export function useVoice({
         Number.isFinite(element.duration) && element.duration > 0
           ? element.duration
           : durationRef.current;
+      motion.current = { signals, turn };
       paint(signals, total > 0 ? Math.min(1, at / total) : 0, turn);
       setSeconds((shown) => (Math.floor(at) === shown ? shown : Math.floor(at)));
       frame = requestAnimationFrame(tick);

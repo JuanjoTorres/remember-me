@@ -392,7 +392,14 @@ export function StageSurprise({
         {tip ?? ''}
       </p>
 
-      <div className="xp" aria-live="polite" aria-hidden={!state.done}>
+      {/* Said once to a screen reader when the prize comes out: the card below is in the page from
+          the start, so its appearing announces nothing by itself. */}
+      <p className="kd-sr" role="status">
+        {state.done
+          ? [reveal.headline, reveal.detail, reveal.message].filter(Boolean).join('. ')
+          : ''}
+      </p>
+      <div className="xp" aria-hidden={!state.done}>
         {reveal.imageUrl && <PrizePhoto imageUrl={reveal.imageUrl} />}
         <h2 className="xpt">{reveal.headline}</h2>
         {reveal.detail && <div className="xpd">{reveal.detail}</div>}
