@@ -104,6 +104,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   browser flows not weakened and the documented figures true. The verdict of the
   last review and the CI result are recorded when they exist.
 
+- Owner's decision after the ninth review (2026-12-02): what it and the earlier reviews left open is
+  technical debt, listed in the reference under "Technical debt", and the work goes on with phase 4.
+
 ## Not checked by anyone
 
 - Real devices: audio on iOS Safari, scratching and dragging with a finger, safe areas.

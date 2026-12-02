@@ -281,6 +281,35 @@ Left out of phase 1 on purpose:
   direction, so each direction brings its fonts in its own phase.
 - **Auto-advance** is not built and will not be: the owner chose navigation by tap only (2026-12-02).
 
+## Technical debt (owner's decision, 2026-12-02)
+
+Known, measured, and left for later on purpose. Each item says what a recipient sees today.
+
+1. **Limits in the editor for what a creator writes.** Not built. They belong in
+   `packages/shared-types`, applied to what is saved from then on, never to what is already stored
+   (a stored card is validated again on every read). The cases that need them, on a 375 × 667 phone:
+   - lines of a card: a 16-line poem on a card without a photo is written at 9.6 real pixels;
+   - the prize: with headline, detail and message at their maxima (60, 60 and 500 characters) it is
+     shrunk to between 9.8 and 12.7 real pixels;
+   - the caption of a voice note: over about 50 characters it is shrunk to between 7.5 and 9.6 real
+     pixels, and under the player is the only place it is whole (up to 45 characters it is left at 13
+     pixels or more).
+2. **The fit is close, not exact.** Its trial lays a text out unzoomed at a wider width; the browser's
+   real layout under `zoom` can break a borderline line once more. Seen: a column 18 px over its room,
+   absorbed by the padding. To do: measure again after applying the zoom and step down once.
+3. **The postcard without a photo writes in its left half only**, so long texts get small there, and on
+   a 280-character postcard the postmark is drawn over the end of some lines. To decide: whether the
+   address side may be given up when there is no stamp.
+4. **A very long name on a short screen**: the two-line end title is drawn over the "handmade" stamp.
+5. **Only Chromium has run any of this.** The fit relies on `zoom` (ignored by Firefox before 126);
+   Safari, real phones, colour emoji, reduced motion and a tablet were not seen in Cuaderno de Invierno.
+6. **Browser tests that say more than they prove**: the caption test asserts 8 pixels for the longest
+   caption under a title that says it "reads"; clicks on pieces that are still moving are forced.
+7. **A browser without `Intl.Segmenter`** (Firefox before 125) splits an emoji of several code points
+   differently from the server; React repairs it on the client.
+8. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
+   contrast and 44 px targets, and the prize being in the accessibility tree twice once revealed.
+
 ## Starting point
 
 - The current recipient experience is simple and generic: stories with a progress bar, tap zones,
@@ -317,13 +346,10 @@ Owner decisions, 2026-12-01:
   bands" on 2026-12-01.
 - **D6 · Branch.** Work on `feat/design-system`, created from `main` after pull request 7 was merged.
 - **Texts may be limited so that they read well** (2026-12-02). The owner prefers a limit in the
-  editor to a text shrunk until it is hard to read. Not built yet; to do in its own change: a limit of
-  lines for the text of a card (a 16-line poem on a card without a photo ends at 9.6 real pixels on a
-  375 × 667 phone), shorter maxima for the prize where the fit goes below a readable size, and a
-  shorter caption for a voice note: on a short screen there is room for one line under the player, so
-  a caption over about 50 characters is shrunk to between 7.5 and 9.6 real pixels (measured at 375 × 667
-  and 390 × 664; up to 45 characters it is left at 13 pixels or more). The
-  limits belong in `packages/shared-types`, applied to what is saved, not to what is already stored.
+  editor to a text shrunk until it is hard to read.
+- **Those limits, and the rest of what the reviews of phase 3 left open, are technical debt**
+  (2026-12-02): the owner chose to go on with the next phase and come back to them. They are listed
+  under "Technical debt"; nothing there blocks a phase.
 - **Navigation by tap only** (2026-12-02): the gift never advances by itself, unlike stories. The
   prototype's auto mode is not product.
 - **Order.** First one complete journey in Papel Recortado, verified; then B and C on the same
