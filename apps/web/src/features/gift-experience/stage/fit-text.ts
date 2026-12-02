@@ -5,7 +5,9 @@
  * past its place, shrunk by just what it needs.
  *
  * A direction marks a text with `data-kd-fit`: empty to stay inside the stage, or a selector of
- * the ancestor that must contain it (the card of a postcard).
+ * the ancestor that must contain it (the card of a postcard). `data-kd-fit-margin` asks for more
+ * room under it, and `data-kd-fit-box` says it is a box whose height the design may fix, whose
+ * content must then fit inside it (the card under a scratch surface).
  */
 
 /** Space kept between the text and the bottom of what contains it, in stage pixels. */
@@ -187,7 +189,10 @@ export function fitTexts(stage: HTMLElement): void {
       top: bottom === null ? null : bottom - text.offsetHeight,
       limit: container.clientHeight - margin,
       absolute: style.position === 'absolute',
-      fixedHeight: contentHeight(text) > innerHeight(text) + 0.5,
+      // Only a box that says so: guessing it from the sizes took a line of large letters, whose
+      // glyphs are taller than their line, for a box that overflows.
+      fixedHeight:
+        text.dataset.kdFitBox !== undefined && contentHeight(text) > innerHeight(text) + 0.5,
     };
   });
 
@@ -209,14 +214,18 @@ export function fitTexts(stage: HTMLElement): void {
     );
     for (const one of members) scales.set(one.text, scale);
   }
-  // Then each text against where it must end.
+  // Then each of the others against where it must end. A text of a column is settled by its
+  // column: where it sat while the column was over says nothing of where it sits once it fits.
+  const inColumns = new Set([...columns.values()].flat());
   for (const one of measured) {
-    if (one.top === null) continue;
+    if (inColumns.has(one) || one.top === null) continue;
     const { top, limit } = one;
-    const own = one.fixedHeight
-      ? largestScale((candidate) => contentFitsAt(one, candidate))
-      : largestScale((candidate) => top + heightAt(one, candidate) <= limit);
-    scales.set(one.text, Math.min(own, scales.get(one.text) ?? 1));
+    scales.set(
+      one.text,
+      one.fixedHeight
+        ? largestScale((candidate) => contentFitsAt(one, candidate))
+        : largestScale((candidate) => top + heightAt(one, candidate) <= limit),
+    );
   }
 
   for (const one of measured) {

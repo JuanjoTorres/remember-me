@@ -92,7 +92,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   made every voice caption unreadable on a short phone, and texts that wrap were shrunk more than
   needed; the fit now tries each scale and measures it. The seventh: the longest prize overflowed the
   fixed card under the scratch surface and could be read in part before scratching; fixed. The owner
-  then agreed to limit texts in the editor where that is what keeps them readable (not built yet). The verdict of the
+  then agreed to limit texts in the editor where that is what keeps them readable (not built yet). The
+  eighth: that fix guessed which boxes have a fixed height and so shrank the message of every solved
+  trivia in this direction; the box now says so itself. The verdict of the
   last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone

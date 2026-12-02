@@ -671,6 +671,16 @@ for (const [direction, theme] of [
     await onScreen(question, 'question, solved');
     await onScreen(page.locator('.answers'), 'answers, solved');
     await onScreen(page.locator('.okmsg'), 'message, solved');
+    // The three give way together: none is shrunk much more than the others.
+    const zooms = await Promise.all(
+      ['.q', '.answers', '.okmsg'].map((part) =>
+        page
+          .locator(`.tv ${part}`)
+          .evaluate((element) => Number((element as HTMLElement).style.zoom) || 1),
+      ),
+    );
+    expect(Math.min(...zooms)).toBeGreaterThan(0.6);
+    expect(Math.max(...zooms) - Math.min(...zooms)).toBeLessThan(0.02);
 
     // The prize: its card ends above the link under it.
     await tapForward(page);

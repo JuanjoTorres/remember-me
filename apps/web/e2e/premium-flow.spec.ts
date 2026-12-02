@@ -136,6 +136,15 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   await phone.getByRole('button', { name: 'Porto' }).click({ force: true });
   await expect(stageOf(phone)).toHaveClass(/\bwon\b/);
   await expect(phone.getByRole('button', { name: 'Next' })).toBeEnabled();
+  // An ordinary trivia has room to spare: nothing of it is shrunk, solved or not.
+  await phone.waitForTimeout(1200);
+  for (const part of ['.q', '.answers', '.okmsg']) {
+    expect(
+      await phone.locator(`.tv ${part}`).evaluate((element) => (element as HTMLElement).style.zoom),
+      part,
+    ).toBe('');
+  }
+  await expect(phone.locator('.tv .okmsg')).toHaveCSS('font-size', '34px');
   await tapForward(phone);
 
   // Scratch with a finger until the surprise is uncovered

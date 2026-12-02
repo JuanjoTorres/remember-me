@@ -414,7 +414,13 @@ export function StageSurprise({
         {state.done ? announcement(reveal) : ''}
       </p>
       {/* Fitted like every text of the creator: above the link that sits under it. */}
-      <div className="xp" aria-hidden={!state.done} data-kd-fit="" data-kd-fit-margin="96">
+      <div
+        className="xp"
+        aria-hidden={!state.done}
+        data-kd-fit=""
+        data-kd-fit-margin="96"
+        data-kd-fit-box=""
+      >
         {reveal.imageUrl && <PrizePhoto imageUrl={reveal.imageUrl} />}
         <h2 className="xpt">{reveal.headline}</h2>
         {reveal.detail && <div className="xpd">{reveal.detail}</div>}

@@ -192,7 +192,8 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   question, answers and message of a trivia (which share a column and give a little each), the caption
   of a voice note (which only has to end inside the stage: it sits at its foot), and the card of the prize
   (under a scratch surface that card has a fixed height: there its content is fitted to the card, so
-  nothing of the prize shows around the surface before it is scratched), which must end above the link under it
+  nothing of the prize shows around the surface before it is scratched; the card says it is such a box
+  with `data-kd-fit-box`, because guessing it from sizes mistook a line of large handwriting for one), which must end above the link under it
   (`data-kd-fit-margin`). Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
   unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
