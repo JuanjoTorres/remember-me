@@ -239,3 +239,37 @@ test('a payment is confirmed on the return page even if the webhook never arrive
   await expect(page.getByRole('heading', { name: 'Your gift has everything' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'QR code of your gift' })).toBeVisible();
 });
+
+test('a creator tries a paid look on a draft, sees the gift in it, and can go back to the free one', async ({
+  page,
+}) => {
+  const upgrade = page.getByRole('dialog', { name: 'The full experience' });
+  const look = (name: string) => page.getByRole('button', { name: new RegExp(name) });
+  await startGift(page, 'Ines');
+  await addTextCard(page, 'A year already');
+  await fillSurprise(page, 'Concert tickets');
+
+  // The free look is the one a gift starts with; a paid one is picked without paying anything
+  await expect(look('Winter Notebook')).toHaveAttribute('aria-pressed', 'true');
+  await look('Midnight Post').click();
+  await expect(look('Midnight Post')).toHaveAttribute('aria-pressed', 'true');
+  await expect(upgrade).toBeHidden();
+  await expect(page.getByTestId('pro-summary')).toContainText('Premium look');
+
+  // The preview shows the gift in that look, and publishing it is what is paid for
+  await openPreview(page);
+  await expect(stageOf(page)).toHaveClass(/\bth-c\b/);
+  await expect(page.getByTestId('publish-note')).toContainText('PRO: Premium look');
+  await page.getByRole('button', { name: 'Publish and get QR' }).click();
+  await expect(upgrade.getByText(/uses PRO features\. One payment publishes it/)).toBeVisible();
+  await expect(page).toHaveURL(/\/preview$/);
+
+  // Back in the editor, the free look leaves nothing to pay for
+  await page.goBack();
+  await expect(page.getByRole('heading', { name: 'Build the story' })).toBeVisible();
+  await look('Winter Notebook').click();
+  await expect(look('Winter Notebook')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('pro-summary')).toHaveCount(0);
+  await openPreview(page);
+  await expect(stageOf(page)).toHaveClass(/\bth-b\b/);
+});

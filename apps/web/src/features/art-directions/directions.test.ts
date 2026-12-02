@@ -33,4 +33,16 @@ describe('art directions on the stage', () => {
       expect(timings.exitMs).toBe(milliseconds(token(theme, '--k-exit-duration')));
     },
   );
+
+  it.each(Object.values(DIRECTION_STAGE))(
+    'shows $theme outside the stage with the colours of its tokens',
+    ({ theme, swatch }) => {
+      expect(swatch).toEqual({
+        bg: token(theme, '--k-bg'),
+        text: token(theme, '--k-text'),
+        accent: token(theme, '--k-accent'),
+        secondary: token(theme, '--k-secondary'),
+      });
+    },
+  );
 });

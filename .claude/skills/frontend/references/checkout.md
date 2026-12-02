@@ -9,27 +9,27 @@ There is no Stripe package in `apps/web/package.json`; do not add one.
 ## Upgrade triggers (`apps/web/src/features/checkout/upgrade-triggers.ts`)
 
 - `CreatorIntent` is something the creator is about to do: `ADD_CARD` (with `cardType`), `PICK_REVEAL`
-  (with `template`), `REMOVE_WATERMARK`, `DOWNLOAD_QR_SVG`.
+  (with `template`), `PICK_ART_DIRECTION` (with `artDirection`), `REMOVE_WATERMARK`, `DOWNLOAD_QR_SVG`.
 - `UpgradeReason` is why the sheet opens: any `PremiumCapability` from
   `packages/shared-types/src/plans.ts`, plus `WATERMARK`, which exists only in the web.
 - `upgradeReasonFor(gift, intent)` returns a reason or `null`. A premium gift always gets `null`. For a
-  draft, `ADD_CARD` and `PICK_REVEAL` always get `null`: a draft is never stopped while it is built. For a
-  published free gift it uses `checkAddCard` and `checkRevealTemplate` from shared-types, the same rules
-  the API enforces.
+  draft, `ADD_CARD`, `PICK_REVEAL` and `PICK_ART_DIRECTION` always get `null`: a draft is never stopped
+  while it is built. For a published free gift it uses `checkAddCard`, `checkRevealTemplate` and
+  `checkArtDirection` from shared-types, the same rules the API enforces.
 
 Where each reason is raised today:
 
-| Reason            | Raised by                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PRO_FEATURES`    | Server `PREMIUM_REQUIRED` answering "Publish and get QR" on the preview, for a free gift with PRO features                                                                                                               |
-| `MAX_CARDS`       | Published free gift: `attempt` with `ADD_CARD` in `GiftEditor`; server `PREMIUM_REQUIRED` (also the fallback)                                                                                                            |
-| `CARD_TYPE`       | Published free gift: `attempt` with `ADD_CARD` for a type the plan lacks                                                                                                                                                 |
-| `REVEAL_TEMPLATE` | Published free gift: `attempt` with `PICK_REVEAL` in `RevealSection`                                                                                                                                                     |
-| `ART_DIRECTION`   | Server `PREMIUM_REQUIRED` only: a published free gift asked for a paid art direction. No editor control raises it yet; the picker arrives with the Design System (`.claude/skills/frontend/references/design-system.md`) |
-| `WATERMARK`       | `openUpgrade('WATERMARK')`: the upgrade link on the preview of a free gift, and the "keep it forever" button of a published free gift (editor and published screen)                                                      |
-| `QR_FORMAT`       | `SharePanel` when the format is not in `gift.capabilities.qrFormats`, or the server refuses the download                                                                                                                 |
-| `AUDIO_UPLOAD`    | `useUpload` in `MediaInputs.tsx` when the upload answers `PREMIUM_REQUIRED` (published free gift)                                                                                                                        |
-| `CUSTOM_SLUG`     | Nothing in the web raises it today; it can only arrive in a server `PREMIUM_REQUIRED`                                                                                                                                    |
+| Reason            | Raised by                                                                                                                                                           |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PRO_FEATURES`    | Server `PREMIUM_REQUIRED` answering "Publish and get QR" on the preview, for a free gift with PRO features                                                          |
+| `MAX_CARDS`       | Published free gift: `attempt` with `ADD_CARD` in `GiftEditor`; server `PREMIUM_REQUIRED` (also the fallback)                                                       |
+| `CARD_TYPE`       | Published free gift: `attempt` with `ADD_CARD` for a type the plan lacks                                                                                            |
+| `REVEAL_TEMPLATE` | Published free gift: `attempt` with `PICK_REVEAL` in `RevealSection`                                                                                                |
+| `ART_DIRECTION`   | Published free gift: `attempt` with `PICK_ART_DIRECTION` in `DirectionSection`; server `PREMIUM_REQUIRED`                                                           |
+| `WATERMARK`       | `openUpgrade('WATERMARK')`: the upgrade link on the preview of a free gift, and the "keep it forever" button of a published free gift (editor and published screen) |
+| `QR_FORMAT`       | `SharePanel` when the format is not in `gift.capabilities.qrFormats`, or the server refuses the download                                                            |
+| `AUDIO_UPLOAD`    | `useUpload` in `MediaInputs.tsx` when the upload answers `PREMIUM_REQUIRED` (published free gift)                                                                   |
+| `CUSTOM_SLUG`     | Nothing in the web raises it today; it can only arrive in a server `PREMIUM_REQUIRED`                                                                               |
 
 The `REMOVE_WATERMARK` and `DOWNLOAD_QR_SVG` intents are defined and unit-tested but no component calls
 `attempt` with them today.

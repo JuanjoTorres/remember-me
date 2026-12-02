@@ -18,6 +18,8 @@ describe('upgradeReasonFor', () => {
       { kind: 'PICK_REVEAL', template: 'SCRATCH_CARD' },
       { kind: 'PICK_REVEAL', template: 'TICKET' },
       { kind: 'PICK_REVEAL', template: 'GIFT_BOX' },
+      { kind: 'PICK_ART_DIRECTION', artDirection: 'PAPER_CUT' },
+      { kind: 'PICK_ART_DIRECTION', artDirection: 'MIDNIGHT_POST' },
     ];
     // Also far past the free number of cards.
     for (const cards of [0, 3, 12]) {
@@ -54,6 +56,20 @@ describe('upgradeReasonFor', () => {
     }
   });
 
+  it('asks a published free gift for the upgrade for the paid art directions, not for the free one', () => {
+    expect(
+      upgradeReasonFor(published(1), {
+        kind: 'PICK_ART_DIRECTION',
+        artDirection: 'WINTER_NOTEBOOK',
+      }),
+    ).toBeNull();
+    for (const artDirection of ['PAPER_CUT', 'MIDNIGHT_POST'] as const) {
+      expect(upgradeReasonFor(published(1), { kind: 'PICK_ART_DIRECTION', artDirection })).toBe(
+        'ART_DIRECTION',
+      );
+    }
+  });
+
   it('asks for the upgrade to remove the watermark or download the SVG code, draft or not', () => {
     for (const free of [draft(1), published(1)]) {
       expect(upgradeReasonFor(free, { kind: 'REMOVE_WATERMARK' })).toBe('WATERMARK');
@@ -66,6 +82,7 @@ describe('upgradeReasonFor', () => {
       { kind: 'ADD_CARD', cardType: 'TRIVIA' },
       { kind: 'ADD_CARD', cardType: 'AUDIO_NOTE' },
       { kind: 'PICK_REVEAL', template: 'GIFT_BOX' },
+      { kind: 'PICK_ART_DIRECTION', artDirection: 'MIDNIGHT_POST' },
       { kind: 'REMOVE_WATERMARK' },
       { kind: 'DOWNLOAD_QR_SVG' },
     ] as const;

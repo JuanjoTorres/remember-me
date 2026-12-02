@@ -38,16 +38,16 @@ refuses to boot with an invalid environment.
 
 ## Who may import whom
 
-| From              | May import                                                     |
-| ----------------- | -------------------------------------------------------------- |
-| `app/(main)`      | any feature                                                    |
-| `app/(gift)`      | `gift-experience`, `gift-reveal`, `shared`                     |
-| `gift-creator`    | `checkout`, `shared`                                           |
-| `checkout`        | `shared` (it does not import `gift-creator` today; keep it so) |
-| `gift-experience` | `gift-reveal`, `art-directions`, `shared`                      |
-| `gift-reveal`     | nothing from other features today                              |
-| `art-directions`  | nothing from other features                                    |
-| `shared`          | `apps/web/src/config/env.ts` only                              |
+| From              | May import                                                                                              |
+| ----------------- | ------------------------------------------------------------------------------------------------------- |
+| `app/(main)`      | any feature                                                                                             |
+| `app/(gift)`      | `gift-experience`, `gift-reveal`, `shared`                                                              |
+| `gift-creator`    | `checkout`, `shared`, and from `art-directions` only `directions.ts` (data, no stylesheet or component) |
+| `checkout`        | `shared` (it does not import `gift-creator` today; keep it so)                                          |
+| `gift-experience` | `gift-reveal`, `art-directions`, `shared`                                                               |
+| `gift-reveal`     | nothing from other features today                                                                       |
+| `art-directions`  | nothing from other features                                                                             |
+| `shared`          | `apps/web/src/config/env.ts` only                                                                       |
 
 Only the recipient rows are enforced by tooling; the rest is the convention the code follows today.
 `checkout` receives what it needs from the editor as props (`gift`, `withGrant`, `loadGift`), which is why

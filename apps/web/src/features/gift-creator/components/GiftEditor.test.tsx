@@ -1,4 +1,5 @@
 import type { GiftEditorView } from '@remember-me/shared-types';
+import { ArtDirectionSchema } from '@remember-me/shared-types';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -84,6 +85,34 @@ describe('GiftEditor', () => {
       expect(screen.queryByRole('dialog', { name: 'The full experience' })).not.toBeInTheDocument();
     });
 
+    it('saves a paid look straight away, and shows which one the gift has', async () => {
+      const api = await renderEditor(giftView({ cards: photoCards(1) }));
+      expect(screen.getByRole('button', { name: /Winter Notebook/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      expect(screen.getByRole('button', { name: /Midnight Post/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      await userEvent.click(screen.getByRole('button', { name: /Midnight Post/ }));
+      expect(api.update).toHaveBeenCalledWith({ artDirection: 'MIDNIGHT_POST' });
+      expect(screen.queryByRole('dialog', { name: 'The full experience' })).not.toBeInTheDocument();
+    });
+
+    it('saves the look shown as chosen too, since an earlier pick may still be on its way', async () => {
+      const api = await renderEditor(giftView({ cards: photoCards(1) }));
+      await userEvent.click(screen.getByRole('button', { name: /Winter Notebook/ }));
+      expect(api.update).toHaveBeenCalledWith({ artDirection: 'WINTER_NOTEBOOK' });
+    });
+
+    it('offers every look of the contract, the free one first, as one named group', async () => {
+      await renderEditor(giftView({ cards: photoCards(1) }));
+      const looks = within(screen.getByRole('group', { name: 'The look' })).getAllByRole('button');
+      expect(looks).toHaveLength(ArtDirectionSchema.options.length);
+      expect(looks[0]).toHaveTextContent('Winter Notebook');
+    });
+
     it('marks with a PRO badge what the free plan does not include', async () => {
       await renderEditor(giftView({ cards: photoCards(1) }));
       const badge = (name: RegExp) =>
@@ -95,6 +124,9 @@ describe('GiftEditor', () => {
       // Still within the free plan.
       expect(badge(/\+ Photo & text/)).not.toBeInTheDocument();
       expect(badge(/Envelope/)).not.toBeInTheDocument();
+      expect(badge(/Paper Cut/)).toBeInTheDocument();
+      expect(badge(/Midnight Post/)).toBeInTheDocument();
+      expect(badge(/Winter Notebook/)).not.toBeInTheDocument();
     });
 
     it('marks one more photo card as PRO once the free cards are used', async () => {
@@ -333,6 +365,15 @@ describe('GiftEditor', () => {
       expect(api.update).not.toHaveBeenCalled();
     });
 
+    it('opens the upgrade sheet for a paid look and does not save it', async () => {
+      const api = await renderEditor(published());
+      await userEvent.click(screen.getByRole('button', { name: /Paper Cut/ }));
+      expect(
+        within(await upgradeSheet()).getByText(/This look is part of the full experience/),
+      ).toBeInTheDocument();
+      expect(api.update).not.toHaveBeenCalled();
+    });
+
     it('opens the upgrade sheet when the server refuses with PREMIUM_REQUIRED', async () => {
       // The local check passes (2 cards) but the server knows better, e.g. another tab added one.
       const api = await renderEditor(published({ cards: photoCards(2) }));
@@ -369,6 +410,8 @@ describe('GiftEditor', () => {
     expect(screen.queryByText('PRO')).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /Gift box/ }));
     expect(api.update).toHaveBeenCalledWith({ reveal: { template: 'GIFT_BOX' } });
+    await userEvent.click(screen.getByRole('button', { name: /Paper Cut/ }));
+    expect(api.update).toHaveBeenCalledWith({ artDirection: 'PAPER_CUT' });
     await userEvent.click(screen.getByRole('button', { name: /\+ Trivia/ }));
     expect(await screen.findByRole('dialog', { name: 'Trivia question' })).toBeInTheDocument();
   });
@@ -418,6 +461,7 @@ describe('GiftEditor', () => {
         screen.getByRole('button', { name: /Scratch card/ }),
         screen.getByRole('button', { name: 'Remove card' }),
         screen.getByRole('textbox', { name: /^The surprise/ }),
+        screen.getByRole('button', { name: /Midnight Post/ }),
       ]) {
         expect(control).toBeDisabled();
       }

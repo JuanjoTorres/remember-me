@@ -5,19 +5,20 @@ panel, or how the edit token is kept.
 
 ## Components (`apps/web/src/features/gift-creator/components`)
 
-| Component       | File                | Does                                                                                                                                                                                                     |
-| --------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `CreateStart`   | `CreateStart.tsx`   | Entry at `/create`. No saved gifts: creates one at once (`createGift` with the UI locale) and navigates. Otherwise lists them plus a "new" button.                                                       |
-| `EditorGate`    | `EditorGate.tsx`    | Resolves the edit token for a gift (fragment first, then storage) and renders its children with it, or the "no access" screen.                                                                           |
-| `GiftEditor`    | `GiftEditor.tsx`    | The whole editor page: header with plan badge, sections 1 names, 2 story, 3 surprise, share panel, danger zone, sticky bar (PRO summary, preview button), both sheets.                                   |
-| `DangerZone`    | `DangerZone.tsx`    | Irreversible deletion in two steps: ask, then type the confirmation word. Exports `isDeleteConfirmation`.                                                                                                |
-| `CardList`      | `CardList.tsx`      | Cards in order with edit, move up/down (`reorderCards`) and remove.                                                                                                                                      |
-| `CardSheet`     | `CardSheet.tsx`     | Bottom sheet with the form of one card (new or existing). Exports `CardFormState` and `toCardInput`.                                                                                                     |
-| `ImagePicker`   | `MediaInputs.tsx`   | Picks a photo, compresses it, uploads it, shows it with change / remove.                                                                                                                                 |
-| `AudioInput`    | `MediaInputs.tsx`   | Records a voice note or picks an audio file, uploads it, shows a player.                                                                                                                                 |
-| `RevealSection` | `RevealSection.tsx` | Template picker (from `RevealTemplateSchema.options`) and the surprise fields: headline, message, detail, photo.                                                                                         |
-| `SavedInput`    | `SavedInput.tsx`    | Text control with its own draft that saves on blur if the trimmed text changed, when the editor asks before leaving the page, and by itself when an answer leaves it showing a text that was never sent. |
-| `SharePanel`    | `SharePanel.tsx`    | Public link, QR preview and downloads (published only), pending custom link, private edit link.                                                                                                          |
+| Component          | File                   | Does                                                                                                                                                                                                                                                             |
+| ------------------ | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CreateStart`      | `CreateStart.tsx`      | Entry at `/create`. No saved gifts: creates one at once (`createGift` with the UI locale) and navigates. Otherwise lists them plus a "new" button.                                                                                                               |
+| `EditorGate`       | `EditorGate.tsx`       | Resolves the edit token for a gift (fragment first, then storage) and renders its children with it, or the "no access" screen.                                                                                                                                   |
+| `GiftEditor`       | `GiftEditor.tsx`       | The whole editor page: header with plan badge, sections 1 names, 2 story, 3 surprise, 4 look, share panel, danger zone, sticky bar (PRO summary, preview button), both sheets.                                                                                   |
+| `DangerZone`       | `DangerZone.tsx`       | Irreversible deletion in two steps: ask, then type the confirmation word. Exports `isDeleteConfirmation`.                                                                                                                                                        |
+| `CardList`         | `CardList.tsx`         | Cards in order with edit, move up/down (`reorderCards`) and remove.                                                                                                                                                                                              |
+| `CardSheet`        | `CardSheet.tsx`        | Bottom sheet with the form of one card (new or existing). Exports `CardFormState` and `toCardInput`.                                                                                                                                                             |
+| `ImagePicker`      | `MediaInputs.tsx`      | Picks a photo, compresses it, uploads it, shows it with change / remove.                                                                                                                                                                                         |
+| `AudioInput`       | `MediaInputs.tsx`      | Records a voice note or picks an audio file, uploads it, shows a player.                                                                                                                                                                                         |
+| `RevealSection`    | `RevealSection.tsx`    | Template picker (from `RevealTemplateSchema.options`) and the surprise fields: headline, message, detail, photo.                                                                                                                                                 |
+| `DirectionSection` | `DirectionSection.tsx` | Picker of the art direction (the look of the gift for its recipient): one button per direction, the free one first, each with a miniature in the direction's own colours (`swatch` in `apps/web/src/features/art-directions/directions.ts`). Saves on selection. |
+| `SavedInput`       | `SavedInput.tsx`       | Text control with its own draft that saves on blur if the trimmed text changed, when the editor asks before leaving the page, and by itself when an answer leaves it showing a text that was never sent.                                                         |
+| `SharePanel`       | `SharePanel.tsx`       | Public link, QR preview and downloads (published only), pending custom link, private edit link.                                                                                                                                                                  |
 
 ## `useGiftEditor` (`apps/web/src/features/gift-creator/useGiftEditor.ts`)
 
@@ -26,6 +27,10 @@ panel, or how the edit token is kept.
 - `giftApi(giftId, editToken, lastGrant)` sends the grant of the cached gift back with every editor call
   (`x-edit-session`). After the 48 hours the server only accepts changes from an editor that was opened in
   time and proves it this way; an editor opened later gets `gift.locked`.
+- A change cancels a load of the gift that is on its way, both when the change is asked for and when
+  its answer arrives (`cancelQueries` in `onMutate` and `onSuccess`), so a gift read before the change
+  cannot be shown after it. A change that fails starts again the load it had given up. Not covered: the
+  `api.get()` of `withGrant`, which is not a query and can still write an older gift over a newer one.
 - One `useMutation` runs every change. Its `scope` id is `gift-<giftId>`, so changes of one gift run one at
   a time and responses cannot arrive out of order. Every endpoint answers with the whole updated gift, which
   `onSuccess` writes into the query cache. There are no optimistic updates.
@@ -93,7 +98,8 @@ panel, or how the edit token is kept.
 
 - Names and surprise fields: `SavedInput` saves on blur through `run((api) => api.update(...))`. While the
   field has focus, the creator's text wins over an older value coming back from the server.
-- Reveal template and reveal photo save immediately on selection.
+- Reveal template, reveal photo and art direction save immediately on selection. The direction shown as
+  chosen is saved again when tapped: an earlier pick may still be on its way.
 - A card is saved only with the sheet's button. The button is enabled when `CardInputSchema` accepts
   `toCardInput(type, form)`; `toCardInput` drops empty trivia answers and moves `correctIndex` with them.
 - The editor does not publish. Its sticky bar has one button, "Preview and publish", enabled when the gift
@@ -107,8 +113,8 @@ panel, or how the edit token is kept.
 
 - Nothing is blocked while a gift is a draft. What the free plan does not include is only marked with the
   `PRO` badge (`creator.premiumBadge`): card types outside `gift.capabilities.cardTypes`, any add-card
-  button once the gift has `PLAN_CAPABILITIES.FREE.maxCards` cards, and reveal templates outside
-  `gift.capabilities.revealTemplates`. A premium gift shows no badge.
+  button once the gift has `PLAN_CAPABILITIES.FREE.maxCards` cards, reveal templates outside
+  `gift.capabilities.revealTemplates`, and art directions outside `gift.capabilities.artDirections`. A premium gift shows no badge.
 - The sticky bar of a free draft shows the PRO summary (`data-testid="pro-summary"`) when
   `gift.proFeatures` is not empty: the features by name (`checkout.proFeature.*`) and that they are paid
   once, on publishing. The list comes from the API; the web never computes it.
@@ -121,7 +127,7 @@ panel, or how the edit token is kept.
 - The heading text says until when corrections are possible (`gift.editableUntil`, formatted with
   `formatDateTime` from `apps/web/src/features/shared/format.ts`, which uses the time zone of the
   creator's device; next-intl's `useFormatter` would use the server's), or that the gift is delivered and read-only (`gift.locked`).
-- When `gift.locked`, sections 1 to 3 sit in a disabled `fieldset`, which turns every control inside off.
+- When `gift.locked`, sections 1 to 4 sit in a disabled `fieldset`, which turns every control inside off.
   The share panel and the danger zone are outside it.
 - A free gift shows until when it stays online (`gift.expiresAt`) and a button that opens the upgrade
   sheet; a free draft shows when it would be deleted. Dates and periods come from the gift and from
@@ -149,6 +155,22 @@ panel, or how the edit token is kept.
 | New editor section    | A `Section` in `GiftEditor.tsx` rendering a new component in the `components` folder that receives `gift` and `editor`.                                                                                                                                                                                                |
 | New plan-gated action | A `CreatorIntent` (checkout reference), then call it with `editor.attempt`.                                                                                                                                                                                                                                            |
 | New PRO feature       | `ProFeatureSchema` and `proFeaturesOf` in `packages/shared-types/src/plans.ts`, a `checkout.proFeature.<NAME>` message in both languages, and the `PRO` badge on the control that adds it.                                                                                                                             |
+
+## The look (art direction)
+
+- `DirectionSection` goes through `editor.attempt({ kind: 'PICK_ART_DIRECTION', artDirection }, …)` and
+  then `api.update({ artDirection })`. On a draft any direction can be picked; a paid one adds
+  `PREMIUM_ART_DIRECTION` to `gift.proFeatures`, so the PRO summary and the paywall on publishing follow
+  from the API. On a published free gift a paid direction opens the upgrade sheet (`ART_DIRECTION`).
+- The editor does not load any stylesheet of a direction: the miniature uses four colours kept next to
+  the stage timings, which a test compares with the tokens. They are the gift's colours, the one
+  exception to "colours only from the tokens of the site".
+- The creator sees the gift in its direction on the preview route, which renders `GiftExperience` with
+  `gift.artDirection`. `apps/web/e2e/premium-flow.spec.ts` covers picking a paid look, the preview in
+  it, the paywall and going back to the free one.
+- A new direction: `DIRECTIONS` in `DirectionSection.tsx` takes it from `ArtDirectionSchema`; add its
+  `swatch`, and the messages
+  `creator.look.*` and `creator.lookDescription.*`.
 
 ## Decisions
 

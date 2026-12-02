@@ -17,6 +17,7 @@ import { useGiftEditor } from '../useGiftEditor';
 import { CardList } from './CardList';
 import { DangerZone } from './DangerZone';
 import { type CardDraft, CardSheet } from './CardSheet';
+import { DirectionSection } from './DirectionSection';
 import { RevealSection } from './RevealSection';
 import { SavedInput } from './SavedInput';
 import { SharePanel } from './SharePanel';
@@ -254,6 +255,10 @@ export function GiftEditor({ giftId, editToken }: { giftId: string; editToken: s
 
         <Section step="3" title={t('revealTitle')} hint={t('revealHint')}>
           <RevealSection gift={gift} editor={editor} />
+        </Section>
+
+        <Section step="4" title={t('lookTitle')} hint={t('lookHint')}>
+          <DirectionSection gift={gift} editor={editor} />
         </Section>
       </fieldset>
 

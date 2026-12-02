@@ -18,8 +18,8 @@ const filled = (phrase: string, length: number) =>
     .padEnd(length, '.');
 
 /**
- * A published gift in Papel Recortado, made through the API: the editor does not offer the
- * direction yet. A paid direction is published by its payment.
+ * A published gift in Papel Recortado, made through the API, which is quicker than the editor.
+ * A paid direction is published by its payment.
  */
 async function paperCutGift(
   template: 'BASIC' | 'GIFT_BOX' | 'SCRATCH_CARD' | 'TICKET' = 'BASIC',
