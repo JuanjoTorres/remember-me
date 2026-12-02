@@ -37,8 +37,9 @@ export interface SurpriseLabels {
   scratchTip: string;
   /** "Keep scratching · {percent} %", with `{percent}` left in it. */
   scratchProgress: string;
-  /** Painted on the surface to scratch. */
+  /** Painted on the surface to scratch: the plain invitation and the handwritten one. */
   scratchHere: string;
+  scratchByHand: string;
   /** The shortcut for whoever cannot or does not want to make the gesture. */
   showMe: string;
   /** Wraps the surprise again. */
@@ -50,6 +51,8 @@ export interface SurpriseLabels {
   /** Written on the letter that comes out of the envelope. */
   letter: string;
   ticketTitle: string;
+  /** The heading some directions give the pass instead: "Ticket · one way". */
+  ticketOneWay: string;
   ticketPassenger: string;
   ticketSeat: string;
   ticketStub: string;
@@ -63,6 +66,8 @@ export interface SurpriseLabels {
 
 interface StageSurpriseProps {
   reveal: RevealData;
+  /** Who the gift is for; a direction may write it on the letter. Empty when there is none. */
+  recipientName: string;
   /** Language of the gift: the split-flap writes in its capitals, not in the browser's. */
   locale: string;
   labels: SurpriseLabels;
@@ -92,6 +97,7 @@ const SCRATCH_HEIGHT = 460;
  */
 export function StageSurprise({
   reveal,
+  recipientName,
   locale,
   labels,
   kit,
@@ -101,6 +107,8 @@ export function StageSurprise({
 }: StageSurpriseProps) {
   const kind = SURPRISE_KIND[reveal.template];
   const word = flapWord(reveal.headline, labels.flapFallback, locale);
+  const scratchLabel =
+    kit.surprise.scratchLabel === 'hand' ? labels.scratchByHand : labels.scratchHere;
   const [state, setState] = useState<SurpriseState>(initialSurprise);
   const [flap, setFlap] = useState<FlapCell[]>(() => hiddenFlap(word));
   /** Changes when the surprise is wrapped again, to start the scratch surface anew. */
@@ -251,7 +259,7 @@ export function StageSurprise({
     const paintedContext = painted.getContext('2d');
     const maskContext = mask.getContext('2d', { willReadFrequently: true });
     if (!paintedContext || !maskContext) return;
-    kit.surprise.paintScratchSurface(paintedContext, width, height, labels.scratchHere);
+    kit.surprise.paintScratchSurface(paintedContext, width, height, scratchLabel);
 
     interface Flake {
       x: number;
@@ -355,7 +363,7 @@ export function StageSurprise({
       cancelAnimationFrame(frame);
       scratch.current = null;
     };
-  }, [kind, kit, labels.scratchHere, patch, finish, round]);
+  }, [kind, kit, scratchLabel, patch, finish, round]);
 
   const rub = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = surface.current;
@@ -418,7 +426,9 @@ export function StageSurprise({
             <div className="xfl">
               <button type="button" className="xenv" onClick={tap} aria-label={labels.openEnvelope}>
                 <span className="xe-back" />
-                <span className="xe-card">{labels.letter}</span>
+                <span className="xe-card">
+                  {kit.surprise.letter({ name: recipientName, fallback: labels.letter })}
+                </span>
                 <span className="xe-front" />
                 <span className="xe-deco" />
                 <span className="xe-flap" />

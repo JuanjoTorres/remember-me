@@ -110,12 +110,13 @@ cancelled by garbage collection. The reveal photo is included when the reveal is
 ## Gifts on the stage of the Design System
 
 `GiftExperience` first looks at `gift.artDirection`. A direction that has been rebuilt (`STAGED`; today
-`PAPER_CUT`) is rendered by `apps/web/src/features/gift-experience/StageExperience.tsx` instead of what
+`WINTER_NOTEBOOK`, the default, and `PAPER_CUT`) is rendered by `apps/web/src/features/gift-experience/StageExperience.tsx` instead of what
 this file describes: no tap-zone buttons, no `AnimatePresence`, the cards of this folder are not used.
 It is documented in `.claude/skills/frontend/references/design-system.md` ("Built in phase 2") and
 tested in `apps/web/src/features/gift-experience/StageExperience.test.tsx` and
 `apps/web/e2e/paper-cut.spec.ts`. `usePreloadMedia`, `stories.ts`, the labels and the loading on the
-server are shared by both.
+server are shared by both. **Only `MIDNIGHT_POST` gifts still get what the rest of this file describes**;
+its unit tests run through that direction.
 
 ## Decisions
 

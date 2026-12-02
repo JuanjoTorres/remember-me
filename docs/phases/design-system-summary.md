@@ -74,6 +74,15 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   compared by a test.
 - CI: both pull requests green (`verify` and `e2e`).
 
+## Phase 3: Cuaderno de Invierno
+
+- Built: the free, default direction on the stage (tag cover, polaroid, torn window, handwritten
+  postcard, "ink strokes" voice, sticky-note trivia, the four surprises, closing screen). From here on
+  every gift made in the editor is shown with the new design.
+- The recipient parts of the two existing browser flows were rewritten for the stage; the unit tests of
+  the old experience now run through `MIDNIGHT_POST`.
+- Review and CI: recorded here when the pull request is reviewed.
+
 ## Not checked by anyone
 
 - Real devices: audio on iOS Safari, scratching and dragging with a finger, safe areas.

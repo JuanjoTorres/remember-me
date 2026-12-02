@@ -39,7 +39,8 @@ function gift(template: RevealTemplate, overrides: Partial<PublicGift> = {}): Pu
   return {
     slug: 'x9k2bd7m',
     locale: 'en',
-    artDirection: 'WINTER_NOTEBOOK',
+    // The one direction not yet rebuilt on the Design System, which this experience still serves.
+    artDirection: 'MIDNIGHT_POST',
     recipientName: 'Sarah',
     senderName: 'Juan',
     watermark: true,

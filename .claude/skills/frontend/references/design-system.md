@@ -3,14 +3,13 @@
 Read this before working on the redesign of what a recipient sees after scanning the QR code: art
 directions, the stage, phases, compositions, the voice visual, trivia skins and the surprises.
 
-**Status (2026-12-02): phases 0, 1 and 2 done.** A gift whose `artDirection` is `PAPER_CUT` is shown
-on the stage of the Design System, from the cover to the end ("Built in phase 2"). The editor does not
-offer the direction yet (phase 5), so today such a gift exists only when the API is asked for it. Gifts
-in the other two directions still get the experience described in
-`.claude/skills/frontend/references/gift-experience.md` and
-`.claude/skills/frontend/references/gift-reveal.md`. What is under "Target architecture" and "Technical
-choices" and not listed as built is still a plan. Each phase updates this file: what it built moves from
-plan to fact, with real file paths.
+**Status (2026-12-02): phases 0 to 3 done.** Gifts in `WINTER_NOTEBOOK` (the free, default direction,
+so every gift made in the editor today) and in `PAPER_CUT` are shown on the stage of the Design System,
+from the cover to the end ("Built in phase 2", "Built in phase 3"). `MIDNIGHT_POST` still gets the
+experience described in `.claude/skills/frontend/references/gift-experience.md` and
+`.claude/skills/frontend/references/gift-reveal.md`. The editor does not offer a choice of direction yet
+(phase 5). What is under "Target architecture" and "Technical choices" and not listed as built is still
+a plan. Each phase updates this file: what it built moves from plan to fact, with real file paths.
 
 ## Where the design lives
 
@@ -145,6 +144,50 @@ Not built in phase 2:
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
 
+## Built in phase 3: Cuaderno de Invierno
+
+| File                                                                            | What it is                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src/features/art-directions/winter-notebook/index.tsx`                | `winterNotebookKit`: the prototype's markup for the tag of the cover, polaroid, torn window, handwritten postcard, "ink strokes" voice, sticky-note trivia and end; the scratch surface; the order of the stylesheets |
+| `apps/web/src/features/art-directions/winter-notebook/winter-notebook.css`      | Port of reference `b.css`                                                                                                                                                                                             |
+| `apps/web/src/features/art-directions/winter-notebook/extras.css`               | Hand-written: typefaces (Caveat, Libre Caslon Text, Special Elite), the prototype pages' own rules, and what a real gift needs                                                                                        |
+| `apps/web/src/features/gift-experience/directions/WinterNotebookExperience.tsx` | `StageExperience` with this kit                                                                                                                                                                                       |
+
+It reuses everything of phase 2 (`StageExperience`, `StageSurprise`, the machine, `useVoice`). What the
+direction needed and the kit contract (`apps/web/src/features/art-directions/kit.ts`) gained:
+
+- **Messages written letter by letter**: each letter is a span with its own delay; the sentence is the
+  `aria-label` of the paragraph and the letters are hidden from screen readers. Tests and browser flows
+  find such a message by its label, not by its text.
+- **The voice is drawn by the kit**: `onVoiceFrame` gets the level and the progress on every frame and
+  writes the strokes of the sheet (`voiceStrokes`); `useVoice` calls it.
+- **Words the stylesheets write** (`content: 'para ti'`, the `SÍ` / `NO` stamps of the trivia): the stage
+  hands them over as `--kd-for-you`, `--kd-yes`, `--kd-no` in the gift's language and `extras.css` uses
+  them. `DirectionTexts` carries these and the other texts only some directions print.
+- **The letter in the envelope** and **the heading of the boarding pass** are the kit's to word.
+- `b0stay` joined the exit animations the stage waits for.
+
+Compositions: `polaroid` (close-ups, portraits, and the one for long text), `window` (wide shots,
+groups), `postcard` (short text written by hand beside the photo as a stamp, and any card without a
+photo). Decisions taken where the design said nothing, for the owner to confirm:
+
+- A card without a photo is the handwritten postcard without its stamp; its right half stays the side
+  of the address.
+- The postcard is written at the size of the design while the message fits its lines, and in two
+  smaller sizes when it does not (`handwriting`). It opens with "For {name}:" instead of the prototype's
+  gendered greeting.
+- The three-photo composition and the subject cut-out are not built, as in phase 2.
+
+**Existing tests moved with the default direction.** `GiftExperience.test.tsx` now runs the old
+experience through `MIDNIGHT_POST`, the one direction that still uses it. The recipient parts of
+`gift-flow.spec.ts` and `premium-flow.spec.ts` were rewritten for the stage: taps instead of the Next and
+Back buttons, the envelope by its name, the watermark on the closing screen. What they asserted is still
+asserted, and the touch scratching of `premium-flow.spec.ts` now exercises the new scratch card with a
+finger.
+
+Seen in a browser by the author, from screenshots at 390 × 844: every memory, the four surprises from
+wrapped to prize, the end. Not seen: a 375 × 667 phone, a tablet and reduced motion in this direction.
+
 How the ported stylesheets work:
 
 - `apps/web/test/design-css.test.ts` fails if a ported file differs from the port of its reference, if a
@@ -161,7 +204,7 @@ How the ported stylesheets work:
   not in that list, so porting a direction's stylesheet cannot leave an exit unwaited.
 - The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
   orientation), the direction class, the phase, `hid`, and the state classes of the memory.
-- `a.css` is ported (phase 2); `b.css` and `c.css` come with their phases.
+- `a.css` (phase 2) and `b.css` (phase 3) are ported; `c.css` comes with its phase.
   Their keyframe names must be passed to the port together with the shared ones.
 - Measured with a temporary page (2026-12-01): tokens, aliases, motion and stage compile in the Next.js
   build into one separate stylesheet of about 7 KB gzip, loaded only where `Stage` is used.
@@ -429,7 +472,7 @@ needs `pnpm verify:infra`.
   and phase, next to the prototype running locally (done by eye; nothing is stored). The existing
   browser tests were left as they were, since they cover the other directions, and
   `apps/web/e2e/paper-cut.spec.ts` was added.
-- **Phase 3 · Cuaderno de Invierno.** Only its folder: letter-by-letter writing, tape, stamps, ink-stroke
+- **Phase 3 · Cuaderno de Invierno (done, 2026-12-02).** See "Built in phase 3". As planned: only its folder: letter-by-letter writing, tape, stamps, ink-stroke
   voice. From here on the free plan uses the new design.
 - **Phase 4 · Correo de Medianoche.** Only its folder: lines that draw themselves, iris, duotone (SVG /
   CSS filter), constellation voice.
@@ -438,8 +481,8 @@ needs `pnpm verify:infra`.
 - **Later.** Subject cut-out, multi-photo compositions, other themes (birthday, anniversary, wedding), the
   iteration 2 library.
 
-Until phase 3, gifts in `WINTER_NOTEBOOK` (and older ones) are shown with the current experience; the
-editor only offers the directions that are finished. There is no production, only staging (`CLAUDE.md`
+Since phase 3, gifts in `WINTER_NOTEBOOK` (and older ones) are shown on the stage. The editor only
+offers the directions that are finished. There is no production, only staging (`CLAUDE.md`
 section 1).
 
 ## Risks

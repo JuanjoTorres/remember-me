@@ -22,6 +22,8 @@ export const EXIT_ANIMATION_NAMES: ReadonlySet<string> = new Set(
     'msgwr',
     'hwout',
     'b0up',
+    // Holds the text of B's cover in place while its tag is pulled up: part of the exit.
+    'b0stay',
     'b4close',
   ].map((name) => `kd-${name}`),
 );

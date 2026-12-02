@@ -326,30 +326,52 @@ async function downloadsOf(page: Page, slug: string) {
   return { files: await Promise.all(texts), fonts };
 }
 
-test('a gift in another direction downloads nothing of Papel Recortado', async ({ browser }) => {
+test('each direction downloads its own look and nothing of the other', async ({ browser }) => {
   const context = await browser.newContext({ ...devices['Pixel 7'] });
-  // What is the direction's own: a rule of its stylesheet, a class of its markup, its typefaces.
-  // What is the direction's own: a rule of its stylesheets, and in its scripts the markup of its
-  // kit, of the stage and of the surprise it runs on.
-  const STYLE_MARKS = ['.th-a', '.kd-progress'];
-  const SCRIPT_MARKS = ['a10-scene', 'kd-progress', 'xe-flap'];
-  const marksIn = (files: { url: string; text: string }[], marks: string[]) =>
+  // What is only one direction's: rules of its own stylesheets, the markup of its kit in its
+  // scripts, and its typefaces. The stage and the surprise are shared by both.
+  const OWN = {
+    paper: {
+      styles: ['.a10-scene', '.rsunw'],
+      scripts: ['a10-scene', 'rsunw'],
+      fonts: /fraunces|outfit/i,
+    },
+    winter: {
+      styles: ['.b10-card', '.kd-hw-s'],
+      scripts: ['b10-card', 'kd-hw-s'],
+      fonts: /caveat|caslon|special-elite/i,
+    },
+  };
+  type Files = { url: string; text: string }[];
+  const marksIn = (files: Files, marks: string[]) =>
     marks.filter((mark) => files.some((file) => file.text.includes(mark)));
+  const stylesOf = (files: Files) => files.filter((file) => /\.css(\?|$)/.test(file.url));
+  const scriptsOf = (files: Files) => files.filter((file) => /\.js(\?|$)/.test(file.url));
 
-  // Each mark must be able to fail: a gift in the direction does download every one of them.
-  const paper = await downloadsOf(await context.newPage(), await paperCutGift());
-  const styles = paper.files.filter((file) => /\.css(\?|$)/.test(file.url));
-  const scripts = paper.files.filter((file) => /\.js(\?|$)/.test(file.url));
-  expect(marksIn(styles, STYLE_MARKS)).toEqual(STYLE_MARKS);
-  expect(marksIn(scripts, SCRIPT_MARKS)).toEqual(SCRIPT_MARKS);
-  expect(paper.fonts.some((url) => /fraunces/i.test(url))).toBe(true);
+  const paperPage = await context.newPage();
+  const paper = await downloadsOf(paperPage, await paperCutGift());
+  await expect(paperPage.getByTestId('stage')).toHaveClass(/\bth-a\b/);
+  const winterPage = await context.newPage();
+  const winter = await downloadsOf(winterPage, await defaultGift());
+  await expect(winterPage.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
+  await expect(winterPage.getByTestId('stage')).toHaveClass(/\bth-b\b/);
 
-  const page = await context.newPage();
-  const other = await downloadsOf(page, await defaultGift());
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
-  await expect(page.getByTestId('stage')).toHaveCount(0);
-  expect(other.files.length).toBeGreaterThan(0);
-  expect(marksIn(other.files, [...STYLE_MARKS, ...SCRIPT_MARKS])).toEqual([]);
-  expect(other.fonts.filter((url) => /fraunces|outfit/i.test(url))).toEqual([]);
+  // Each mark must be able to fail: a gift does download every mark of its own direction.
+  for (const [own, mine] of [
+    [OWN.paper, paper],
+    [OWN.winter, winter],
+  ] as const) {
+    expect(marksIn(stylesOf(mine.files), own.styles)).toEqual(own.styles);
+    expect(marksIn(scriptsOf(mine.files), own.scripts)).toEqual(own.scripts);
+    expect(mine.fonts.some((url) => own.fonts.test(url))).toBe(true);
+  }
+  // And none of the other's.
+  for (const [other, mine] of [
+    [OWN.winter, paper],
+    [OWN.paper, winter],
+  ] as const) {
+    expect(marksIn(mine.files, [...other.styles, ...other.scripts])).toEqual([]);
+    expect(mine.fonts.filter((url) => other.fonts.test(url))).toEqual([]);
+  }
   await context.close();
 });

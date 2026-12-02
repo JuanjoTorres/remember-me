@@ -42,12 +42,15 @@ export function useVoice({
   curve,
   stageRef,
   paused,
+  onFrame,
 }: {
   audioUrl: string;
   curve: VoiceCurve | null;
   stageRef: RefObject<HTMLElement | null>;
   /** The page is hidden or the memory is leaving: the voice stops. */
   paused: boolean;
+  /** For a direction that draws the voice itself: its level and how far it has played. */
+  onFrame?: (stage: HTMLElement, level: number, progress: number) => void;
 }): { status: VoiceStatus; toggle: () => void; seconds: number; duration: number } {
   const [status, setStatus] = useState<VoiceStatus>('idle');
   const [seconds, setSeconds] = useState(0);
@@ -102,6 +105,7 @@ export function useVoice({
       stage.style.setProperty('--a3', (signals[2] ?? 0).toFixed(3));
       stage.style.setProperty('--p', progress.toFixed(4));
       stage.style.setProperty('--rot', turn.toFixed(2));
+      onFrame?.(stage, signals[0] ?? 0, progress);
     };
     // A note that starts over, or has ended, goes back to rest. A paused one keeps where its
     // signals and its turn were, so that resuming goes on from there instead of jumping.
@@ -128,7 +132,7 @@ export function useVoice({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [status, curve, stageRef]);
+  }, [status, curve, stageRef, onFrame]);
 
   // Leaving the memory or the page stops the sound; it does not start again by itself.
   useEffect(() => {

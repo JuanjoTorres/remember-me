@@ -47,6 +47,7 @@ export interface ExperienceLabels {
  */
 const STAGED: Partial<Record<PublicGift['artDirection'], ComponentType<GiftExperienceProps>>> = {
   PAPER_CUT: dynamic(() => import('./directions/PaperCutExperience')),
+  WINTER_NOTEBOOK: dynamic(() => import('./directions/WinterNotebookExperience')),
 };
 
 interface GiftExperienceProps {

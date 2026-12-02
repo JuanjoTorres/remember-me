@@ -380,6 +380,8 @@ export const paperCutKit: DirectionKit = {
     ),
     paintScratchSurface,
     flakeColour: '#77353D',
+    scratchLabel: 'here',
     ticketHeading: ({ ticketTitle }) => ticketTitle.toUpperCase(),
+    letter: ({ fallback }) => fallback,
   },
 };

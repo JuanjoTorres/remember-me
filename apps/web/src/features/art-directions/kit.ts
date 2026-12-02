@@ -17,7 +17,28 @@ export interface KitComposition {
   photo: 'required' | 'none' | 'optional';
 }
 
+/** Texts that only some directions print, resolved in the gift's language like every other. */
+export interface DirectionTexts {
+  /** The two lines of a "handmade" rubber stamp. */
+  handmade: readonly [string, string];
+  /** Printed heading of a postcard. */
+  postcardHeading: string;
+  /** "Post · No. 5": the inscription of a postage stamp, for the card on stage. */
+  postStamp: string;
+  /** "— Luis", or empty. */
+  signature: string;
+  /**
+   * Words the prototype stylesheets write themselves, in Spanish (`content: 'para ti'`). The stage
+   * hands them over as custom properties so that a direction's own stylesheet can write them in
+   * the gift's language: the tag of the gift box, and the stamps of a right and a wrong answer.
+   */
+  forYou: string;
+  yes: string;
+  no: string;
+}
+
 export interface CoverProps {
+  texts: DirectionTexts;
   eyebrow: string;
   /** "For Ana", with the name in it when there is one. */
   forText: string;
@@ -30,6 +51,7 @@ export interface CoverProps {
 }
 
 export interface PhotoProps {
+  texts: DirectionTexts;
   composition: string;
   imageUrl: string | null;
   text: string;
@@ -69,6 +91,7 @@ export interface TriviaProps {
 }
 
 export interface EndProps {
+  texts: DirectionTexts;
   title: string;
   /** "Made with care by Luis.", or empty. */
   fromText: string;
@@ -86,6 +109,12 @@ export interface DirectionKit {
   Voice: ComponentType<VoiceProps>;
   /** Classes the stage carries while a voice note or a trivia of this direction is on it. */
   voiceClass: string;
+  /**
+   * For a direction that draws the voice itself: called on every frame of the playback with the
+   * stage, the level of the voice (0 to 1) and how far it has played (0 to 1), and with zeros when
+   * a note is at rest.
+   */
+  onVoiceFrame?: (stage: HTMLElement, level: number, progress: number) => void;
   triviaClass: string;
   Trivia: ComponentType<TriviaProps>;
   End: ComponentType<EndProps>;
@@ -103,7 +132,11 @@ export interface DirectionKit {
     ) => void;
     /** Colour of the flakes that fall while scratching. */
     flakeColour: string;
+    /** Which of the two invitations is painted on the surface: "Scratch here" or the handwritten one. */
+    scratchLabel: 'here' | 'hand';
     /** Heading of the boarding pass. */
-    ticketHeading: (labels: { ticketTitle: string }) => string;
+    ticketHeading: (labels: { ticketTitle: string; ticketOneWay: string }) => string;
+    /** What is written on the letter that comes out of the envelope. */
+    letter: (to: { name: string; fallback: string }) => string;
   };
 }

@@ -170,6 +170,11 @@ export function StageExperience({
   const cardNumber =
     memory.kind === 'card' ? gift.cards.findIndex((card) => card.id === memory.card.id) + 1 : 0;
 
+  const texts = {
+    ...labels.stage.texts,
+    postStamp: labels.stage.texts.postStamp.replace('{n}', String(cardNumber)),
+  };
+
   const chrome = (
     <>
       <div className="kd-progress" data-quiet={quiet} aria-hidden="true">
@@ -205,7 +210,13 @@ export function StageExperience({
         orientation={orientation}
         stateClassName={[stateClass, noPhoto ? 'nf' : ''].filter(Boolean).join(' ')}
         stageRef={phases.stageRef}
-        vars={{ '--fy': `${focus}%` }}
+        vars={{
+          '--fy': `${focus}%`,
+          // Quoted, as `content` needs them (see `DirectionTexts`).
+          '--kd-for-you': JSON.stringify(texts.forYou),
+          '--kd-yes': JSON.stringify(texts.yes),
+          '--kd-no': JSON.stringify(texts.no),
+        }}
         chrome={chrome}
         onFrameClick={onFrameClick}
         lang={gift.locale}
@@ -219,6 +230,7 @@ export function StageExperience({
               name={gift.recipientName}
               fromText={labels.coverFrom}
               startText={labels.coverStart}
+              texts={texts}
               onStart={next}
             />
           )}
@@ -229,6 +241,7 @@ export function StageExperience({
               text={memory.card.payload.text}
               number={cardNumber}
               ribbon={labels.stage.ribbon}
+              texts={texts}
               postcardTitle={labels.coverFor}
               postcardName={gift.recipientName}
               postcardLine={labels.stage.postcardLine.replace('{n}', String(cardNumber))}
@@ -261,6 +274,7 @@ export function StageExperience({
             <StageSurprise
               reveal={gift.reveal}
               locale={gift.locale}
+              recipientName={gift.recipientName}
               labels={labels.stage.surprise}
               kit={kit}
               leaving={leaving}
@@ -273,6 +287,7 @@ export function StageExperience({
               title={labels.stage.endTitle}
               fromText={labels.stage.endFrom}
               replayLabel={labels.replay}
+              texts={texts}
               onReplay={restart}
               watermark={
                 gift.watermark ? (
@@ -308,7 +323,13 @@ function VoiceMemory({
   onStateClass: (className: string) => void;
 }) {
   const { audioUrl, voiceCurve, caption, imageUrl } = card.payload;
-  const voice = useVoice({ audioUrl, curve: voiceCurve, stageRef, paused });
+  const voice = useVoice({
+    audioUrl,
+    curve: voiceCurve,
+    stageRef,
+    paused,
+    onFrame: kit.onVoiceFrame,
+  });
   useLayoutEffect(() => {
     onStateClass([kit.voiceClass, `st-${voice.status}`].filter(Boolean).join(' '));
   }, [kit.voiceClass, voice.status, onStateClass]);

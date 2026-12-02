@@ -1,6 +1,14 @@
 import { devices, expect, test } from '@playwright/test';
 import { PHOTO } from './fixtures';
-import { addTextCard, openPreview, recordScripts } from './helpers';
+import {
+  addTextCard,
+  openPreview,
+  recordScripts,
+  settled,
+  stageOf,
+  tapBack,
+  tapForward,
+} from './helpers';
 
 test('a creator tries everything for free, previews the gift and publishes it free; the recipient opens it; the creator deletes it', async ({
   page,
@@ -65,8 +73,9 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await page.getByRole('heading', { name: 'The surprise', exact: true }).click();
   await openPreview(page);
   await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect(page.getByText('Remember this day?')).toBeVisible();
+  await tapForward(page);
+  // Written letter by letter on the stage; read as one sentence.
+  await expect(page.getByLabel('Remember this day?')).toBeVisible();
   await expect(page.getByTestId('publish-note')).toContainText(
     'Free: it ends with “Created with kardoo.me”',
   );
@@ -148,24 +157,43 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await expect.poll(() => mediaRequests.length).toBeGreaterThan(0);
   await expect(phone.locator('img')).toHaveCount(0);
 
-  await phone.getByRole('button', { name: 'Next' }).click();
-  await expect(phone.getByText('Remember this day?')).toBeVisible();
+  // The gift moves only when the recipient taps: right goes on, left goes back.
+  await settled(phone);
+  await phone.waitForTimeout(3000);
+  await expect(phone.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
+  await tapForward(phone);
+  await expect(phone.getByLabel('Remember this day?')).toBeVisible();
   await expect(phone.locator('img')).toBeVisible();
-  await phone.getByRole('button', { name: 'Next' }).click();
+  await tapForward(phone);
   await expect(phone.getByText('Second card')).toBeVisible();
-  await phone.getByRole('button', { name: 'Back' }).click();
-  await expect(phone.getByText('Remember this day?')).toBeVisible();
-  await phone.getByRole('button', { name: 'Next' }).click();
-  await phone.getByRole('button', { name: 'Next' }).click();
+  await settled(phone);
+  await tapBack(phone);
+  await expect(phone.getByLabel('Remember this day?')).toBeVisible();
+  await tapForward(phone);
+  await expect(phone.getByText('Second card')).toBeVisible();
+  await tapForward(phone);
   await expect(phone.getByText('Third card')).toBeVisible();
-  await phone.getByRole('button', { name: 'Next' }).click();
+  await tapForward(phone);
 
-  // The surprise: free gifts open an envelope and end with the watermark
-  await expect(phone.getByText('We are going to Lisbon!')).toBeHidden();
-  await phone.getByRole('button', { name: 'Tap to open' }).click();
-  await expect(phone.getByText('We are going to Lisbon!')).toBeVisible();
-  await expect(phone.getByText('Pack light.')).toBeVisible();
+  // The surprise: free gifts open an envelope. Until it is opened nothing of it is said, and a
+  // stray tap does not leave it.
+  const envelope = phone.getByRole('button', { name: 'Open the envelope' });
+  await expect(envelope).toBeVisible();
+  await settled(phone);
+  await expect(stageOf(phone)).not.toHaveClass(/\bdone\b/);
+  await expect(phone.getByRole('status')).toBeEmpty();
+  await tapForward(phone);
+  await phone.waitForTimeout(1500);
+  await expect(envelope).toBeVisible();
+  await envelope.click({ force: true });
+  await expect(stageOf(phone)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  await expect(phone.getByRole('heading', { name: 'We are going to Lisbon!' })).toBeVisible();
+  await expect(phone.getByText('Pack light.', { exact: true })).toBeVisible();
+  await expect(phone.getByRole('status')).toHaveText('We are going to Lisbon! Pack light.');
+  // A free gift ends with the watermark, on its closing screen.
+  await tapForward(phone);
   await expect(phone.getByTestId('watermark')).toHaveText('Created with kardoo.me');
+  await expect(phone.getByRole('button', { name: 'Watch again' })).toBeVisible();
 
   // The recipient's phone never downloads the editor, the checkout or Stripe
   const shipped = await scripts();

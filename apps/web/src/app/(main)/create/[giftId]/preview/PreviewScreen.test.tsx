@@ -67,7 +67,9 @@ describe('PreviewScreen', () => {
   it('shows the experience under a banner that says it is not published', async () => {
     await renderPreview(ready());
     expect(screen.getByRole('status')).toHaveTextContent('Preview — not published yet');
-    expect(screen.getByRole('heading', { name: 'For Ana' })).toBeInTheDocument();
+    // The experience of the gift's direction is loaded on its own.
+    expect(await screen.findByRole('heading', { name: 'For Ana' })).toBeInTheDocument();
+    expect(screen.getByTestId('stage')).toHaveClass('th-b');
     expect(screen.getByRole('link', { name: 'Edit' })).toHaveAttribute(
       'href',
       `/create/${giftView().id}`,
@@ -76,7 +78,7 @@ describe('PreviewScreen', () => {
 
   it('shows the gift in the language it was written in, not in the language of the editor', async () => {
     await renderPreview(ready({ locale: 'es' }));
-    expect(screen.getByRole('heading', { name: 'Para Ana' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Para Ana' })).toBeInTheDocument();
     // The creator's own controls stay in the creator's language.
     expect(screen.getByRole('button', { name: 'Publish and get QR' })).toBeInTheDocument();
   });

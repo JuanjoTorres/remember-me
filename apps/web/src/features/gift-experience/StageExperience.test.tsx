@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { englishLabels } from '../../../test/experience-labels';
 import { GiftExperience } from './GiftExperience';
 import PaperCutExperience from './directions/PaperCutExperience';
+import WinterNotebookExperience from './directions/WinterNotebookExperience';
 
 const photo = 'https://media.test/gifts/g/photo.webp';
 const closeUp = {
@@ -364,9 +365,140 @@ describe('a gift in Papel Recortado', () => {
   });
 });
 
+describe('a gift in Cuaderno de Invierno', () => {
+  function openWinter(value: PublicGift) {
+    return render(<WinterNotebookExperience gift={value} labels={englishLabels(value)} />);
+  }
+  const winter = (overrides: Partial<PublicGift> = {}) =>
+    gift({ artDirection: 'WINTER_NOTEBOOK', ...overrides });
+
+  it('opens on its tag, in the look of the direction, with the words of its stylesheets translated', async () => {
+    openWinter(winter());
+    expect(stage()).toHaveClass('stage', 'th-b', 'on');
+    expect(stage().closest('.kd')).toHaveAttribute('data-kardoo-theme', 'winter-notebook');
+    expect(document.querySelector('.cp.b0.kraft')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');
+    expect(document.querySelector('.b0-st')).toHaveTextContent('Madeby hand');
+    expect(stage().style.getPropertyValue('--kd-for-you')).toBe('"for you"');
+    expect(stage().style.getPropertyValue('--kd-yes')).toBe('"YES"');
+    expect(stage().style.getPropertyValue('--kd-no')).toBe('"NO"');
+  });
+
+  it('shows a close-up in the polaroid, its message written letter by letter and read as one sentence', async () => {
+    openWinter(winter());
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.b1 .pola .ph.popf img')).toHaveAttribute('src', photo);
+    const message = screen.getByLabelText('Remember this day?');
+    expect(message).toHaveClass('msg', 'lt');
+    const letters = [...message.querySelectorAll('.ch')];
+    expect(letters.map((letter) => letter.textContent).join('')).toBe('Remember this day?');
+    expect(letters.every((letter) => letter.getAttribute('aria-hidden') === 'true')).toBe(true);
+    expect((letters[0] as HTMLElement).style.animationDelay).toBe('1s');
+    expect((letters[1] as HTMLElement).style.animationDelay).toBe('1.028s');
+  });
+
+  it('writes a card without a photo by hand on the postcard, greeting, lines and signature', async () => {
+    const value = winter();
+    value.cards[0] = {
+      id: 'text',
+      position: 0,
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: null, imageMeta: null, text: 'No photo of that day, but I remember.' },
+    };
+    openWinter(value);
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.b10')).toHaveClass('kd-nophoto');
+    expect(document.querySelector('.b10-ph')).toBeNull();
+    const lines = [...document.querySelectorAll('.b10-txt .hl')].map((line) => line.textContent);
+    expect(lines[0]).toBe('For Sarah:');
+    expect(lines.at(-1)).toBe('— Juan');
+    expect(lines.slice(1, -1).join(' ')).toBe('No photo of that day, but I remember.');
+    expect(screen.getByText('Postcard')).toBeInTheDocument();
+  });
+
+  it('plays its trivia on sticky notes and writes the right answer out', async () => {
+    openWinter(winter());
+    await settle();
+    await tap();
+    await tap();
+    expect(stage()).toHaveClass('tb', 'v0');
+    fireEvent.click(screen.getByRole('button', { name: 'Paris' }));
+    expect(stage()).toHaveClass('hasno');
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    expect(stage()).toHaveClass('won');
+    const written = screen.getByLabelText('Row 7!');
+    expect([...written.querySelectorAll('.ch')].map((letter) => letter.textContent).join('')).toBe(
+      'Row 7!',
+    );
+  });
+
+  it('writes the recipient on the letter of the envelope and ends on its own closing screen', async () => {
+    const value = winter({ watermark: true, reveal: { ...gift().reveal, template: 'BASIC' } });
+    openWinter(value);
+    await settle();
+    await tap();
+    await tap();
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    await tap();
+    expect(stage()).toHaveClass('xm-env');
+    expect(document.querySelector('.xe-card')).toHaveTextContent('Sarah:');
+    fireEvent.click(screen.getByRole('button', { name: 'Open the envelope' }));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(stage()).toHaveClass('done');
+    await tap();
+    expect(document.querySelector('.fin.kraft')).not.toBeNull();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+    expect(screen.getByTestId('watermark')).toHaveTextContent('Created with kardoo.me');
+  });
+
+  it('writes the voice on its sheet while it plays', async () => {
+    class FakeAudio extends EventTarget {
+      preload = '';
+      currentTime = 0;
+      duration = 4;
+      ended = false;
+      play() {
+        this.currentTime = 1;
+        return Promise.resolve();
+      }
+      pause() {
+        this.dispatchEvent(new Event('pause'));
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    const value = winter();
+    value.cards[0] = {
+      id: 'voice',
+      position: 0,
+      type: 'AUDIO_NOTE',
+      payload: {
+        audioUrl: 'https://media.test/gifts/g/voice.m4a',
+        voiceCurve: { rate: 20, levels: 'z'.repeat(80) },
+        imageUrl: null,
+        imageMeta: null,
+        caption: 'For when you miss me',
+      },
+    };
+    openWinter(value);
+    await settle();
+    await tap();
+    expect(stage()).toHaveClass('st-idle', 'nf');
+    expect(document.querySelector('.wb .lbl')).toHaveTextContent('For when you miss me');
+    // At rest nothing is written: only the dashes that wait.
+    expect(document.querySelector('.wl')).toHaveAttribute('d', '');
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
+    await act(() => vi.advanceTimersByTimeAsync(80));
+    // A quarter of the way in: ten strokes written, thirty waiting.
+    expect(document.querySelector('.wl')?.getAttribute('d')?.match(/M/g)).toHaveLength(11);
+    expect(document.querySelector('.wl2')?.getAttribute('d')?.match(/M/g)).toHaveLength(29);
+  });
+});
+
 describe('GiftExperience', () => {
   it('keeps the current experience for a direction that is not rebuilt yet', () => {
-    const value = gift({ artDirection: 'WINTER_NOTEBOOK' });
+    const value = gift({ artDirection: 'MIDNIGHT_POST' });
     render(<GiftExperience gift={value} labels={englishLabels(value)} />);
     expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');

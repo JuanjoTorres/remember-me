@@ -1,0 +1,115 @@
+/*
+ * Written by hand, next to the port of the reference stylesheet (winter-notebook.css), which is
+ * never edited. As in the other directions: the typefaces, the rules the prototype pages carried
+ * in their own <style> (B-Recorrido and Sorpresas), and what a real gift needs.
+ */
+@font-face {
+  font-family: 'Caveat';
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url('./fonts/caveat-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/libre-caslon-text-latin-400-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Libre Caslon Text';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/libre-caslon-text-latin-400-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Special Elite';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/special-elite-latin-400-normal.woff2') format('woff2');
+}
+
+/* From the <style> of the prototype pages. */
+.kd .th-b .xtip,
+.kd .th-b .xlnk button,
+.kd .th-b .xp-stub {
+  font-family: var(--mono);
+}
+.kd .th-b .xtip {
+  color: var(--fg);
+}
+.kd .th-b .xp {
+  box-shadow: 0 2px 9px rgba(29, 19, 38, 0.35);
+}
+.kd .th-b .xpt {
+  font-size: 44px;
+  font-weight: 600;
+  color: var(--acc);
+}
+.kd .th-b .xpd {
+  font-family: var(--mono);
+}
+.kd .th-b .xpm {
+  font-style: italic;
+}
+.kd .th-b .xpph {
+  border: 8px solid #f4ebdd;
+  transform: rotate(2deg);
+}
+.kd .th-b.off .xtip {
+  opacity: 0;
+}
+.kd .th-b .tapz {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+.kd .th-b .fin h2 {
+  font-weight: 600;
+}
+.kd .th-b .fin p,
+.kd .th-b .fin button {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+/* A real gift. */
+
+/* The words the reference writes in Spanish from its stylesheets, in the language of the gift. */
+.kd .th-b .xb-lid::after {
+  content: var(--kd-for-you, 'para ti');
+}
+.kd .tb .bk::after {
+  content: var(--kd-no, 'NO');
+}
+.kd .tb .ans.si .bk::after {
+  content: var(--kd-yes, 'SÍ');
+}
+
+/* A card without a photo was never designed: it is the handwritten postcard without its stamp.
+   The right half stays the side of the address, with its postmark. */
+.kd .th-b .b10.kd-nophoto .b10-ph,
+.kd .th-b .b10.kd-nophoto .b10-tp {
+  display: none;
+}
+/* The postcard is written by hand at the size of the design while the message is short; a longer
+   one is written smaller. */
+.kd .th-b .b10-txt.kd-hw-m {
+  font-size: 20px;
+  line-height: 25px;
+}
+.kd .th-b .b10-txt.kd-hw-s {
+  font-size: 16px;
+  line-height: 20px;
+}
+/* Long messages under a photo step their type down, never below what still reads. */
+.kd .th-b .msg.kd-long {
+  font-size: max(15px, var(--kd-min-message, 15px));
+  line-height: 1.38;
+}

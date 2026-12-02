@@ -51,6 +51,15 @@ export function buildExperienceLabels(
         : t('stagePostcardLineNoName', { number }),
       stampCaption: t('stageStampCaption', { number }),
       voiceAgain: t('voiceAgain'),
+      texts: {
+        handmade: [t('stageHandmade1'), t('stageHandmade2')],
+        postcardHeading: t('stagePostcardHeading'),
+        postStamp: t('stagePostStamp', { number }),
+        signature: sender ? `— ${sender}` : '',
+        forYou: t('stageForYou'),
+        yes: t('stageYes'),
+        no: t('stageNo'),
+      },
       endTitle: name ? t('endTitle', { name }) : t('endTitleNoName'),
       endFrom: sender ? t('endFrom', { name: sender }) : '',
       surprise: {
@@ -62,6 +71,7 @@ export function buildExperienceLabels(
         scratchTip: t('surpriseScratch'),
         scratchProgress: t('surpriseScratchProgress', { percent: '{percent}' }),
         scratchHere: t('revealScratch'),
+        scratchByHand: t('surpriseScratchByHand'),
         showMe: t('revealNow'),
         again: t('surpriseAgain'),
         openEnvelope: t('surpriseOpenEnvelope'),
@@ -70,6 +80,7 @@ export function buildExperienceLabels(
         tearStub: t('surpriseTearStub'),
         letter: coverFor,
         ticketTitle: t('ticketTitle'),
+        ticketOneWay: t('ticketOneWay'),
         ticketPassenger: name
           ? t('ticketPassengerLine', { passenger: t('ticketPassenger'), name })
           : t('ticketPassenger'),
