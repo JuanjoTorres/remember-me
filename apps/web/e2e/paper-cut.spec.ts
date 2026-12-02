@@ -1,6 +1,10 @@
 import { type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { PHOTO } from './fixtures';
 import { deliverPaidWebhook, lastCheckoutSession } from './helpers';
+
+/** Two seconds of generated audio, shared with the API's tests. */
+const VOICE = new URL('../../api/test/fixtures/voice.m4a', import.meta.url);
 
 const API = 'http://localhost:4000';
 const WEB = 'http://localhost:3000';
@@ -22,6 +26,8 @@ async function paperCutGift(
   artDirection: 'PAPER_CUT' | 'MIDNIGHT_POST' | 'WINTER_NOTEBOOK' = 'PAPER_CUT',
   // Texts as long as the contract allows, to see that they stay inside their place.
   full = false,
+  // A voice note with this caption, as the first card.
+  voiceCaption?: string,
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -50,6 +56,25 @@ async function paperCutGift(
     })
   ).json()) as { url: string };
 
+  if (voiceCaption !== undefined) {
+    const audio = new FormData();
+    audio.append(
+      'file',
+      new Blob([new Uint8Array(readFileSync(VOICE))], { type: 'audio/mp4' }),
+      'voice.m4a',
+    );
+    const recorded = (await (
+      await fetch(`${API}/media/audio`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${grant}` },
+        body: audio,
+      })
+    ).json()) as { url: string };
+    await edit('POST', '/cards', {
+      type: 'AUDIO_NOTE',
+      payload: { audioUrl: recorded.url, caption: voiceCaption },
+    });
+  }
   await edit('POST', '/cards', {
     type: 'PHOTO_TEXT',
     payload: { imageUrl: uploaded.url, text: 'Remember this day?' },
@@ -660,6 +685,63 @@ for (const [direction, theme] of [
     const link = (await page.getByRole('button', { name: 'Wrap it again' }).boundingBox())!;
     expect(prize.y).toBeGreaterThanOrEqual(0);
     expect(prize.y + prize.height).toBeLessThanOrEqual(link.y);
+    // Shrunk to fit, and not more than it had to be: it ends close above the link, as wide and
+    // as centred as the design has it.
+    expect(
+      Number(await page.locator('.xp').evaluate((card) => (card as HTMLElement).style.zoom)),
+    ).toBeLessThan(1);
+    expect(link.y - (prize.y + prize.height)).toBeLessThan(70);
+    const frame = (await stage(page).boundingBox())!;
+    const left = prize.x - frame.x;
+    const right = frame.x + frame.width - (prize.x + prize.width);
+    expect(Math.abs(left - right)).toBeLessThan(3);
+    await context.close();
+  });
+}
+
+for (const [direction, theme] of [
+  ['WINTER_NOTEBOOK', 'th-b'],
+  ['PAPER_CUT', 'th-a'],
+] as const) {
+  test(`the caption of a voice note reads on a short phone, short or long (${direction})`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    /** The caption on stage: its real size in pixels, how much it was shrunk, where it ends. */
+    const captionOf = async (text: string) => {
+      const page = await open(context, await paperCutGift('BASIC', direction, false, text));
+      await expect(stage(page)).toHaveClass(new RegExp(`\\b${theme}\\b`));
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      await tapForward(page);
+      const caption = page.locator('.cap');
+      await expect(caption).toHaveText(text);
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      const box = (await caption.boundingBox())!;
+      const measured = await caption.evaluate((element) => {
+        const zoom = Number((element as HTMLElement).style.zoom) || 1;
+        const scale = element.closest('.stage')!.getBoundingClientRect().width / 390;
+        return { zoom, size: parseFloat(getComputedStyle(element).fontSize) * zoom * scale };
+      });
+      await page.close();
+      return { ...measured, bottom: box.y + box.height, top: box.y };
+    };
+
+    // An ordinary caption is left as the design has it.
+    const short = await captionOf('For when you miss me');
+    expect(short.zoom).toBe(1);
+    expect(short.size).toBeGreaterThanOrEqual(13);
+    expect(short.bottom).toBeLessThanOrEqual(667);
+
+    // The longest one is shrunk only as much as it takes to end on the screen.
+    const long = await captionOf(filled('For when you miss me, listen to this again.', 140));
+    expect(long.bottom).toBeLessThanOrEqual(667);
+    expect(long.top).toBeGreaterThan(500);
+    expect(long.size).toBeGreaterThanOrEqual(8);
     await context.close();
   });
 }

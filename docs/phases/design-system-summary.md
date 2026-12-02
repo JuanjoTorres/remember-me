@@ -88,7 +88,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   out of the cover. The third: a text-only card of sixteen short lines was written off the postcard;
   texts are now measured in the browser and shrunk to fit instead of estimated. The fourth and the
   fifth: the same for a poem under a photo on a short phone and for a trivia and a prize filled to the
-  lengths the contract allows; the fit now covers every text a creator writes, in both directions. The verdict of the
+  lengths the contract allows; the fit now covers every text a creator writes, in both directions. The sixth: that last change had
+  made every voice caption unreadable on a short phone, and texts that wrap were shrunk more than
+  needed; the fit now tries each scale and measures it. The verdict of the
   last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone

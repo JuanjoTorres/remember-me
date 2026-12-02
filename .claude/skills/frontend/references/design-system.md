@@ -178,7 +178,10 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   a kit marks a text with `data-kd-fit` (empty: inside the stage; a selector: inside that ancestor, as
   the card of the postcard). When a memory is laid out, and again when its typefaces load,
   `StageExperience` measures each marked text and, only if it runs past its place, shrinks it with
-  `zoom` by just what it needs, never below `MIN_FIT`. Nothing guesses how much fits: the handwriting
+  `zoom` by just what it needs, never below `MIN_FIT`. "Just what it needs" is found by trying: a
+  smaller text has more room for each line and wraps into fewer, so each candidate scale is laid out at
+  the width the text will have and read there (`largestScale`, `heightAt`); computing it once from the
+  full-size height shrank wrapping texts too much. Nothing guesses how much fits: the handwriting
   sizes are a first choice, this is what guarantees the result. A line break also counts as a line of
   text when a composition is chosen (`weightOf`), so a poem does not get a composition for a caption;
   a text no composition holds goes to the one with the most room. In a centred column the whole column
@@ -187,7 +190,7 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   size and when the memory changes what it shows (a solved trivia writes its message). Every text of
   the creator is marked, in both kits: the message of a photo card, the writing of the postcard, the
   question, answers and message of a trivia (which share a column and give a little each), the caption
-  of a voice note, and the card of the prize, which must end above the link under it
+  of a voice note (which only has to end inside the stage: it sits at its foot), and the card of the prize, which must end above the link under it
   (`data-kd-fit-margin`). Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
   unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
@@ -207,7 +210,9 @@ Known limits: emoji were not seen on a phone (the development machine has no col
 steps of `titleSize` were chosen by eye, not measured against every name; a text of very many lines is
 shrunk down to `MIN_FIT` (45 %) and past that would still run out; `zoom` is ignored by Firefox before
 version 126, where a long text overflows as it would without the fit; blank lines are dropped on the
-postcard and kept under a photo; the handwriting is first sized by an estimate of letters per line, not measured, so a line of
+postcard and kept under a photo; line breaks are kept in the message of a card and of the prize, not in
+a trivia or a caption (single-line fields in the editor); the caption written as the heading of the
+voice sheet keeps to three lines, and is whole under the sheet; the handwriting is first sized by an estimate of letters per line, not measured, so a line of
 wide letters can run long (a word longer than a line is broken); its smallest size is 16 px, which is
 under the 15 real pixels asked of other messages on a compact screen; the rewritten browser flows use
 forced clicks on the trivia and the envelope, which move while they come in.

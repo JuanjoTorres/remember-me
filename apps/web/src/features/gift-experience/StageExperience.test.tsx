@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { englishLabels } from '../../../test/experience-labels';
 import { GiftExperience } from './GiftExperience';
+import { weightOf } from './StageExperience';
 import PaperCutExperience from './directions/PaperCutExperience';
 import WinterNotebookExperience from './directions/WinterNotebookExperience';
 
@@ -555,6 +556,16 @@ describe('a gift in Cuaderno de Invierno', () => {
     // A quarter of the way in: the stroke being written and the ten before it, twenty-nine waiting.
     expect(document.querySelector('.wl')?.getAttribute('d')?.match(/M/g)).toHaveLength(11);
     expect(document.querySelector('.wl2')?.getAttribute('d')?.match(/M/g)).toHaveLength(29);
+  });
+});
+
+describe('how much room a text asks for', () => {
+  it('counts a line for each break, however short the lines are', () => {
+    expect(weightOf('Remember this day?')).toBe(18);
+    expect(weightOf('a\nb')).toBe(3 + 36);
+    // A poem of sixteen short lines asks for more than any caption does.
+    const poem = Array.from({ length: 16 }, (_, line) => `Line ${line + 1}`).join('\n');
+    expect(weightOf(poem)).toBeGreaterThan(280);
   });
 });
 

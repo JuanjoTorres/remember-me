@@ -76,63 +76,135 @@ function inColumn(text: HTMLElement, column: HTMLElement): boolean {
 }
 
 /** Lengths of an element that `zoom` would scale with it, and that must stay where they are. */
-const PLACED = ['left', 'top', 'width'] as const;
+const PLACED = ['left', 'top'] as const;
+
+/** Steps of the search for the largest scale that fits: precise to about a hundredth. */
+const SEARCH_STEPS = 7;
+
+/** What is known of a text at its designed size, before anything is tried on it. */
+interface Measured {
+  text: HTMLElement;
+  /** Width of its box, borders and padding included. */
+  width: number;
+  /** What of that width is padding and border, which `zoom` shrinks with the text. */
+  frame: number;
+  height: number;
+  /** Where it starts within what must contain it, and where that ends; `null` in a column. */
+  top: number | null;
+  limit: number;
+  absolute: boolean;
+}
+
+/** The width to write on a text so that, shrunk to `scale`, its box is as wide as designed. */
+function widthAt(measured: Measured, scale: number): string {
+  return `${Math.max(1, measured.width / scale - measured.frame)}px`;
+}
+
+/**
+ * How tall a text is once shrunk to `scale`, in the pixels of the stage. A smaller text has more
+ * room for each of its lines, so it is laid out again at the width it will have and read there:
+ * computing it from its height at full size would shrink a text that wraps more than it needs.
+ */
+function heightAt(measured: Measured, scale: number): number {
+  measured.text.style.width = widthAt(measured, scale);
+  return measured.text.offsetHeight * scale;
+}
+
+/** The largest scale, from `MIN_FIT` to 1, at which `fits` holds; `fits` gets smaller-is-easier. */
+export function largestScale(fits: (scale: number) => boolean): number {
+  if (fits(1)) return 1;
+  let low = MIN_FIT;
+  let high = 1;
+  for (let step = 0; step < SEARCH_STEPS; step += 1) {
+    const middle = (low + high) / 2;
+    if (fits(middle)) low = middle;
+    else high = middle;
+  }
+  return low;
+}
 
 /**
  * Fits every marked text of the memory on stage. Safe to call again: it starts from scratch.
  *
- * Texts that share a column are shrunk together, by the share of their height the column is over:
- * a trivia with a long question, long answers and a long message gives a little of each.
+ * Texts that share a column are shrunk together until the column fits: a trivia with a long
+ * question, long answers and a long message gives a little of each.
  */
 export function fitTexts(stage: HTMLElement): void {
   const texts = [...stage.querySelectorAll<HTMLElement>('[data-kd-fit]')];
-  // Measured once, at their designed size: browsers disagree on whether the sizes they report
-  // for a zoomed element are zoomed, so nothing is read back after shrinking.
   for (const text of texts) {
     text.style.zoom = '';
+    text.style.removeProperty('width');
     for (const length of PLACED) text.style.removeProperty(length);
   }
-  const columns = new Map<HTMLElement, HTMLElement[]>();
-  for (const text of texts) {
-    const column = text.closest<HTMLElement>(COLUMN);
-    if (column && inColumn(text, column))
-      columns.set(column, [...(columns.get(column) ?? []), text]);
-  }
-  const shared = new Map<HTMLElement, number>();
-  for (const [column, members] of columns) {
-    const over = columnOverflow(column);
-    if (over === 0) continue;
-    const height = members.reduce((sum, text) => sum + text.offsetHeight, 0);
-    const scale = fitScale(height, height + over, height);
-    for (const text of members) shared.set(text, scale);
-  }
-
-  const scales = texts.map((text) => {
+  // Everything is read before anything is tried, at the designed size.
+  const measured = texts.map((text): Measured => {
     const selector = text.dataset.kdFit;
     const container = (selector ? text.closest<HTMLElement>(selector) : null) ?? stage;
+    const style = getComputedStyle(text);
     const bottom = bottomWithin(text, container);
     // What contains a text inside the stage has padding of its own under it (a paper label);
-    // a text may also ask for more room below, for what the design puts under it.
+    // a text may also ask for another margin, for what the design puts under it.
     const asked = Number(text.dataset.kdFitMargin);
     const margin =
       Number.isFinite(asked) && asked > 0 ? asked : container === stage ? STAGE_MARGIN : MARGIN;
-    const own =
-      bottom === null ? 1 : fitScale(text.offsetHeight, bottom, container.clientHeight - margin);
-    return Math.min(own, shared.get(text) ?? 1);
+    return {
+      text,
+      width: text.offsetWidth,
+      frame:
+        style.boxSizing === 'border-box'
+          ? 0
+          : parseFloat(style.paddingLeft) +
+            parseFloat(style.paddingRight) +
+            parseFloat(style.borderLeftWidth) +
+            parseFloat(style.borderRightWidth),
+      height: text.offsetHeight,
+      top: bottom === null ? null : bottom - text.offsetHeight,
+      limit: container.clientHeight - margin,
+      absolute: style.position === 'absolute',
+    };
   });
-  texts.forEach((text, index) => {
-    const scale = scales[index] ?? 1;
-    if (scale === 1) return;
+
+  const scales = new Map<HTMLElement, number>();
+  // Columns first: their texts give way together, by as much as the column is over.
+  const columns = new Map<HTMLElement, Measured[]>();
+  for (const one of measured) {
+    const column = one.text.closest<HTMLElement>(COLUMN);
+    if (column && inColumn(one.text, column)) {
+      columns.set(column, [...(columns.get(column) ?? []), one]);
+    }
+  }
+  for (const [column, members] of columns) {
+    const over = columnOverflow(column);
+    if (over === 0) continue;
+    const room = members.reduce((sum, one) => sum + one.height, 0) - over;
+    const scale = largestScale(
+      (candidate) => members.reduce((sum, one) => sum + heightAt(one, candidate), 0) <= room,
+    );
+    for (const one of members) scales.set(one.text, scale);
+  }
+  // Then each text against where it must end.
+  for (const one of measured) {
+    if (one.top === null) continue;
+    const { top, limit } = one;
+    const own = largestScale((candidate) => top + heightAt(one, candidate) <= limit);
+    scales.set(one.text, Math.min(own, scales.get(one.text) ?? 1));
+  }
+
+  for (const one of measured) {
+    const scale = scales.get(one.text) ?? 1;
+    one.text.style.removeProperty('width');
+    if (scale === 1) continue;
     // A text placed by the design (the writing of a postcard, the card of a prize) keeps its
-    // corner and its column: `zoom` scales those lengths too, so they are written larger by as
-    // much as it shrinks them.
-    const style = getComputedStyle(text);
-    if (style.position === 'absolute') {
+    // corner and its width: `zoom` scales those lengths too, so they are written larger by as
+    // much as it shrinks them. A text in the flow takes the width of its place by itself.
+    if (one.absolute) {
+      const style = getComputedStyle(one.text);
       for (const length of PLACED) {
         const designed = parseFloat(style[length]);
-        if (Number.isFinite(designed)) text.style.setProperty(length, `${designed / scale}px`);
+        if (Number.isFinite(designed)) one.text.style.setProperty(length, `${designed / scale}px`);
       }
+      one.text.style.width = widthAt(one, scale);
     }
-    text.style.zoom = scale.toFixed(3);
-  });
+    one.text.style.zoom = scale.toFixed(3);
+  }
 }
