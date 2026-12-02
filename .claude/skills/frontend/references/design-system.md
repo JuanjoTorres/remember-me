@@ -178,11 +178,14 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   a kit marks a text with `data-kd-fit` (empty: inside the stage; a selector: inside that ancestor, as
   the card of the postcard). When a memory is laid out, and again when its typefaces load,
   `StageExperience` measures each marked text and, only if it runs past its place, shrinks it with
-  `zoom` by just what it needs, never below `MIN_FIT`. "Just what it needs" is found by trying: a
+  `zoom` by what it needs, never below `MIN_FIT`. "Just what it needs" is found by trying: a
   smaller text has more room for each line and wraps into fewer, so each candidate scale is laid out at
   the width the text will have and read there (`largestScale`, `heightAt`); computing it once from the
   full-size height shrank wrapping texts too much. Nothing guesses how much fits: the handwriting
-  sizes are a first choice, this is what guarantees the result. A line break also counts as a line of
+  sizes are a first choice and this is what decides the result. It is close, not exact: the trial lays
+  the text out unzoomed at a wider width, and the browser's real layout under `zoom` can break a
+  borderline line once more (seen: a column 18 px over its room by the fit's own measure, absorbed by
+  the padding, nothing cut on screen). Measuring again after applying the zoom would close it. A line break also counts as a line of
   text when a composition is chosen (`weightOf`), so a poem does not get a composition for a caption;
   a text no composition holds goes to the one with the most room. In a centred column the whole column
   is fitted, not only where the text ends, since what does not fit is cut at both ends. A text placed by
@@ -209,7 +212,13 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
   gendered greeting.
 - The three-photo composition and the subject cut-out are not built, as in phase 2.
 
-Known limits: emoji were not seen on a phone (the development machine has no colour emoji font); the
+Known limits: the caption of a voice note over about 50 characters is too small to read comfortably on
+a short screen (7.5 to 9.6 real pixels), and it is the only place the whole caption is; it waits for
+the limits of "Decisions". The browser test of the caption only asserts 8 pixels for the longest one,
+so its title ("reads") says more than it proves. On a short screen a two-line end title (a very long
+name) is drawn over the "handmade" stamp. A browser without `Intl.Segmenter` (Firefox before 125)
+splits an emoji of several code points differently from the server, which React repairs on the client.
+The watermark of a free gift is in English also on a Spanish gift (as on `main`). Emoji were not seen on a phone (the development machine has no colour emoji font); the
 steps of `titleSize` were chosen by eye, not measured against every name; a text of very many lines is
 shrunk down to `MIN_FIT` (45 %) and past that would still run out; a poem on a card without a photo is
 written in the left half of the postcard only and ends at 9.6 real pixels on a 375 × 667 phone, and on
@@ -310,7 +319,10 @@ Owner decisions, 2026-12-01:
 - **Texts may be limited so that they read well** (2026-12-02). The owner prefers a limit in the
   editor to a text shrunk until it is hard to read. Not built yet; to do in its own change: a limit of
   lines for the text of a card (a 16-line poem on a card without a photo ends at 9.6 real pixels on a
-  375 × 667 phone) and shorter maxima for the prize where the fit goes below a readable size. The
+  375 × 667 phone), shorter maxima for the prize where the fit goes below a readable size, and a
+  shorter caption for a voice note: on a short screen there is room for one line under the player, so
+  a caption over about 50 characters is shrunk to between 7.5 and 9.6 real pixels (measured at 375 × 667
+  and 390 × 664; up to 45 characters it is left at 13 pixels or more). The
   limits belong in `packages/shared-types`, applied to what is saved, not to what is already stored.
 - **Navigation by tap only** (2026-12-02): the gift never advances by itself, unlike stories. The
   prototype's auto mode is not product.

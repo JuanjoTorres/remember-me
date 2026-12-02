@@ -94,7 +94,14 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   fixed card under the scratch surface and could be read in part before scratching; fixed. The owner
   then agreed to limit texts in the editor where that is what keeps them readable (not built yet). The
   eighth: that fix guessed which boxes have a fixed height and so shrank the message of every solved
-  trivia in this direction; the box now says so itself. The verdict of the
+  trivia in this direction; the box now says so itself.
+- The ninth review, on `eaa6a01`, the last code commit: `pnpm verify` green (tests 3 times, identical:
+  shared-types 27, web 262, api 230; browser flows 18 of 18) and `pnpm verify:infra` green. Verdict
+  "changes needed" for one finding: a voice caption over about 50 characters is shrunk to 7.5 to 9.6
+  real pixels on a short screen. It was not fixed in code: the owner had decided the same day that
+  texts are to be limited in the editor where fitting is not enough, so the caption joined that list
+  and the known limits (a Markdown-only change, not reviewed again). The reviewer found the rewritten
+  browser flows not weakened and the documented figures true. The verdict of the
   last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone
