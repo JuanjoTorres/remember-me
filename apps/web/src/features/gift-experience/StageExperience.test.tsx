@@ -552,7 +552,7 @@ describe('a gift in Cuaderno de Invierno', () => {
     expect(document.querySelector('.wl')).toHaveAttribute('d', '');
     fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
     await act(() => vi.advanceTimersByTimeAsync(80));
-    // A quarter of the way in: ten strokes written, thirty waiting.
+    // A quarter of the way in: the stroke being written and the ten before it, twenty-nine waiting.
     expect(document.querySelector('.wl')?.getAttribute('d')?.match(/M/g)).toHaveLength(11);
     expect(document.querySelector('.wl2')?.getAttribute('d')?.match(/M/g)).toHaveLength(29);
   });

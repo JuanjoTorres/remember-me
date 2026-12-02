@@ -76,6 +76,7 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await tapForward(page);
   // Written letter by letter on the stage; the sentence is in the page once, whole.
   await expect(page.getByText('Remember this day?')).toBeVisible();
+  await expect(page.locator('.msg.lt .ch').last()).toHaveCSS('opacity', '1', { timeout: 10_000 });
   await expect(page.getByTestId('publish-note')).toContainText(
     'Free: it ends with “Created with kardoo.me”',
   );

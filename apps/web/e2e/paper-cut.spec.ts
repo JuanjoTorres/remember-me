@@ -293,6 +293,7 @@ async function defaultGift(
   card = 'Remember this day?',
   message = '',
   names = { recipient: 'Sarah', sender: '' },
+  withPhoto = false,
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -310,7 +311,25 @@ async function defaultGift(
     expect(response.ok, `${method} ${path}`).toBe(true);
     return response.json() as Promise<{ slug: string }>;
   };
-  await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { text: card } });
+  let imageUrl: string | null = null;
+  if (withPhoto) {
+    const { grant } = (await (
+      await fetch(`${API}/gifts/${created.gift.id}`, {
+        headers: { 'x-edit-token': created.editToken },
+      })
+    ).json()) as { grant: string };
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(PHOTO)], { type: 'image/png' }), 'photo.png');
+    const uploaded = (await (
+      await fetch(`${API}/media/images`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${grant}` },
+        body: form,
+      })
+    ).json()) as { url: string };
+    imageUrl = uploaded.url;
+  }
+  await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { imageUrl, text: card } });
   await call('PATCH', '', {
     recipientName: names.recipient,
     senderName: names.sender,
@@ -456,6 +475,8 @@ test('the line breaks a creator wrote are kept, in a card and in the surprise', 
 
   await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
   await tapForward(page);
+  await expect(page.getByRole('button', { name: 'Open the envelope' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
   await page.getByRole('button', { name: 'Open the envelope' }).click({ force: true });
   await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
   // The message of the prize is drawn on three lines.
@@ -515,6 +536,51 @@ test('whatever a creator writes stays inside its place: a poem of sixteen lines,
   expect(zoom).toBeLessThan(1);
   // Not more than it had to be: the last line ends near the bottom of the card, not half-way up.
   const last = (await lines.last().boundingBox())!;
-  expect(card.y + card.height - (last.y + last.height)).toBeLessThan(60);
+  expect(card.y + card.height - (last.y + last.height)).toBeLessThan(40);
+  // And it stays in its place: under the printed heading of the card, not over it.
+  const heading = (await page.locator('.b10-h').boundingBox())!;
+  const first = (await lines.first().boundingBox())!;
+  expect(first.y).toBeGreaterThanOrEqual(heading.y + heading.height);
+  await context.close();
+});
+
+test('a poem under a photo stays whole and readable on a short phone', async ({ browser }) => {
+  // An iPhone SE: the least room there is, with the stage at its smallest scale.
+  const context = await browser.newContext({
+    viewport: { width: 375, height: 667 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  });
+  const poem = Array.from({ length: 16 }, (_, line) => `Line number ${line + 1}`).join('\n');
+  const page = await open(
+    context,
+    await defaultGift(poem, '', { recipient: 'Sarah', sender: '' }, true),
+  );
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  const message = page.locator('.msg.lt');
+  await expect(message.locator('.ch').last()).toHaveCSS('opacity', '1', { timeout: 10_000 });
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  // The composition with the most room for text, not the one its photo would otherwise get.
+  await expect(page.locator('.cp.b1 .pola')).toBeVisible();
+  await expect(message.locator('br')).toHaveCount(15);
+
+  // The photo is not pushed off the top, the last line is not past the bottom.
+  const photo = (await page.locator('.pola').boundingBox())!;
+  const text = (await message.boundingBox())!;
+  expect(photo.y).toBeGreaterThanOrEqual(0);
+  expect(text.y + text.height).toBeLessThanOrEqual(667);
+  // And it can still be read: the letters are at least 12 real pixels.
+  const size = await message.evaluate((element) => {
+    const letter = element.querySelector('.ch')!;
+    const scale = element.closest('.stage')!.getBoundingClientRect().width / 390;
+    return (
+      parseFloat(getComputedStyle(letter).fontSize) *
+      (Number((element as HTMLElement).style.zoom) || 1) *
+      scale
+    );
+  });
+  expect(size).toBeGreaterThanOrEqual(12);
   await context.close();
 });

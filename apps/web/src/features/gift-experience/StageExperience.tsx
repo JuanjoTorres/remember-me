@@ -148,8 +148,13 @@ export function StageExperience({
     void document.fonts?.ready.then(() => {
       if (live && stageRef.current) fitTexts(stageRef.current);
     });
+    // And when the stage changes size: a phone turned round, a browser bar that comes or goes.
+    const resized =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fitTexts(stage));
+    resized?.observe(stage);
     return () => {
       live = false;
+      resized?.disconnect();
     };
   }, [stageRef, mount, index]);
 

@@ -83,6 +83,12 @@ describe('the compositions of Papel Recortado', () => {
     ).toBe('arch');
   });
 
+  it('give a text that fits nowhere the composition with the most room', () => {
+    // A poem: more than any composition holds once its line breaks are counted.
+    const poems = ['a', 'b'].map((id) => card(id, 780, 'wide'));
+    expect(pickCompositions(poems, paperCutKit.compositions)).toEqual(['postcard', 'postcard']);
+  });
+
   it('show a card without a photo as the postcard', () => {
     expect(
       pickCompositions(

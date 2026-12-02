@@ -180,7 +180,12 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   `StageExperience` measures each marked text and, only if it runs past its place, shrinks it with
   `zoom` by just what it needs, never below `MIN_FIT`. Nothing guesses how much fits: the handwriting
   sizes are a first choice, this is what guarantees the result. A line break also counts as a line of
-  text when a composition is chosen (`weightOf`), so a poem does not get a composition for a caption.
+  text when a composition is chosen (`weightOf`), so a poem does not get a composition for a caption;
+  a text no composition holds goes to the one with the most room. In a centred column the whole column
+  is fitted, not only where the text ends, since what does not fit is cut at both ends. A text placed by
+  the design keeps its corner and its column while it shrinks. The fit is redone when the stage changes
+  size. Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
+  unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
 
 Compositions: `polaroid` (close-ups, portraits, and the one for long text), `window` (wide shots,
@@ -196,7 +201,8 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
 
 Known limits: emoji were not seen on a phone (the development machine has no colour emoji font); the
 steps of `titleSize` were chosen by eye, not measured against every name; a text of very many lines is
-shrunk down to `MIN_FIT` (45 %) and past that would still run out; blank lines are dropped on the
+shrunk down to `MIN_FIT` (45 %) and past that would still run out; `zoom` is ignored by Firefox before
+version 126, where a long text overflows as it would without the fit; blank lines are dropped on the
 postcard and kept under a photo; the handwriting is first sized by an estimate of letters per line, not measured, so a line of
 wide letters can run long (a word longer than a line is broken); its smallest size is 16 px, which is
 under the 15 real pixels asked of other messages on a compact screen; the rewritten browser flows use

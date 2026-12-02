@@ -86,7 +86,9 @@ export function pickCompositions(
     // considered. Not repeating the previous one comes after that, so a second long message in a
     // row repeats the composition made for long text rather than crowd another.
     const roomy = fitting.filter((spec) => card.textLength <= spec.maxText);
-    const pool = roomy.length > 0 ? roomy : fitting;
+    // A text no composition holds goes to the one with the most room for it.
+    const most = Math.max(...fitting.map((spec) => spec.maxText));
+    const pool = roomy.length > 0 ? roomy : fitting.filter((spec) => spec.maxText === most);
     const fresh = pool.filter((spec) => spec.id !== previous);
     const candidates = fresh.length > 0 ? fresh : pool;
     if (candidates.length === 0) return null;
