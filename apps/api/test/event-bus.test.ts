@@ -37,24 +37,46 @@ function accepts(host: string, port: number): Promise<boolean> {
   });
 }
 
-beforeAll(async () => {
-  redis = await new RedisContainer('redis:8-alpine').start();
-  // The container counts as started when Redis logs that it is ready, which says nothing about
-  // the port Docker publishes on this machine. On 2026-12-02 that port refused every connection
-  // for the whole file while the container ran, and each redis test spent its 30 seconds. Seen
-  // once and never reproduced: if it happens again this says so at once, with what to look at.
-  const host = redis.getHost();
-  const port = redis.getPort();
-  const deadline = Date.now() + 20_000;
-  while (!(await accepts(host, port))) {
-    if (Date.now() > deadline) {
+/** How many containers are tried before giving up, and how long each is given to be reachable. */
+const START_ATTEMPTS = 3;
+const REACHABLE_WITHIN_MS = 5000;
+
+/**
+ * Starts Redis and makes sure the port Docker publishes for it can be reached.
+ *
+ * The container counts as started when Redis logs that it is ready, which says nothing about that
+ * port. Docker Desktop on WSL2 takes the port from the same range the system gives to a server
+ * that asks for "any free port", and when a process of this machine happens to be listening on it
+ * at that moment (the HTTP servers of the other test files do, for an instant each), Docker
+ * reports the port as published and never forwards it: the container runs, Redis answers inside
+ * it, and the port refuses every connection for good. Seen twice on 2026-12-02 and reproduced by
+ * hand that day (a listener held on a port, then `docker run -p` on it). Waiting does not help,
+ * so such a container is thrown away and another one, which gets another port, is started.
+ */
+async function startReachableRedis(): Promise<StartedRedisContainer> {
+  for (let attempt = 1; ; attempt += 1) {
+    const container = await new RedisContainer('redis:8-alpine').start();
+    const [host, port] = [container.getHost(), container.getPort()];
+    const deadline = Date.now() + REACHABLE_WITHIN_MS;
+    while (Date.now() < deadline) {
+      if (await accepts(host, port)) return container;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    const id = container.getId();
+    await container.stop();
+    if (attempt === START_ATTEMPTS) {
       throw new Error(
-        `The Redis container ${redis.getId()} is running but ${host}:${port}, the port Docker ` +
-          'publishes for it, accepts no connection. This is Docker on this machine, not the event bus.',
+        `${START_ATTEMPTS} Redis containers in a row ran without their published port accepting ` +
+          `a connection (the last one ${id} on ${host}:${port}). This is Docker on this machine, ` +
+          'not the event bus.',
       );
     }
-    await new Promise((resolve) => setTimeout(resolve, 250));
+    console.warn(`Redis container ${id}: ${host}:${port} was never forwarded; starting another.`);
   }
+}
+
+beforeAll(async () => {
+  redis = await startReachableRedis();
 });
 
 afterAll(async () => {

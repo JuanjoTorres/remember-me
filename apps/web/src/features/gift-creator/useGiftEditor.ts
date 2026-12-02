@@ -47,12 +47,23 @@ export function useGiftEditor(giftId: string, editToken: string) {
     mutationFn: (action: GiftAction) => action(api),
     // One change at a time per gift: responses can never arrive out of order and overwrite newer state.
     scope: { id: `gift-${giftId}` },
-    onMutate: () => {
+    onMutate: async () => {
+      // A load on its way right now read the gift before this change: its answer must not come
+      // after the change's own and put the older gift back on screen.
+      const loading = queryClient.isFetching({ queryKey }) > 0;
+      await queryClient.cancelQueries({ queryKey });
       setFailed(false);
       setLockedScope(null);
+      return { loading };
     },
-    onSuccess: (gift) => queryClient.setQueryData(queryKey, gift),
-    onError: (error) => {
+    onSuccess: async (gift) => {
+      // The same for a load that started while the change was waiting or on its way.
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData(queryKey, gift);
+    },
+    onError: (error, _action, context) => {
+      // The change did not happen, so the load it gave up is still owed.
+      if (context?.loading) void queryClient.invalidateQueries({ queryKey });
       // The server has the last word on plan limits: its refusal opens the same upgrade sheet.
       if (isApiError(error, 'PREMIUM_REQUIRED')) {
         setUpgradeReason(

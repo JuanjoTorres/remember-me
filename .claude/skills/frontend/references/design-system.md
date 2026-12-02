@@ -3,11 +3,10 @@
 Read this before working on the redesign of what a recipient sees after scanning the QR code: art
 directions, the stage, phases, compositions, the voice visual, trivia skins and the surprises.
 
-**Status (2026-12-02): phases 0 to 4 done.** Every gift is shown on the stage of the Design System, in
+**Status (2026-12-02): phases 0 to 5 built; the wrap-up of phase 5 waits for the owner.** Every gift is shown on the stage of the Design System, in
 the look of its direction: `WINTER_NOTEBOOK` (free and default), `PAPER_CUT` and `MIDNIGHT_POST` ("Built
-in phase 2", "3" and "4"). The experience that existed before was removed in phase 4. The editor does
-not offer a choice of direction yet (phase 5), so the two paid directions exist only when the API is
-asked for them. What is under "Target architecture" and "Technical choices" and not listed as built is
+in phase 2", "3" and "4"). The experience that existed before was removed in phase 4. The editor offers
+the three directions since phase 5 ("Built in phase 5"). What is under "Target architecture" and "Technical choices" and not listed as built is
 still a plan. Each phase updates this file: what it built moves from plan to fact, with real file paths.
 
 ## Where the design lives
@@ -311,6 +310,23 @@ Left out of phase 1 on purpose:
   direction, so each direction brings its fonts in its own phase.
 - **Auto-advance** is not built and will not be: the owner chose navigation by tap only (2026-12-02).
 
+## Built in phase 5: the direction picker in the editor
+
+- `DirectionSection` (`apps/web/src/features/gift-creator/components/DirectionSection.tsx`) is section 4
+  of the editor, "The look": the three directions, the free one first, the paid ones with the `PRO`
+  badge. How it saves and what it raises is in `.claude/skills/frontend/references/gift-creator.md`
+  ("The look") and `.claude/skills/frontend/references/checkout.md` (`PICK_ART_DIRECTION`).
+- Nothing changed in the API or the contracts: `artDirection` on `PATCH /gifts/:id`, the plan check and
+  `PREMIUM_ART_DIRECTION` exist since phase 1.
+- Each direction's `swatch` (`apps/web/src/features/art-directions/directions.ts`) holds its four main
+  colours for places where its stylesheets are not loaded; `directions.test.ts` checks them against
+  `apps/web/src/features/art-directions/shared/tokens.css`.
+- The preview needed no change: it already rendered the gift in `gift.artDirection`.
+- The names and one-line descriptions of the looks in the editor (`creator.look.*`,
+  `creator.lookDescription.*`) were written by the implementation; the owner has not validated them.
+- Not done, waiting for the owner: discarding the local prototypes (only once the owner validates the
+  result).
+
 ## Technical debt (owner's decision, 2026-12-02)
 
 Known, measured, and left for later on purpose. Each item says what a recipient sees today.
@@ -573,21 +589,21 @@ and accessible names stay.
 
 ## Current to new (done: the left column no longer exists)
 
-| Current                                                             | New                                          | Action                                                            |
-| ------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------- |
-| `GiftPage`, `get-public-gift`, `labels`, `build-labels`             | Kept                                         | Pass `artDirection` and new labels (cover, end, hints) in en / es |
-| `stories.ts`                                                        | Timeline module in the engine                | Reuse; add an `end` step; an unsolved trivia still blocks         |
-| `usePreloadMedia.ts`                                                | Same                                         | Kept                                                              |
-| `GiftExperience.tsx`                                                | `Stage` + `useStagePhases` + `Chrome`        | Rewrite                                                           |
-| `PhotoTextCard`                                                     | `PhotoMemory` + compositions per direction   | Replace                                                           |
-| `AudioNoteCard`                                                     | `VoiceMemory` + `useVoiceSignal` + visual    | Replace; starts idle with the button pulsing                      |
-| `TriviaCard`                                                        | `TriviaMemory` + skin                        | Replace; keep `onSolved`                                          |
-| `Reveal.tsx`                                                        | Orchestrator                                 | Kept; picks through the registry                                  |
-| `BasicReveal`, `GiftBoxReveal`, `ScratchCardReveal`, `TicketReveal` | Machines + material per direction            | Replace; reuse `scratch.ts`                                       |
-| `RevealContent`                                                     | `PrizeCard`                                  | Replace                                                           |
-| `celebrate()` (`canvas-confetti`)                                   | CSS confetti per direction                   | Replace                                                           |
-| Watermark and "watch again" in `GiftExperience`                     | `End` screen                                 | Move                                                              |
-| `RevealSection.tsx` (editor)                                        | Plus a direction picker with the `PRO` badge | New                                                               |
+| Current                                                             | New                                        | Action                                                            |
+| ------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
+| `GiftPage`, `get-public-gift`, `labels`, `build-labels`             | Kept                                       | Pass `artDirection` and new labels (cover, end, hints) in en / es |
+| `stories.ts`                                                        | Timeline module in the engine              | Reuse; add an `end` step; an unsolved trivia still blocks         |
+| `usePreloadMedia.ts`                                                | Same                                       | Kept                                                              |
+| `GiftExperience.tsx`                                                | `Stage` + `useStagePhases` + `Chrome`      | Rewrite                                                           |
+| `PhotoTextCard`                                                     | `PhotoMemory` + compositions per direction | Replace                                                           |
+| `AudioNoteCard`                                                     | `VoiceMemory` + `useVoiceSignal` + visual  | Replace; starts idle with the button pulsing                      |
+| `TriviaCard`                                                        | `TriviaMemory` + skin                      | Replace; keep `onSolved`                                          |
+| `Reveal.tsx`                                                        | Orchestrator                               | Kept; picks through the registry                                  |
+| `BasicReveal`, `GiftBoxReveal`, `ScratchCardReveal`, `TicketReveal` | Machines + material per direction          | Replace; reuse `scratch.ts`                                       |
+| `RevealContent`                                                     | `PrizeCard`                                | Replace                                                           |
+| `celebrate()` (`canvas-confetti`)                                   | CSS confetti per direction                 | Replace                                                           |
+| Watermark and "watch again" in `GiftExperience`                     | `End` screen                               | Move                                                              |
+| Editor                                                              | `DirectionSection`, a picker with `PRO`    | New                                                               |
 
 ## Phases
 
@@ -611,13 +627,14 @@ needs `pnpm verify:infra`.
 - **Phase 4 · Correo de Medianoche (done, 2026-12-02).** See "Built in phase 4"; it also removed the
   previous experience. As planned: only its folder: lines that draw themselves, iris, duotone (SVG /
   CSS filter), constellation voice.
-- **Phase 5 · Editor and wrap-up.** Direction picker with `PRO`, preview, references updated, the owner's
-  local prototypes discarded once they validate.
+- **Phase 5 · Editor and wrap-up (built, 2026-12-02).** See "Built in phase 5". Direction picker with
+  `PRO`, preview, references updated. Left: the owner's local prototypes are discarded once they
+  validate.
 - **Later.** Subject cut-out, multi-photo compositions, other themes (birthday, anniversary, wedding), the
   iteration 2 library.
 
-Since phase 3, gifts in `WINTER_NOTEBOOK` (and older ones) are shown on the stage. The editor only
-offers the directions that are finished. There is no production, only staging (`CLAUDE.md`
+Since phase 3, gifts in `WINTER_NOTEBOOK` (and older ones) are shown on the stage. The editor offers
+the three directions. There is no production, only staging (`CLAUDE.md`
 section 1).
 
 ## Risks

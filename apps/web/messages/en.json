@@ -108,6 +108,18 @@
     "revealDetailHint": "A date, a place or a booking code.",
     "revealDetailPlaceholder": "14 March · 09:40",
     "revealImage": "Photo (optional)",
+    "lookTitle": "The look",
+    "lookHint": "How the whole gift looks. You will see it in the preview.",
+    "look": {
+      "WINTER_NOTEBOOK": "Winter Notebook",
+      "PAPER_CUT": "Paper Cut",
+      "MIDNIGHT_POST": "Midnight Post"
+    },
+    "lookDescription": {
+      "WINTER_NOTEBOOK": "Handwritten, with tape and stamps",
+      "PAPER_CUT": "Layers of paper and colour, like a collage",
+      "MIDNIGHT_POST": "Elegant and nocturnal, in green and gold"
+    },
     "missing": "Still missing: {items}",
     "missingCards": "a card",
     "missingHeadline": "the surprise",

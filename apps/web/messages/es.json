@@ -108,6 +108,18 @@
     "revealDetailHint": "Una fecha, un lugar o un código de reserva.",
     "revealDetailPlaceholder": "14 de marzo · 09:40",
     "revealImage": "Foto (opcional)",
+    "lookTitle": "El estilo",
+    "lookHint": "El aspecto de todo el regalo. Lo verás en la vista previa.",
+    "look": {
+      "WINTER_NOTEBOOK": "Cuaderno de Invierno",
+      "PAPER_CUT": "Papel Recortado",
+      "MIDNIGHT_POST": "Correo de Medianoche"
+    },
+    "lookDescription": {
+      "WINTER_NOTEBOOK": "Escrito a mano, con cinta y sellos",
+      "PAPER_CUT": "Capas de papel y color, como un collage",
+      "MIDNIGHT_POST": "Elegante y nocturno, en verde y oro"
+    },
     "missing": "Falta: {items}",
     "missingCards": "una tarjeta",
     "missingHeadline": "la sorpresa",

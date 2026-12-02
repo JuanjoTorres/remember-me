@@ -31,7 +31,8 @@ copy code: open the file they name.
   upgrade, `withGrant` for media, QR and payment calls.
 - API types come from `@remember-me/shared-types` (`z.infer`); never redeclare a contract type by hand.
 - Mobile first: `dvh` units, safe-area padding, colours and fonts only from the tokens in
-  `apps/web/src/app/globals.css`.
+  `apps/web/src/app/globals.css`. One exception: the miniatures of the art directions in the editor use
+  the gift's own colours (`swatch` in `apps/web/src/features/art-directions/directions.ts`).
 - Use `pnpm` only. Never open a `.env` file; `apps/web/.env.example` documents the variables.
 
 ## You are about to…

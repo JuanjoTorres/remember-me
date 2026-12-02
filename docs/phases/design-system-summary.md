@@ -126,7 +126,6 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
 - Real devices: audio on iOS Safari, scratching and dragging with a finger, safe areas.
 - A real screen reader.
 - Pixel fidelity with the prototype: markup, stylesheets and their order were compared, not pixels.
-- The editor's preview with a draft in Papel Recortado (the editor does not offer the direction yet).
 - The new events under the redis driver, and two API instances.
 - The 30-second limit of a detection, the release of the detector thread by its idle timer, and the
   repair job firing on its schedule.
