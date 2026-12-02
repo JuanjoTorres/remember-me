@@ -70,6 +70,7 @@ export function StageExperience({
   const index = Math.min(phases.index, memories.length - 1);
   const memory = memories[index];
   const [solved, setSolved] = useState<string[]>([]);
+  const [opened, setOpened] = useState(false);
   // What the memory on stage has told about itself. It belongs to one mount: a memory that
   // comes on starts from nothing, whatever the one before left.
   const [told, setTold] = useState({ mount: -1, stateClass: '', revealed: false });
@@ -85,15 +86,14 @@ export function StageExperience({
       })),
     [mount],
   );
-  const setRevealed = useCallback(
-    () =>
-      setTold((current) => ({
-        mount,
-        stateClass: current.mount === mount ? current.stateClass : '',
-        revealed: true,
-      })),
-    [mount],
-  );
+  const setRevealed = useCallback(() => {
+    setOpened(true);
+    setTold((current) => ({
+      mount,
+      stateClass: current.mount === mount ? current.stateClass : '',
+      revealed: true,
+    }));
+  }, [mount]);
   usePreloadMedia(memories, index, gift.reveal.imageUrl);
 
   const compositions = useMemo(() => {
@@ -108,8 +108,10 @@ export function StageExperience({
     return new Map(cards.map((card, at) => [card.id, chosen[at] ?? null]));
   }, [gift.cards, kit.compositions]);
 
-  const forward =
-    canAdvance(memories, { index, solved }) && (memory?.kind !== 'reveal' || revealed);
+  // Once opened in this visit, the surprise no longer holds anyone: coming back to it from the
+  // closing screen wraps it again to be enjoyed, but both ways out stay open.
+  const free = memory?.kind !== 'reveal' || revealed || opened;
+  const forward = canAdvance(memories, { index, solved }) && free;
   const backward = index > 0;
   const { navigate } = phases;
   const next = useCallback(() => {
@@ -120,6 +122,7 @@ export function StageExperience({
   }, [backward, navigate, index]);
   const restart = useCallback(() => {
     setSolved([]);
+    setOpened(false);
     navigate(0);
   }, [navigate]);
 
@@ -144,7 +147,7 @@ export function StageExperience({
       return;
     }
     // The surprise is a moment of its own: until it is open, a stray tap must not leave it.
-    if (memory?.kind === 'reveal' && !revealed) return;
+    if (!free) return;
     if ((event.target as Element).closest(INTERACTIVE)) return;
     const frame = event.currentTarget.getBoundingClientRect();
     if (event.clientX - frame.left < frame.width * BACK_ZONE) previous();
@@ -257,6 +260,7 @@ export function StageExperience({
           {memory.kind === 'reveal' && (
             <StageSurprise
               reveal={gift.reveal}
+              locale={gift.locale}
               labels={labels.stage.surprise}
               kit={kit}
               leaving={leaving}

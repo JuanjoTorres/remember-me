@@ -39,6 +39,10 @@ describe('surprise machine', () => {
     expect(flapWord('A weekend in Constantinople', 'SURPRISE')).toBe('SURPRISE');
     expect(flapWord('Table for two at 9', 'SURPRISE')).toBe('SURPRISE');
     expect(flapWord('', 'SURPRISE')).toBe('SURPRISE');
+    // In the capitals of the gift's language, whatever the browser's is.
+    expect(flapWord('Nos vamos a Lisboa', 'SORPRESA', 'es')).toBe('LISBOA');
+    expect(flapWord('We fly to istanbul', 'SURPRISE', 'en')).toBe('ISTANBUL');
+    expect(flapWord('istanbul', 'SURPRISE', 'tr')).toBe('İSTANBUL');
   });
 
   it('settles the letters from left to right and ends on the word', () => {

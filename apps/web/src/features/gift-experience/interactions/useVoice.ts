@@ -53,6 +53,12 @@ export function useVoice({
   const [seconds, setSeconds] = useState(0);
   const [duration, setDuration] = useState(curve ? curveDuration(curve) : 0);
   const audio = useRef<HTMLAudioElement | null>(null);
+  // Read by the frames of the animation, which must not start again when the browser learns
+  // the length of the recording half-way through it.
+  const durationRef = useRef(duration);
+  useEffect(() => {
+    durationRef.current = duration;
+  }, [duration]);
 
   useEffect(() => {
     const element = new Audio(audioUrl);
@@ -103,14 +109,16 @@ export function useVoice({
       signals = smooth(signals, levelAt(curve, at));
       turn += signals[2] * 1.4 + 0.05;
       const total =
-        Number.isFinite(element.duration) && element.duration > 0 ? element.duration : duration;
+        Number.isFinite(element.duration) && element.duration > 0
+          ? element.duration
+          : durationRef.current;
       paint(signals, total > 0 ? Math.min(1, at / total) : 0, turn);
       setSeconds((shown) => (Math.floor(at) === shown ? shown : Math.floor(at)));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [status, curve, duration, stageRef]);
+  }, [status, curve, stageRef]);
 
   // Leaving the memory or the page stops the sound; it does not start again by itself.
   useEffect(() => {

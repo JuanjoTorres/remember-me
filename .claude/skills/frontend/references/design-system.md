@@ -104,7 +104,14 @@ How it fits together:
 - Fonts: `@font-face` in `extras.css` with files in the repository (Fraunces, Outfit; OFL, latin subset),
   named as the reference names them. They load with the direction's stylesheet. This replaces the plan
   to use `next/font/local`, which would have renamed the families the ported rules ask for.
-- Measured in the browser tests: only a `PAPER_CUT` gift requests those fonts.
+- Measured in the browser tests: a gift in the default direction downloads no stylesheet, script or
+  font of Papel Recortado.
+- Consequence of hiding the stage until it is measured: its entrance animations run meanwhile. On a
+  slow phone the cover can appear part of the way through its entrance, and the `on` phase, which is
+  timed from hydration, then outlasts it (a tap in that stretch counts as a cut). Without scripts the
+  page is the background alone.
+- The surprise holds the recipient only until it is opened once in a visit; coming back to it from the
+  end wraps it again but leaves both ways out open.
 
 Decisions the design left open, taken here and for the owner to confirm:
 
@@ -121,6 +128,12 @@ Not built in phase 2:
 - The adaptive rules of the compact band beyond the scale: on a 375 × 667 phone every memory was
   checked by eye and fits, but nothing is rearranged.
 - An audit of contrast and of 44 px targets; live regions, names and the one-tap alternatives are in.
+  A change of memory is not announced to screen readers, and a focused "Next" button loses focus when
+  a trivia or the surprise disables it.
+- The scratch surface is painted once: if Outfit has not loaded by then, its label stays in the
+  fallback face. The fonts are the latin subset; other letters fall back glyph by glyph.
+- The browser test walks the envelope and one photo composition; the other surprises, the voice and
+  the other compositions are tested without stylesheets (jsdom) and were checked by eye.
 - The old experience still ships Framer Motion and `canvas-confetti` for the other two directions.
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
@@ -141,7 +154,7 @@ How the ported stylesheets work:
   not in that list, so porting a direction's stylesheet cannot leave an exit unwaited.
 - The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
   orientation), the direction class, the phase, `hid`, and the state classes of the memory.
-- The direction stylesheets (`a.css`, `b.css`, `c.css`) are not ported yet; each comes with its phase.
+- `a.css` is ported (phase 2); `b.css` and `c.css` come with their phases.
   Their keyframe names must be passed to the port together with the shared ones.
 - Measured with a temporary page (2026-12-01): tokens, aliases, motion and stage compile in the Next.js
   build into one separate stylesheet of about 7 KB gzip, loaded only where `Stage` is used.
@@ -169,7 +182,7 @@ Left out of phase 1 on purpose:
 - The current recipient experience is simple and generic: stories with a progress bar, tap zones,
   `AnimatePresence`, three card components and four reveal templates with `canvas-confetti`, about 1,400
   lines in `apps/web/src/features/gift-experience` and `apps/web/src/features/gift-reveal`.
-- `PublicGiftSchema` (`packages/shared-types/src/gifts.ts`) has no art direction, theme, focal point,
+- Before phase 1, `PublicGiftSchema` (`packages/shared-types/src/gifts.ts`) had no art direction, theme, focal point,
   photo orientation or subject cut-out.
 
 ## Gaps in the design
@@ -314,7 +327,7 @@ Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compo
 - Two cards in a row never get the same composition when another fits. Ties are settled by a hash of the
   card id, so the result is the same on the server and in the browser, whatever the order of the specs.
 - A photo without `imageMeta` (older cards) takes its turn in a plain rotation. A card without a photo
-  only gets a composition declared for text; no direction has one designed yet.
+  only gets a composition declared for text; in Papel Recortado that is the postcard without its stamp.
 - Example for A (not built): close-up of one person → arch; panorama or group → paper layers; medium
   shot → postcard. Without a subject cut-out, the pop-out shows the whole photo inside the frame.
 
@@ -355,7 +368,8 @@ RMS of a stretch of samples × 4.5, limited to 1: the gain is applied when measu
 only smooths. A recording that cannot be decoded is saved without a curve. Format in
 `.claude/skills/backend/references/contracts.md`.
 
-The recipient side (`useVoiceSignal`, the three smoothed signals) is not built.
+The recipient side is `useVoice` (`apps/web/src/features/gift-experience/interactions/useVoice.ts`):
+the three smoothed signals, written on the stage while the recording plays.
 
 The API decodes the stored recording after the upload and writes about 20 RMS levels per second on
 the card. The recipient plays the `<audio>` element and reads the curve by
@@ -403,8 +417,9 @@ needs `pnpm verify:infra`.
 - **Phase 2 · Papel Recortado (done, 2026-12-02).** See "Built in phase 2". As planned: cover, arch (pop-out with fallback), paper layers, postcard,
   "paper sun" voice, trivia tiles, the four surprises in A (from the `Sorpresas` board), end screen,
   reduced motion, accessibility. Visual verification: Playwright screenshots at 390 × 844 of every memory
-  and phase, next to the prototype running locally. The `gift-flow` and `premium-flow` browser tests
-  updated.
+  and phase, next to the prototype running locally (done by eye; nothing is stored). The existing
+  browser tests were left as they were, since they cover the other directions, and
+  `apps/web/e2e/paper-cut.spec.ts` was added.
 - **Phase 3 · Cuaderno de Invierno.** Only its folder: letter-by-letter writing, tape, stamps, ink-stroke
   voice. From here on the free plan uses the new design.
 - **Phase 4 · Correo de Medianoche.** Only its folder: lines that draw themselves, iris, duotone (SVG /

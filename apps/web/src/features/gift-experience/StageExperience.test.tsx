@@ -207,9 +207,24 @@ describe('a gift in Papel Recortado', () => {
     expect(screen.getByTestId('watermark')).toHaveTextContent('Created with kardoo.me');
     expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
 
+    // Back to the surprise from the end: wrapped again, but it holds nobody any more.
+    await key('ArrowLeft');
+    expect(stage()).toHaveClass('xm-box');
+    expect(stage()).not.toHaveClass('done');
+    await tap();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+
+    // Lived again from the start, it holds once more until it is opened.
     fireEvent.click(screen.getByRole('button', { name: 'Watch again' }));
     await settle();
     expect(screen.getByText('Tap to begin')).toBeInTheDocument();
+    await tap();
+    await tap();
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    await tap();
+    expect(stage()).toHaveClass('xm-box');
+    await tap();
+    expect(stage()).toHaveClass('xm-box');
   });
 
   it('does not take the end of a gesture for a tap', async () => {

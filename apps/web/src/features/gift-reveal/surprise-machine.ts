@@ -77,9 +77,9 @@ const FLAP_MAX = 8;
  * real gift has a headline ("We are going to Lisbon"), whose last word is the destination more
  * often than not. A headline whose last word does not fit the board gives `fallback`.
  */
-export function flapWord(headline: string, fallback: string): string {
+export function flapWord(headline: string, fallback: string, locale?: string): string {
   const last = headline.trim().split(/\s+/).pop() ?? '';
-  const letters = last.replace(/[^\p{L}]/gu, '').toLocaleUpperCase();
+  const letters = last.replace(/[^\p{L}]/gu, '').toLocaleUpperCase(locale);
   return letters.length >= FLAP_MIN && letters.length <= FLAP_MAX ? letters : fallback;
 }
 

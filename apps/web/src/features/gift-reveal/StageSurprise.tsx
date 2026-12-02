@@ -63,6 +63,8 @@ export interface SurpriseLabels {
 
 interface StageSurpriseProps {
   reveal: RevealData;
+  /** Language of the gift: the split-flap writes in its capitals, not in the browser's. */
+  locale: string;
   labels: SurpriseLabels;
   kit: DirectionKit;
   /** The surprise is leaving the stage: gestures no longer count. */
@@ -82,6 +84,7 @@ const SCRATCH_HEIGHT = 460;
  */
 export function StageSurprise({
   reveal,
+  locale,
   labels,
   kit,
   leaving,
@@ -89,7 +92,7 @@ export function StageSurprise({
   onRevealed,
 }: StageSurpriseProps) {
   const kind = SURPRISE_KIND[reveal.template];
-  const word = flapWord(reveal.headline, labels.flapFallback);
+  const word = flapWord(reveal.headline, labels.flapFallback, locale);
   const [state, setState] = useState<SurpriseState>(initialSurprise);
   const [flap, setFlap] = useState<FlapCell[]>(() => hiddenFlap(word));
   /** Changes when the surprise is wrapped again, to start the scratch surface anew. */

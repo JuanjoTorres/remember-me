@@ -119,6 +119,13 @@ test('a recipient lives a gift in Papel Recortado from the cover to the end, at 
   await tapForward(page);
   await expect(page.getByText('Remember this day?')).toBeVisible();
   await expect(page.locator('.ph img')).toHaveAttribute('src', /\/gifts\/.+\.webp$/);
+  // The message sits on the screen. Whatever the composition, it only does when the stylesheets
+  // reach the page in the order of the design: loaded the other way round it lands below it.
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  const message = (await page.getByText('Remember this day?').boundingBox())!;
+  expect(message.x).toBeGreaterThanOrEqual(0);
+  expect(message.x + message.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(message.y + message.height).toBeLessThanOrEqual(page.viewportSize()!.height);
   // A tap on the left goes back, and forward again.
   await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
   await page.mouse.click(30, 60);
@@ -195,26 +202,68 @@ test('the stage fits a short phone without being cut on either side, and is neve
   await context.close();
 });
 
-test('only a gift in Papel Recortado downloads its typefaces', async ({ browser }) => {
-  const slug = await paperCutGift();
-  const context = await browser.newContext({ ...devices['Pixel 7'] });
-  const page = await context.newPage();
+/** A published gift in the default direction, which is free: no payment involved. */
+async function defaultGift(): Promise<string> {
+  const created = (await (
+    await fetch(`${API}/gifts`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ locale: 'en' }),
+    })
+  ).json()) as { gift: { id: string }; editToken: string };
+  const call = async (method: string, path: string, body?: object) => {
+    const response = await fetch(`${API}/gifts/${created.gift.id}${path}`, {
+      method,
+      headers: { 'Content-Type': 'application/json', 'x-edit-token': created.editToken },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    expect(response.ok, `${method} ${path}`).toBe(true);
+    return response.json() as Promise<{ slug: string }>;
+  };
+  await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { text: 'Remember this day?' } });
+  await call('PATCH', '', { recipientName: 'Sarah', reveal: { headline: 'Lisbon' } });
+  return (await call('POST', '/publish')).slug;
+}
+
+/** Everything a page downloads: stylesheets and scripts with their text, and the fonts by URL. */
+async function downloadsOf(page: Page, slug: string) {
+  const texts: Promise<{ url: string; text: string }>[] = [];
   const fonts: string[] = [];
-  page.on('request', (request) => {
-    if (/\.woff2(\?|$)/.test(request.url())) fonts.push(request.url());
+  page.on('response', (response) => {
+    const url = response.url();
+    if (/\.woff2(\?|$)/.test(url)) fonts.push(url);
+    if (/\.(css|js)(\?|$)/.test(url)) {
+      texts.push(response.text().then((text) => ({ url, text })));
+    }
   });
   await page.goto(`/${slug}`);
-  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
-  expect(fonts.some((url) => /fraunces/i.test(url))).toBe(true);
+  await page.waitForLoadState('networkidle');
+  return { files: await Promise.all(texts), fonts };
+}
 
-  // The home page, like any page that is not this gift, asks for none of its typefaces.
-  const other = await context.newPage();
-  const elsewhere: string[] = [];
-  other.on('request', (request) => {
-    if (/fraunces|outfit/i.test(request.url())) elsewhere.push(request.url());
-  });
-  await other.goto('/');
-  await other.waitForLoadState('networkidle');
-  expect(elsewhere).toEqual([]);
+test('a gift in another direction downloads nothing of Papel Recortado', async ({ browser }) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  // What is the direction's own: a rule of its stylesheet, a class of its markup, its typefaces.
+  const ofTheDirection = (text: string) => text.includes('.th-a') || text.includes('a10-scene');
+
+  // The check must be able to fail: a gift in the direction does download all of it.
+  const paper = await downloadsOf(await context.newPage(), await paperCutGift());
+  expect(
+    paper.files.filter((file) => file.url.endsWith('.css') && ofTheDirection(file.text)),
+  ).not.toEqual([]);
+  expect(
+    paper.files.filter((file) => file.url.endsWith('.js') && ofTheDirection(file.text)),
+  ).not.toEqual([]);
+  expect(paper.fonts.some((url) => /fraunces/i.test(url))).toBe(true);
+
+  const page = await context.newPage();
+  const other = await downloadsOf(page, await defaultGift());
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('For Sarah');
+  await expect(page.getByTestId('stage')).toHaveCount(0);
+  expect(other.files.length).toBeGreaterThan(0);
+  expect(other.files.filter((file) => ofTheDirection(file.text)).map((file) => file.url)).toEqual(
+    [],
+  );
+  expect(other.fonts.filter((url) => /fraunces|outfit/i.test(url))).toEqual([]);
   await context.close();
 });
