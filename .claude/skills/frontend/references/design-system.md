@@ -83,8 +83,9 @@ both measured by the API after the upload (`.claude/skills/backend/references/me
 
 How it fits together:
 
-- `GiftExperience` picks by `gift.artDirection`: a direction in its `STAGED` table is loaded with
-  `next/dynamic`; any other gets the current experience. Recipient page and editor preview share it.
+- `GiftExperience` picks by `gift.artDirection`: each direction, in its `DIRECTIONS` table, is loaded
+  with `next/dynamic`. Recipient page and editor preview share it. (In phase 2 the table held one
+  direction and the others got the previous experience, which no longer exists.)
 - **Navigation is by tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the
   left third of the frame goes back, anywhere else forward; arrow keys and two buttons (`kd-nav`, visible
   only on keyboard focus) do the same. A click on a button, link or canvas is not a tap, and neither is
@@ -139,7 +140,8 @@ Not built in phase 2:
 - The browser tests walk the envelope, the scratch card, the boarding pass and one photo composition;
   the gift box, the voice and the other compositions are tested without stylesheets (jsdom) and were
   checked by eye.
-- The old experience still ships Framer Motion and `canvas-confetti` for `MIDNIGHT_POST`.
+- (Closed in phase 4: Framer Motion and `canvas-confetti` left the recipient path with the previous
+  experience.)
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
 
@@ -335,7 +337,23 @@ Known, measured, and left for later on purpose. Each item says what a recipient 
    caption under a title that says it "reads"; clicks on pieces that are still moving are forced.
 7. **A browser without `Intl.Segmenter`** (Firefox before 125) splits an emoji of several code points
    differently from the server; React repairs it on the client.
-8. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
+8. From the review of phase 4:
+   - nothing asserts any more that the experience is the `main` landmark of the recipient page and a
+     plain `div` when `embedded` in the preview (the removed tests did; the behaviour is in
+     `StageExperience`);
+   - nothing enforces that Framer Motion and `canvas-confetti` stay off the recipient path: it was
+     checked by hand on the build, and the shared `Sheet` imports Framer Motion;
+   - the caption of a voice note now uses the whole foot of the stage (its margin went from 4 px to
+     none, in the three directions, so that an ordinary caption is not shrunk in Correo de Medianoche):
+     on a short phone a long one ends flush with the bottom of the screen;
+   - in Correo de Medianoche a wrong answer and the answers not picked are not dimmed: the entrance
+     animation of the reference holds them at full opacity. Ported as it is; the owner decides whether
+     to depart from the reference;
+   - which composition a photo gets depends on whether its measurement arrived before the gift was
+     opened, so the browser walk of a direction does not always exercise the same one;
+   - small leftovers in code comments and one dead rule (a comment of the kit contract on the wrong
+     field, an example path in the boundaries test, a rule that hides an element never rendered).
+9. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
    contrast and 44 px targets, and the prize being in the accessibility tree twice once revealed.
 
 ## Starting point
@@ -622,7 +640,7 @@ section 1).
 - `art-directions` is on the recipient path: the import rule in `apps/web/eslint.config.mjs` and
   `apps/web/test/recipient-boundaries.test.ts` cover it. It imports nothing from other features;
   `gift-experience` and `gift-reveal` import it.
-- A new direction: a folder with its kit, its port in `PORTED`, an entry in `STAGED`
+- A new direction: a folder with its kit, its port in `PORTED`, an entry in `DIRECTIONS`
   (`apps/web/src/features/gift-experience/GiftExperience.tsx`) and a file in the `directions` folder of
   `gift-experience`. Its stylesheets are imported by the kit, in the prototype's order.
 - A reference stylesheet changed or a new one is ported: add it to `PORTED` in

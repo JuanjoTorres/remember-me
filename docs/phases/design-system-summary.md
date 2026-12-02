@@ -113,7 +113,13 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   "constellation" voice, wax-seal trivia, the four surprises, closing screen).
 - Removed: the experience that existed before the Design System, which no direction used any more,
   with its tests and four messages. Framer Motion and `canvas-confetti` left the recipient path.
-- Review and CI: recorded here when the pull request is reviewed.
+- Review, on `fc3a697`, the last code commit: `pnpm verify` green (tests 3 times, identical:
+  shared-types 27, web 257, api 230; browser flows 21 of 21) and `pnpm verify:infra` green. The reviewer
+  checked by hand that neither Framer Motion nor `canvas-confetti` is in any chunk of the gift page, and
+  the kit's markup against the prototype, class by class. It found no functional defect and no
+  regression, and judged the deleted tests legitimate (each tested only removed code). Verdict "changes
+  needed" for one thing: sentences of the reference that the change had made false. They were corrected
+  in a Markdown-only commit, not reviewed again; its other findings joined the technical debt.
 
 ## Not checked by anyone
 
