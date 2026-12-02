@@ -289,7 +289,7 @@ test('the stub of the boarding pass springs back from a short pull and tears off
 });
 
 /** A published gift in the default direction, which is free: no payment involved. */
-async function defaultGift(): Promise<string> {
+async function defaultGift(card = 'Remember this day?', message = ''): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
       method: 'POST',
@@ -306,8 +306,8 @@ async function defaultGift(): Promise<string> {
     expect(response.ok, `${method} ${path}`).toBe(true);
     return response.json() as Promise<{ slug: string }>;
   };
-  await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { text: 'Remember this day?' } });
-  await call('PATCH', '', { recipientName: 'Sarah', reveal: { headline: 'Lisbon' } });
+  await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { text: card } });
+  await call('PATCH', '', { recipientName: 'Sarah', reveal: { headline: 'Lisbon', message } });
   return (await call('POST', '/publish')).slug;
 }
 
@@ -386,9 +386,27 @@ test('a gift in the direction not rebuilt yet keeps the previous experience and 
   const midnight = await downloadsOf(page, await paperCutGift('BASIC', 'MIDNIGHT_POST'));
   await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
   await expect(page.getByTestId('stage')).toHaveCount(0);
-  // Its own way of moving: buttons, not taps on a stage.
+  // Its own way of moving, walked from end to end: buttons, not taps on a stage.
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('Remember this day?')).toBeVisible();
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
+  await page.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  // The trivia holds the way until it is solved.
+  await expect(page.getByText('Where did we meet?')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Paris' }).click();
+  await expect(page.getByText('Not quite. Try again.')).toBeVisible();
+  await page.getByRole('button', { name: 'Lisbon' }).click();
+  await page.getByRole('button', { name: /Continue/ }).click();
+  // The envelope, then the surprise; paid, so without a watermark.
+  await expect(page.getByText('We are going to Lisbon')).toBeHidden();
+  await page.getByRole('button', { name: 'Tap to open' }).click();
+  await expect(page.getByText('We are going to Lisbon')).toBeVisible();
+  await expect(page.getByText('Pack light.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Watch again' })).toBeVisible();
+  await expect(page.getByTestId('watermark')).toHaveCount(0);
 
   // Nothing of the stage, of its surprise or of either rebuilt direction; none of their typefaces.
   const STAGE_MARKS = ['kd-progress', 'xe-flap', 'a10-scene', 'b10-card', '.kd-frame', '.th-b'];
@@ -408,5 +426,41 @@ test('a gift in the direction not rebuilt yet keeps the previous experience and 
       mark,
     ).toBe(true);
   }
+  await context.close();
+});
+
+test('the line breaks a creator wrote are kept, in a card and in the surprise', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await open(
+    context,
+    await defaultGift('Te quiero mucho\nSegunda línea', 'Line one\nLine two\nLine three'),
+  );
+  await expect(stage(page)).toHaveClass(/\bth-b\b/);
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  // A card without a photo is written by hand: one line of the creator, one line on the card.
+  await expect(page.locator('.b10-txt .hl', { hasText: 'Te quiero mucho' })).toBeVisible();
+  const lines = await page.locator('.b10-txt .hl').allTextContents();
+  expect(lines).toContain('Te quiero mucho');
+  expect(lines).toContain('Segunda línea');
+
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await tapForward(page);
+  await page.getByRole('button', { name: 'Open the envelope' }).click({ force: true });
+  await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  // The message of the prize is drawn on three lines.
+  const message = page.locator('.xpm');
+  await expect(message).toHaveCSS('white-space', 'pre-line');
+  expect(await message.evaluate((element) => (element as HTMLElement).innerText)).toBe(
+    'Line one\nLine two\nLine three',
+  );
+  const drawn = await message.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(drawn).toBe(3);
   await context.close();
 });

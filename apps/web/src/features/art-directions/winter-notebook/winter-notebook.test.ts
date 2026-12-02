@@ -38,22 +38,45 @@ describe('Cuaderno de Invierno', () => {
     expect(handwrittenLines('   ', 10)).toEqual([]);
   });
 
+  it('keeps the lines a creator broke', () => {
+    expect(handwrittenLines('First line\nSecond line here\r\n\nLast', 40)).toEqual([
+      'First line',
+      'Second line here',
+      'Last',
+    ]);
+  });
+
   it('writes the postcard at the size of the design while it fits, and smaller when it does not', () => {
-    const short = handwriting('Here it snows since Tuesday and I think of you.', 2);
+    const short = handwriting(
+      'For Ana:',
+      'Here it snows since Tuesday and I think of you.',
+      '— Luis',
+    );
     expect(short.className).toBe('');
-    expect(short.lines.length).toBeLessThanOrEqual(4);
-    const medium = handwriting('A longer message. '.repeat(6).trim(), 2);
+    expect(short.lines[0]).toBe('For Ana:');
+    expect(short.signature).toEqual(['— Luis']);
+    expect(short.lines.length + short.signature.length).toBeLessThanOrEqual(6);
+
+    const medium = handwriting('For Ana:', 'A longer message. '.repeat(6).trim(), '— Luis');
     expect(medium.className).toBe('kd-hw-m');
-    const long = handwriting(
-      'The longest message a card may carry. '.repeat(8).trim().slice(0, 280),
-      2,
-    );
+
+    const text = 'The longest message a card may carry. '.repeat(8).trim().slice(0, 280);
+    const long = handwriting('For Ana:', text, '— Luis');
     expect(long.className).toBe('kd-hw-s');
-    // Even the longest stays within the lines the card has.
-    expect(long.lines.length + 2).toBeLessThanOrEqual(13);
-    expect(long.lines.join(' ')).toBe(
-      'The longest message a card may carry. '.repeat(8).trim().slice(0, 280).replace(/\s+/g, ' '),
-    );
+    // Even the longest stays within the lines the card has, and loses nothing.
+    expect(long.lines.length + long.signature.length).toBeLessThanOrEqual(13);
+    expect(long.lines.slice(1).join(' ')).toBe(text.replace(/\s+/g, ' '));
+  });
+
+  it('gives a long name the lines it needs, in the greeting and in the signature', () => {
+    const name = 'María de los Ángeles Fernández-Villaverde';
+    const written = handwriting(`For ${name}:`, 'See you soon.', `— ${name}`);
+    expect(written.lines.length).toBeGreaterThan(2);
+    expect(written.signature.length).toBeGreaterThan(1);
+    expect(written.lines.join(' ')).toBe(`For ${name}: See you soon.`);
+    expect(written.signature.join(' ')).toBe(`— ${name}`);
+    // A size is chosen with those lines counted.
+    expect(written.className).not.toBe('');
   });
 
   it('writes the voice from left to right: strokes as tall as it was loud, dashes for what is left', () => {

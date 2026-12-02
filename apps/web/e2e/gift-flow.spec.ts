@@ -163,6 +163,9 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await expect(phone.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
   await tapForward(phone);
   await expect(phone.getByText('Remember this day?')).toBeVisible();
+  // Written letter by letter: what the recipient reads is there once the last letter is.
+  await expect(phone.locator('.msg.lt .ch').last()).toHaveCSS('opacity', '1', { timeout: 10_000 });
+  await expect(phone.locator('.msg.lt .ch')).toHaveCount('Remember this day?'.length);
   await expect(phone.locator('img')).toBeVisible();
   await tapForward(phone);
   await expect(phone.getByText('Second card')).toBeVisible();

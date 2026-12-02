@@ -179,6 +179,9 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   await laptop.keyboard.press('ArrowRight');
   await expect(laptop.getByText('Do you remember?')).toBeVisible();
   await laptop.keyboard.press('ArrowRight');
+  // The notes are still coming in: a click is only sure to land once they have settled.
+  await expect(laptop.getByText('Where did we meet?')).toBeVisible();
+  await settled(laptop);
   await laptop.getByRole('button', { name: 'Porto' }).click({ force: true });
   await expect(stageOf(laptop)).toHaveClass(/\bwon\b/);
   await laptop.keyboard.press('ArrowRight');

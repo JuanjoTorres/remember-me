@@ -122,3 +122,23 @@
   font-size: max(15px, var(--kd-min-message, 15px));
   line-height: 1.38;
 }
+
+/* A long name steps a title down instead of running out of its place; a word longer than a line
+   is broken. The design was drawn with short names. */
+.kd .th-b h1.kd-title-m,
+.kd .th-b .fin h2.kd-title-m {
+  font-size: 48px;
+  overflow-wrap: anywhere;
+}
+.kd .th-b h1.kd-title-s,
+.kd .th-b .fin h2.kd-title-s {
+  font-size: 32px;
+  overflow-wrap: anywhere;
+}
+/* The end title keeps clear of the stamp above it. */
+.kd .th-b .fin h2.kd-title-m {
+  font-size: 34px;
+}
+.kd .th-b .fin h2.kd-title-s {
+  font-size: 26px;
+}

@@ -18,6 +18,7 @@ import '../shared/surprises.css';
 import '../shared/voice.css';
 import '../shared/stage.css';
 import './extras.css';
+import { titleSize } from '../text';
 
 /**
  * A · Papel Recortado. The markup is the prototype's (`A-Recorrido` and `Sorpresas`), class by
@@ -80,7 +81,7 @@ function Cover({ eyebrow, forText, name, fromText, startText, onStart }: CoverPr
         <div className="star sp" />
       </div>
       <p className="k d3 eye">{eyebrow}</p>
-      <h1 className="k d4 disp">
+      <h1 className={`k d4 disp ${titleSize(forText)}`.trim()}>
         <WithName text={forText} name={name} />
       </h1>
       {fromText && <p className="k d5">{fromText}</p>}
@@ -155,7 +156,7 @@ function Postcard({
             <div className="abs k pp d5 a10-t2" />
             <div className="abs k up d5 a10-sn" />
           </div>
-          <p className="abs disp a10-ttl k d6">
+          <p className={`abs disp a10-ttl k d6 ${titleSize(postcardTitle)}`.trim()}>
             <WithName text={postcardTitle} name={postcardName} />
           </p>
           <i className="abs a10-ln k fd d7" />
@@ -290,7 +291,7 @@ function End({ title, fromText, replayLabel, onReplay, watermark }: EndProps) {
       <div className="abs k pp a0-st" style={{ left: 160, top: 230 }}>
         <div className="star sp" />
       </div>
-      <h2 className="k d2">{title}</h2>
+      <h2 className={`k d2 ${titleSize(title)}`.trim()}>{title}</h2>
       {fromText && <p className="k d3">{fromText}</p>}
       <button type="button" className="k d5" onClick={onReplay}>
         {replayLabel}

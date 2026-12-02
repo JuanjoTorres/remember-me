@@ -99,3 +99,26 @@
   font-size: max(15px, var(--kd-min-message, 15px));
   line-height: 1.38;
 }
+
+/* A long name steps a title down instead of running out of its place; a word longer than a line
+   is broken. The design was drawn with short names. */
+.kd .th-a h1.kd-title-m,
+.kd .th-a .fin h2.kd-title-m,
+.kd .th-a .a10-ttl.kd-title-m {
+  font-size: 42px;
+  overflow-wrap: anywhere;
+}
+.kd .th-a h1.kd-title-s,
+.kd .th-a .fin h2.kd-title-s,
+.kd .th-a .a10-ttl.kd-title-s {
+  font-size: 30px;
+  overflow-wrap: anywhere;
+}
+.kd .th-a .fin h2.kd-title-m,
+.kd .th-a .a10-ttl.kd-title-m {
+  font-size: 32px;
+}
+.kd .th-a .fin h2.kd-title-s,
+.kd .th-a .a10-ttl.kd-title-s {
+  font-size: 24px;
+}

@@ -109,3 +109,10 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* A creator's line breaks are kept: in a message under a composition and in the message of the
+   prize. (Directions that write a message letter by letter break it themselves.) */
+.kd .msg,
+.kd .xpm {
+  white-space: pre-line;
+}

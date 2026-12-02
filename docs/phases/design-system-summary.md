@@ -81,7 +81,11 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   every gift made in the editor is shown with the new design.
 - The recipient parts of the two existing browser flows were rewritten for the stage; the unit tests of
   the old experience now run through `MIDNIGHT_POST`.
-- Review and CI: recorded here when the pull request is reviewed.
+- Reviews: the first two asked for changes, all fixed. The first: a long handwritten postcard wrote
+  its signature before its greeting and lingered on leaving, and a rewritten browser assertion was
+  weaker than the one it replaced. The second: the line breaks a creator types were no longer shown
+  (a regression for every default gift), emoji of several code points were split, and long names ran
+  out of the cover. The verdict of the last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone
 

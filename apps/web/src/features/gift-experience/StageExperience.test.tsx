@@ -402,6 +402,36 @@ describe('a gift in Cuaderno de Invierno', () => {
     expect((letters[1] as HTMLElement).style.animationDelay).toBe('1.028s');
   });
 
+  it('keeps the line breaks and the emoji a creator wrote, letter by letter', async () => {
+    const value = winter();
+    value.cards[0] = {
+      id: 'photo',
+      position: 0,
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: photo, imageMeta: closeUp, text: 'Te quiero ❤️\nSiempre 👨‍👩‍👧' },
+    };
+    openWinter(value);
+    await settle();
+    await tap();
+    const message = document.querySelector('.cp.b1 .msg.lt')!;
+    // One break where the creator made one; each emoji in one piece.
+    expect(message.querySelectorAll('br')).toHaveLength(1);
+    const letters = [...message.querySelectorAll('.ch')].map((letter) => letter.textContent);
+    expect(letters).toContain('❤️');
+    expect(letters).toContain('👨‍👩‍👧');
+    expect(letters).not.toContain('\n');
+    expect(message.querySelector('.kd-sr')).toHaveTextContent('Te quiero ❤️ Siempre 👨‍👩‍👧');
+  });
+
+  it('steps the titles down for long names', async () => {
+    const value = winter({
+      recipientName: 'María de los Ángeles Fernández-Villa',
+      senderName: 'Juan',
+    });
+    openWinter(value);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass('kd-title-s');
+  });
+
   it('writes a card without a photo by hand on the postcard, greeting, lines and signature', async () => {
     const value = winter();
     value.cards[0] = {

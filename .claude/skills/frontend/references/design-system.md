@@ -168,6 +168,12 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   hands them over as `--kd-for-you`, `--kd-yes`, `--kd-no` in the gift's language and `extras.css` uses
   them. `DirectionTexts` carries these and the other texts only some directions print.
 - **The letter in the envelope** and **the heading of the boarding pass** are the kit's to word.
+- **What a creator really writes** (`apps/web/src/features/art-directions/text.ts`, used by both kits):
+  line breaks are kept (a `<br>` among the letters, a new handwritten line on the postcard,
+  `white-space: pre-line` on plain messages and on the message of the prize); a message is split by
+  grapheme, so an emoji made of several code points stays in one piece (`graphemes`); and a long name
+  steps the titles down (`titleSize`) and takes the lines it needs in the greeting and the signature of
+  the postcard. The design was drawn with short names and one-line texts.
 - `b0stay` joined the exit animations the stage waits for.
 
 Compositions: `polaroid` (close-ups, portraits, and the one for long text), `window` (wide shots,
@@ -181,7 +187,8 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
   gendered greeting.
 - The three-photo composition and the subject cut-out are not built, as in phase 2.
 
-Known limits: the handwriting is sized by an estimate of letters per line, not measured, so a line of
+Known limits: emoji were not seen on a phone (the development machine has no colour emoji font); the
+steps of `titleSize` were chosen by eye, not measured against every name; the handwriting is sized by an estimate of letters per line, not measured, so a line of
 wide letters can run long (a word longer than a line is broken); its smallest size is 16 px, which is
 under the 15 real pixels asked of other messages on a compact screen; the rewritten browser flows use
 forced clicks on the trivia and the envelope, which move while they come in.

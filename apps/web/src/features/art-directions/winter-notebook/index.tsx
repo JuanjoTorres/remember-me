@@ -18,6 +18,7 @@ import '../shared/surprises.css';
 import '../shared/voice.css';
 import '../shared/stage.css';
 import './extras.css';
+import { graphemes, titleSize } from '../text';
 
 /**
  * B · Cuaderno de Invierno. The markup is the prototype's (`B-Recorrido` and `Sorpresas`), class by
@@ -45,20 +46,26 @@ export function letterStep(length: number): number {
  * anything else that reads the text of the page).
  */
 function Letters({ text, start }: { text: string; start: number }) {
-  const step = letterStep(text.length);
+  const letters = graphemes(text);
+  const step = letterStep(letters.length);
   return (
     <>
       <span className="kd-sr">{text}</span>
-      {[...text].map((letter, index) => (
-        <span
-          key={index}
-          className="ch"
-          aria-hidden="true"
-          style={{ animationDelay: `${(start + index * step).toFixed(3)}s` }}
-        >
-          {letter}
-        </span>
-      ))}
+      {letters.map((letter, index) =>
+        // A line the creator broke is broken here too.
+        letter === '\n' || letter === '\r\n' ? (
+          <br key={index} aria-hidden="true" />
+        ) : (
+          <span
+            key={index}
+            className="ch"
+            aria-hidden="true"
+            style={{ animationDelay: `${(start + index * step).toFixed(3)}s` }}
+          >
+            {letter}
+          </span>
+        ),
+      )}
     </>
   );
 }
@@ -95,7 +102,7 @@ function Cover({ eyebrow, forText, fromText, startText, onStart, texts }: CoverP
         <div className="abs b0-hole" />
         <div className="abs b0-txt">
           <p className="eye k fd d5">{eyebrow}</p>
-          <h1 className="k hw d6">{forText}</h1>
+          <h1 className={`k hw d6 ${titleSize(forText)}`.trim()}>{forText}</h1>
           {fromText && <p className="from k fd d8">{fromText}</p>}
         </div>
         <div className="abs b0-st k d8">
@@ -164,40 +171,50 @@ const HANDWRITING = [
 /** Width of the written part of the postcard, in stage pixels: its left half. */
 const WRITING_WIDTH = 176;
 
-/** Breaks a text into lines of at most `width` letters, at its spaces. */
+/**
+ * Breaks a text into lines of at most `width` letters, at its spaces. A line the creator broke
+ * stays broken there.
+ */
 export function handwrittenLines(text: string, width: number): string[] {
   const lines: string[] = [];
-  let line = '';
-  for (const word of text.split(/\s+/).filter(Boolean)) {
-    if (line && line.length + 1 + word.length > width) {
-      lines.push(line);
-      line = word;
-    } else {
-      line = line ? `${line} ${word}` : word;
+  for (const paragraph of text.split(/\r?\n/)) {
+    let line = '';
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      if (line && line.length + 1 + word.length > width) {
+        lines.push(line);
+        line = word;
+      } else {
+        line = line ? `${line} ${word}` : word;
+      }
     }
+    if (line) lines.push(line);
   }
-  if (line) lines.push(line);
   return lines;
 }
 
 /**
- * How a message is written on the postcard: at the size of the design when it fits in the lines
- * the design has, smaller when it does not. The greeting and the signature take a line each.
+ * How a postcard is written: at the size of the design when it all fits in the lines the design
+ * has, smaller when it does not. The greeting and the signature are wrapped like the message, so
+ * a long name takes the lines it needs instead of running out of the card.
  */
 export function handwriting(
+  greeting: string,
   text: string,
-  extraLines: number,
-): { className: string; lines: string[] } {
-  const width = WRITING_WIDTH;
-  for (const size of HANDWRITING) {
-    const lines = handwrittenLines(text, Math.floor((width / 100) * size.perHundred));
-    if (lines.length + extraLines <= size.lines) return { className: size.className, lines };
-  }
-  const smallest = HANDWRITING[HANDWRITING.length - 1]!;
-  return {
-    className: smallest.className,
-    lines: handwrittenLines(text, Math.floor((width / 100) * smallest.perHundred)),
+  signature: string,
+): { className: string; lines: string[]; signature: string[] } {
+  const write = (size: (typeof HANDWRITING)[number]) => {
+    const width = Math.floor((WRITING_WIDTH / 100) * size.perHundred);
+    return {
+      className: size.className,
+      lines: [...handwrittenLines(greeting, width), ...handwrittenLines(text, width)],
+      signature: handwrittenLines(signature, width),
+    };
   };
+  for (const size of HANDWRITING) {
+    const written = write(size);
+    if (written.lines.length + written.signature.length <= size.lines) return written;
+  }
+  return write(HANDWRITING[HANDWRITING.length - 1]!);
 }
 
 /** Lines of the postcard whose moment the shared stylesheet sets itself (`.hl:nth-child`). */
@@ -209,10 +226,9 @@ export function lineDelay(index: number): number {
 
 /** The handwritten postcard, and the photo as its perforated stamp when there is one. */
 function Postcard({ imageUrl, text, postcardTitle, texts }: PhotoProps) {
-  const greeting = `${postcardTitle}:`;
-  const signature = texts.signature;
-  const written = handwriting(text, signature ? 2 : 1);
-  const lines = [greeting, ...written.lines];
+  const written = handwriting(`${postcardTitle}:`, text, texts.signature);
+  const lines = [...written.lines, ...written.signature];
+  const signed = written.lines.length;
   return (
     <div className={`cp b10${imageUrl ? '' : ' kd-nophoto'}`}>
       <div className="fw b10-fw pz" style={{ '--z': 6 } as CSSProperties}>
@@ -220,12 +236,12 @@ function Postcard({ imageUrl, text, postcardTitle, texts }: PhotoProps) {
           <span className="abs mono b10-h">{texts.postcardHeading}</span>
           <i className="abs b10-div" />
           <p className={`abs hand b10-txt ${written.className}`.trim()}>
-            {[...lines, ...(signature ? [signature] : [])].map((line, index, all) => (
+            {lines.map((line, index) => (
               <span
                 key={index}
                 className={[
                   'hl',
-                  signature && index === all.length - 1 ? 'b10-sig' : '',
+                  index >= signed ? 'b10-sig' : '',
                   index >= TIMED_LINES ? 'kd-late' : '',
                 ]
                   .filter(Boolean)
@@ -415,7 +431,7 @@ function End({ title, fromText, replayLabel, onReplay, watermark, texts }: EndPr
   return (
     <div className="fin kraft">
       <HandmadeStamp lines={texts.handmade} style={{ left: 150, top: 200 }} />
-      <h2 className="k d2">{title}</h2>
+      <h2 className={`k d2 ${titleSize(title)}`.trim()}>{title}</h2>
       {fromText && <p className="k d3">{fromText}</p>}
       <button type="button" className="k d5" onClick={onReplay}>
         {replayLabel}
