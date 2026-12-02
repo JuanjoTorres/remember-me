@@ -184,7 +184,11 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   a text no composition holds goes to the one with the most room. In a centred column the whole column
   is fitted, not only where the text ends, since what does not fit is cut at both ends. A text placed by
   the design keeps its corner and its column while it shrinks. The fit is redone when the stage changes
-  size. Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
+  size and when the memory changes what it shows (a solved trivia writes its message). Every text of
+  the creator is marked, in both kits: the message of a photo card, the writing of the postcard, the
+  question, answers and message of a trivia (which share a column and give a little each), the caption
+  of a voice note, and the card of the prize, which must end above the link under it
+  (`data-kd-fit-margin`). Measured: a 16-line poem under a photo is whole at 13.7 real pixels on a 375 × 667 phone and
   unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
 

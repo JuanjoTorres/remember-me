@@ -342,7 +342,11 @@ function Voice({ status, onToggle, buttonLabel, time, caption, imageUrl }: Voice
         <i />
       </div>
       <div className="time k fd d7">{time}</div>
-      {caption && <p className="cap k fd d8">{caption}</p>}
+      {caption && (
+        <p className="cap k fd d8" data-kd-fit="">
+          {caption}
+        </p>
+      )}
     </div>
   );
 }
@@ -398,8 +402,10 @@ function onVoiceFrame(stage: HTMLElement, level: number, progress: number) {
 function Trivia({ question, options, wrong, solved, onPick, hint, successMessage }: TriviaProps) {
   return (
     <div className="tv">
-      <h1 className="q k">{question}</h1>
-      <div className="answers">
+      <h1 className="q k" data-kd-fit="">
+        {question}
+      </h1>
+      <div className="answers" data-kd-fit="">
         {options.map((option, index) => (
           <button
             key={index}
@@ -418,7 +424,7 @@ function Trivia({ question, options, wrong, solved, onPick, hint, successMessage
       <p className="hint" aria-live="polite">
         {wrong.size > 0 && solved === null ? hint : ''}
       </p>
-      <p className="okmsg" aria-live="polite">
+      <p className="okmsg" aria-live="polite" data-kd-fit="">
         {solved !== null && <Letters text={successMessage} start={0.7} />}
       </p>
       {[1, 2, 3, 4, 5, 6, 7, 8].map((piece) => (

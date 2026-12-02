@@ -156,7 +156,8 @@ export function StageExperience({
       live = false;
       resized?.disconnect();
     };
-  }, [stageRef, mount, index]);
+    // Also when the memory changes what it shows: a solved trivia writes its message.
+  }, [stageRef, mount, index, stateClass]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {

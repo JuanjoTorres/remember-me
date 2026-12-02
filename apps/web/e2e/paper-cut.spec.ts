@@ -5,13 +5,23 @@ import { deliverPaidWebhook, lastCheckoutSession } from './helpers';
 const API = 'http://localhost:4000';
 const WEB = 'http://localhost:3000';
 
+/** A text of exactly `length` characters, made of a phrase repeated. */
+const filled = (phrase: string, length: number) =>
+  `${phrase} `
+    .repeat(Math.ceil(length / (phrase.length + 1)))
+    .slice(0, length)
+    .trim()
+    .padEnd(length, '.');
+
 /**
  * A published gift in Papel Recortado, made through the API: the editor does not offer the
  * direction yet. A paid direction is published by its payment.
  */
 async function paperCutGift(
   template: 'BASIC' | 'GIFT_BOX' | 'SCRATCH_CARD' | 'TICKET' = 'BASIC',
-  artDirection: 'PAPER_CUT' | 'MIDNIGHT_POST' = 'PAPER_CUT',
+  artDirection: 'PAPER_CUT' | 'MIDNIGHT_POST' | 'WINTER_NOTEBOOK' = 'PAPER_CUT',
+  // Texts as long as the contract allows, to see that they stay inside their place.
+  full = false,
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -46,13 +56,27 @@ async function paperCutGift(
   });
   await edit('POST', '/cards', {
     type: 'TRIVIA',
-    payload: { question: 'Where did we meet?', options: ['Paris', 'Lisbon'], correctIndex: 1 },
+    payload: full
+      ? {
+          question: filled('Where did we meet, do you remember?', 140),
+          options: [1, 2, 3, 4].map((option) => filled(`Option ${option}, a long answer`, 60)),
+          correctIndex: 1,
+          successMessage: filled('Yes! I knew you would not forget it.', 140),
+        }
+      : { question: 'Where did we meet?', options: ['Paris', 'Lisbon'], correctIndex: 1 },
   });
   const ready = await edit('PATCH', '', {
     recipientName: 'Sarah',
     senderName: 'Juan',
     artDirection,
-    reveal: { template, headline: 'We are going to Lisbon', message: 'Pack light.' },
+    reveal: full
+      ? {
+          template,
+          headline: filled('We are going to Lisbon', 60),
+          detail: filled('14 March, 09:40', 60),
+          message: filled('Pack light, we leave on Friday.', 500),
+        }
+      : { template, headline: 'We are going to Lisbon', message: 'Pack light.' },
   });
   const checkout = await fetch(`${API}/payments/checkout-session`, {
     method: 'POST',
@@ -584,3 +608,58 @@ test('a poem under a photo stays whole and readable on a short phone', async ({ 
   expect(size).toBeGreaterThanOrEqual(12);
   await context.close();
 });
+
+for (const [direction, theme] of [
+  ['WINTER_NOTEBOOK', 'th-b'],
+  ['PAPER_CUT', 'th-a'],
+] as const) {
+  test(`a trivia and a prize as long as they can be stay on a short phone (${direction})`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await open(context, await paperCutGift('BASIC', direction, true));
+    await expect(stage(page)).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await tapForward(page);
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await tapForward(page);
+    const question = page.getByRole('heading', { level: 1 });
+    await expect(question).toBeVisible();
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    const onScreen = async (locator: typeof question, what: string) => {
+      const box = (await locator.boundingBox())!;
+      expect(box.y, `${what}: top`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${what}: bottom`).toBeLessThanOrEqual(667);
+    };
+    await onScreen(question, 'question');
+    await onScreen(page.locator('.answers'), 'answers');
+
+    // Solved: the message is written under the answers, and all of it is still on screen.
+    await page.getByRole('button', { name: /^Option 2/ }).click({ force: true });
+    await expect(stage(page)).toHaveClass(/\bwon\b/);
+    await page.waitForTimeout(1500);
+    await onScreen(question, 'question, solved');
+    await onScreen(page.locator('.answers'), 'answers, solved');
+    await onScreen(page.locator('.okmsg'), 'message, solved');
+
+    // The prize: its card ends above the link under it.
+    await tapForward(page);
+    const envelope = page.getByRole('button', { name: 'Open the envelope' });
+    await expect(envelope).toBeVisible();
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await envelope.click({ force: true });
+    await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+    await expect(page.locator('.xp')).toHaveCSS('opacity', '1');
+    await page.waitForTimeout(1500);
+    const prize = (await page.locator('.xp').boundingBox())!;
+    const link = (await page.getByRole('button', { name: 'Wrap it again' }).boundingBox())!;
+    expect(prize.y).toBeGreaterThanOrEqual(0);
+    expect(prize.y + prize.height).toBeLessThanOrEqual(link.y);
+    await context.close();
+  });
+}

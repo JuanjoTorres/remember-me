@@ -43,53 +43,89 @@ export function fitScale(height: number, bottom: number, limit: number): number 
   return Math.max(MIN_FIT, Math.min(1, room / height));
 }
 
+/** The boxes of a memory that centre their pieces in a column: a composition, a trivia. */
+const COLUMN = '.cp, .tv';
+
 /**
- * By how much the column a text is part of is taller than the room it has, in stage pixels: 0
- * when it fits or when the text is not in such a column. The column is the composition's own box
- * (`.cp`), which centres its pieces, so what does not fit is cut at both ends.
+ * By how much a column is taller than the room it has, in stage pixels: 0 when it fits. A column
+ * centres its pieces, so what does not fit is cut at both ends.
  */
-function columnOverflow(text: HTMLElement): number {
-  const column = text.closest<HTMLElement>('.cp');
-  if (!column) return 0;
+function columnOverflow(column: HTMLElement): number {
   const style = getComputedStyle(column);
   if (style.display !== 'flex') return 0;
   const pieces = [...column.children].filter(
     (piece): piece is HTMLElement =>
-      piece instanceof HTMLElement && getComputedStyle(piece).position !== 'absolute',
+      piece instanceof HTMLElement &&
+      piece.offsetHeight > 0 &&
+      getComputedStyle(piece).position !== 'absolute',
   );
   const first = pieces[0];
   const last = pieces[pieces.length - 1];
-  if (!first || !last || !pieces.some((piece) => piece.contains(text))) return 0;
+  if (!first || !last) return 0;
   const taken = last.offsetTop + last.offsetHeight - first.offsetTop;
   const room = column.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   return Math.max(0, taken - room);
 }
 
+/** Whether a text is one of the pieces a column lays out, or inside one. */
+function inColumn(text: HTMLElement, column: HTMLElement): boolean {
+  for (let node: HTMLElement | null = text; node && node !== column; node = node.parentElement) {
+    if (getComputedStyle(node).position === 'absolute') return false;
+  }
+  return true;
+}
+
 /** Lengths of an element that `zoom` would scale with it, and that must stay where they are. */
 const PLACED = ['left', 'top', 'width'] as const;
 
-/** Fits every marked text of the memory on stage. Safe to call again: it starts from scratch. */
+/**
+ * Fits every marked text of the memory on stage. Safe to call again: it starts from scratch.
+ *
+ * Texts that share a column are shrunk together, by the share of their height the column is over:
+ * a trivia with a long question, long answers and a long message gives a little of each.
+ */
 export function fitTexts(stage: HTMLElement): void {
-  for (const text of stage.querySelectorAll<HTMLElement>('[data-kd-fit]')) {
-    const selector = text.dataset.kdFit;
-    const container = (selector ? text.closest<HTMLElement>(selector) : null) ?? stage;
-    // Measured once, at its designed size: browsers disagree on whether the sizes they report
-    // for a zoomed element are zoomed, so nothing is read back after shrinking it.
+  const texts = [...stage.querySelectorAll<HTMLElement>('[data-kd-fit]')];
+  // Measured once, at their designed size: browsers disagree on whether the sizes they report
+  // for a zoomed element are zoomed, so nothing is read back after shrinking.
+  for (const text of texts) {
     text.style.zoom = '';
     for (const length of PLACED) text.style.removeProperty(length);
+  }
+  const columns = new Map<HTMLElement, HTMLElement[]>();
+  for (const text of texts) {
+    const column = text.closest<HTMLElement>(COLUMN);
+    if (column && inColumn(text, column))
+      columns.set(column, [...(columns.get(column) ?? []), text]);
+  }
+  const shared = new Map<HTMLElement, number>();
+  for (const [column, members] of columns) {
+    const over = columnOverflow(column);
+    if (over === 0) continue;
+    const height = members.reduce((sum, text) => sum + text.offsetHeight, 0);
+    const scale = fitScale(height, height + over, height);
+    for (const text of members) shared.set(text, scale);
+  }
+
+  const scales = texts.map((text) => {
+    const selector = text.dataset.kdFit;
+    const container = (selector ? text.closest<HTMLElement>(selector) : null) ?? stage;
     const bottom = bottomWithin(text, container);
-    if (bottom === null) continue;
-    // What contains a text inside the stage has padding of its own under it (a paper label).
-    const margin = container === stage ? STAGE_MARGIN : MARGIN;
-    const scale = Math.min(
-      fitScale(text.offsetHeight, bottom, container.clientHeight - margin),
-      // A text in a centred column pushes what is above it off the top as much as it runs past
-      // the bottom: there it is the column that must fit, not only where the text ends.
-      fitScale(text.offsetHeight, text.offsetHeight + columnOverflow(text), text.offsetHeight),
-    );
-    if (scale === 1) continue;
-    // A text placed by the design (the writing of a postcard) keeps its corner and its column:
-    // `zoom` scales those lengths too, so they are written larger by as much as it shrinks them.
+    // What contains a text inside the stage has padding of its own under it (a paper label);
+    // a text may also ask for more room below, for what the design puts under it.
+    const asked = Number(text.dataset.kdFitMargin);
+    const margin =
+      Number.isFinite(asked) && asked > 0 ? asked : container === stage ? STAGE_MARGIN : MARGIN;
+    const own =
+      bottom === null ? 1 : fitScale(text.offsetHeight, bottom, container.clientHeight - margin);
+    return Math.min(own, shared.get(text) ?? 1);
+  });
+  texts.forEach((text, index) => {
+    const scale = scales[index] ?? 1;
+    if (scale === 1) return;
+    // A text placed by the design (the writing of a postcard, the card of a prize) keeps its
+    // corner and its column: `zoom` scales those lengths too, so they are written larger by as
+    // much as it shrinks them.
     const style = getComputedStyle(text);
     if (style.position === 'absolute') {
       for (const length of PLACED) {
@@ -98,5 +134,5 @@ export function fitTexts(stage: HTMLElement): void {
       }
     }
     text.style.zoom = scale.toFixed(3);
-  }
+  });
 }

@@ -86,7 +86,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   weaker than the one it replaced. The second: the line breaks a creator types were no longer shown
   (a regression for every default gift), emoji of several code points were split, and long names ran
   out of the cover. The third: a text-only card of sixteen short lines was written off the postcard;
-  texts are now measured in the browser and shrunk to fit instead of estimated. The verdict of the
+  texts are now measured in the browser and shrunk to fit instead of estimated. The fourth and the
+  fifth: the same for a poem under a photo on a short phone and for a trivia and a prize filled to the
+  lengths the contract allows; the fit now covers every text a creator writes, in both directions. The verdict of the
   last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone
