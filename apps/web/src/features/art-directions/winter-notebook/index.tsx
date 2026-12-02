@@ -40,13 +40,15 @@ export function letterStep(length: number): number {
 }
 
 /**
- * A message written letter by letter, starting `start` seconds after the memory comes on. A
- * screen reader gets the whole sentence at once, not its letters.
+ * A message written letter by letter, starting `start` seconds after the memory comes on. The
+ * letters are for the eye only; the sentence is there once, whole, for a screen reader (and for
+ * anything else that reads the text of the page).
  */
 function Letters({ text, start }: { text: string; start: number }) {
   const step = letterStep(text.length);
   return (
     <>
+      <span className="kd-sr">{text}</span>
       {[...text].map((letter, index) => (
         <span
           key={index}
@@ -128,11 +130,7 @@ function Polaroid({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
         </svg>
       </div>
       {text && (
-        <p
-          className={messageClass(text, 'k d6 pz')}
-          style={{ '--z': 2 } as CSSProperties}
-          aria-label={text}
-        >
+        <p className={messageClass(text, 'k d6 pz')} style={{ '--z': 2 } as CSSProperties}>
           <Letters text={text} start={1} />
         </p>
       )}
@@ -148,7 +146,7 @@ function TornWindow({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
       <div className="abs k b4-hole" />
       {text && (
         <div className="b4-lab shd k up d5 pz" style={{ '--z': 3 } as CSSProperties}>
-          <p className={messageClass(text, '')} aria-label={text}>
+          <p className={messageClass(text, '')}>
             <Letters text={text} start={1.3} />
           </p>
         </div>
@@ -202,8 +200,15 @@ export function handwriting(
   };
 }
 
+/** Lines of the postcard whose moment the shared stylesheet sets itself (`.hl:nth-child`). */
+const TIMED_LINES = 6;
+/** When line number `index` (from 0) starts being written: 1 s, then one every 0.28 s. */
+export function lineDelay(index: number): number {
+  return 1 + index * 0.28;
+}
+
 /** The handwritten postcard, and the photo as its perforated stamp when there is one. */
-function Postcard({ imageUrl, text, postcardTitle, texts, stampCaption }: PhotoProps) {
+function Postcard({ imageUrl, text, postcardTitle, texts }: PhotoProps) {
   const greeting = `${postcardTitle}:`;
   const signature = texts.signature;
   const written = handwriting(text, signature ? 2 : 1);
@@ -215,17 +220,28 @@ function Postcard({ imageUrl, text, postcardTitle, texts, stampCaption }: PhotoP
           <span className="abs mono b10-h">{texts.postcardHeading}</span>
           <i className="abs b10-div" />
           <p className={`abs hand b10-txt ${written.className}`.trim()}>
-            {lines.map((line, index) => (
+            {[...lines, ...(signature ? [signature] : [])].map((line, index, all) => (
               <span
                 key={index}
-                className="hl"
-                // The design times six lines; the ones after them follow at the same pace.
-                style={index >= 6 ? { animationDelay: `${0.9 + index * 0.35}s` } : undefined}
+                className={[
+                  'hl',
+                  signature && index === all.length - 1 ? 'b10-sig' : '',
+                  index >= TIMED_LINES ? 'kd-late' : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                // The design times its first lines in the stylesheet; the ones after them follow
+                // at the same pace. As a custom property, not as the delay itself, so that the
+                // rule that erases every line at once on leaving still wins.
+                style={
+                  index >= TIMED_LINES
+                    ? ({ '--kd-line-delay': `${lineDelay(index).toFixed(2)}s` } as CSSProperties)
+                    : undefined
+                }
               >
                 {line}
               </span>
             ))}
-            {signature && <span className="hl b10-sig">{signature}</span>}
           </p>
           <div className="abs k d5 b10-st">
             <i />
@@ -241,7 +257,7 @@ function Postcard({ imageUrl, text, postcardTitle, texts, stampCaption }: PhotoP
         {imageUrl && (
           <div className="abs stp stp-perf b10-ph k dn d2">
             <Photo src={imageUrl} className="ph" />
-            <span className="stp-cap">{stampCaption}</span>
+            <span className="stp-cap">{texts.postStamp}</span>
           </div>
         )}
         <div className="tape k ta-l d3 b10-tp" />
@@ -269,7 +285,10 @@ function Voice({ status, onToggle, buttonLabel, time, caption, imageUrl }: Voice
   return (
     <div className="vz wz wb">
       <div className="sheet k dn" style={{ '--t': 'rotate(-1deg)' } as CSSProperties}>
-        <span className="lbl">{caption}</span>
+        {/* The caption is read once, below; here it is the heading of the sheet, for the eye. */}
+        <span className="lbl" aria-hidden="true">
+          {caption}
+        </span>
         {imageUrl && (
           <div className="abs k dn d2" style={{ right: -18, top: -36, width: 124 }}>
             <div className="vph pola react">

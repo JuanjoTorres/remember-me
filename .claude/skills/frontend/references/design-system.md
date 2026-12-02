@@ -140,7 +140,7 @@ Not built in phase 2:
 - The browser tests walk the envelope, the scratch card, the boarding pass and one photo composition;
   the gift box, the voice and the other compositions are tested without stylesheets (jsdom) and were
   checked by eye.
-- The old experience still ships Framer Motion and `canvas-confetti` for the other two directions.
+- The old experience still ships Framer Motion and `canvas-confetti` for `MIDNIGHT_POST`.
 - The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
   a tablet and reduced motion; no screenshot is stored or compared by a test.
 
@@ -156,9 +156,12 @@ Not built in phase 2:
 It reuses everything of phase 2 (`StageExperience`, `StageSurprise`, the machine, `useVoice`). What the
 direction needed and the kit contract (`apps/web/src/features/art-directions/kit.ts`) gained:
 
-- **Messages written letter by letter**: each letter is a span with its own delay; the sentence is the
-  `aria-label` of the paragraph and the letters are hidden from screen readers. Tests and browser flows
-  find such a message by its label, not by its text.
+- **Messages written letter by letter**: each letter is a span with its own delay, hidden from screen
+  readers; the sentence is in the paragraph once, whole, in a visually hidden span, so a reader, a live
+  region and a test all find it as text.
+- **The lines of the postcard**: the shared stylesheet times the first six; later ones and the
+  signature get `--kd-line-delay` and a rule in `extras.css` that applies only while the memory is on.
+  A delay written on the line itself would outlive the rule that erases every line at once on leaving.
 - **The voice is drawn by the kit**: `onVoiceFrame` gets the level and the progress on every frame and
   writes the strokes of the sheet (`voiceStrokes`); `useVoice` calls it.
 - **Words the stylesheets write** (`content: 'para ti'`, the `SÍ` / `NO` stamps of the trivia): the stage
@@ -177,6 +180,11 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
   smaller sizes when it does not (`handwriting`). It opens with "For {name}:" instead of the prototype's
   gendered greeting.
 - The three-photo composition and the subject cut-out are not built, as in phase 2.
+
+Known limits: the handwriting is sized by an estimate of letters per line, not measured, so a line of
+wide letters can run long (a word longer than a line is broken); its smallest size is 16 px, which is
+under the 15 real pixels asked of other messages on a compact screen; the rewritten browser flows use
+forced clicks on the trivia and the envelope, which move while they come in.
 
 **Existing tests moved with the default direction.** `GiftExperience.test.tsx` now runs the old
 experience through `MIDNIGHT_POST`, the one direction that still uses it. The recipient parts of

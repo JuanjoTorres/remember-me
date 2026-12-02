@@ -1,11 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { handwriting, handwrittenLines, letterStep, voiceStrokes, winterNotebookKit } from '.';
+import {
+  handwriting,
+  handwrittenLines,
+  letterStep,
+  lineDelay,
+  voiceStrokes,
+  winterNotebookKit,
+} from '.';
 
 describe('Cuaderno de Invierno', () => {
   it('writes a message letter by letter, never taking more than 1.6 s for all of it', () => {
     expect(letterStep(20)).toBe(0.028);
     expect(letterStep(280) * 280).toBeCloseTo(1.6);
     expect(letterStep(0)).toBe(0.028);
+  });
+
+  it('goes on timing the lines of a postcard at the pace of the first six', () => {
+    // The shared stylesheet writes lines 1 to 6 at 1 s, 1.28 s … 2.4 s.
+    expect(lineDelay(0)).toBeCloseTo(1);
+    expect(lineDelay(5)).toBeCloseTo(2.4);
+    expect(lineDelay(6)).toBeCloseTo(2.68);
+    expect(lineDelay(12)).toBeCloseTo(4.36);
   });
 
   it('breaks handwriting into lines at its spaces', () => {

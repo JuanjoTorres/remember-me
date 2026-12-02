@@ -11,6 +11,7 @@ const WEB = 'http://localhost:3000';
  */
 async function paperCutGift(
   template: 'BASIC' | 'GIFT_BOX' | 'SCRATCH_CARD' | 'TICKET' = 'BASIC',
+  artDirection: 'PAPER_CUT' | 'MIDNIGHT_POST' = 'PAPER_CUT',
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -50,7 +51,7 @@ async function paperCutGift(
   const ready = await edit('PATCH', '', {
     recipientName: 'Sarah',
     senderName: 'Juan',
-    artDirection: 'PAPER_CUT',
+    artDirection,
     reveal: { template, headline: 'We are going to Lisbon', message: 'Pack light.' },
   });
   const checkout = await fetch(`${API}/payments/checkout-session`, {
@@ -372,6 +373,40 @@ test('each direction downloads its own look and nothing of the other', async ({ 
   ] as const) {
     expect(marksIn(mine.files, [...other.styles, ...other.scripts])).toEqual([]);
     expect(mine.fonts.filter((url) => other.fonts.test(url))).toEqual([]);
+  }
+  await context.close();
+});
+
+test('a gift in the direction not rebuilt yet keeps the previous experience and downloads nothing of the stage', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const page = await context.newPage();
+  // Paid like Papel Recortado, so it is made and published the same way.
+  const midnight = await downloadsOf(page, await paperCutGift('BASIC', 'MIDNIGHT_POST'));
+  await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
+  await expect(page.getByTestId('stage')).toHaveCount(0);
+  // Its own way of moving: buttons, not taps on a stage.
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect(page.getByText('Remember this day?')).toBeVisible();
+
+  // Nothing of the stage, of its surprise or of either rebuilt direction; none of their typefaces.
+  const STAGE_MARKS = ['kd-progress', 'xe-flap', 'a10-scene', 'b10-card', '.kd-frame', '.th-b'];
+  expect(midnight.files.length).toBeGreaterThan(0);
+  expect(
+    STAGE_MARKS.filter((mark) => midnight.files.some((file) => file.text.includes(mark))),
+  ).toEqual([]);
+  expect(
+    midnight.fonts.filter((url) => /fraunces|outfit|caveat|caslon|special-elite/i.test(url)),
+  ).toEqual([]);
+
+  // The marks can fail: a gift on the stage downloads the shared ones.
+  const staged = await downloadsOf(await context.newPage(), await defaultGift());
+  for (const mark of ['kd-progress', 'xe-flap', '.kd-frame', '.th-b']) {
+    expect(
+      staged.files.some((file) => file.text.includes(mark)),
+      mark,
+    ).toBe(true);
   }
   await context.close();
 });

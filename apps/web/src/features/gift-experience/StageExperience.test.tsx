@@ -389,8 +389,12 @@ describe('a gift in Cuaderno de Invierno', () => {
     await settle();
     await tap();
     expect(document.querySelector('.cp.b1 .pola .ph.popf img')).toHaveAttribute('src', photo);
-    const message = screen.getByLabelText('Remember this day?');
+    // The sentence is in the page once, whole; the letters are for the eye.
+    const sentence = screen.getByText('Remember this day?');
+    expect(sentence).toHaveClass('kd-sr');
+    const message = sentence.parentElement!;
     expect(message).toHaveClass('msg', 'lt');
+    expect(message).not.toHaveAttribute('aria-label');
     const letters = [...message.querySelectorAll('.ch')];
     expect(letters.map((letter) => letter.textContent).join('')).toBe('Remember this day?');
     expect(letters.every((letter) => letter.getAttribute('aria-hidden') === 'true')).toBe(true);
@@ -418,6 +422,33 @@ describe('a gift in Cuaderno de Invierno', () => {
     expect(screen.getByText('Postcard')).toBeInTheDocument();
   });
 
+  it('writes a long postcard line after line, the signature last, and erases it all at once', async () => {
+    const long = 'The longest message a card may carry, written by hand. '.repeat(5).trim();
+    const value = winter();
+    value.cards[0] = {
+      id: 'text',
+      position: 0,
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: null, imageMeta: null, text: long },
+    };
+    openWinter(value);
+    await settle();
+    await tap();
+    const lines = [...document.querySelectorAll<HTMLElement>('.b10-txt .hl')];
+    expect(lines.length).toBeGreaterThan(8);
+    expect(lines.at(-1)).toHaveClass('b10-sig', 'kd-late');
+    expect(lines.at(-1)).toHaveTextContent('— Juan');
+    // The first six are timed by the stylesheet; each one after them a little later than the last.
+    const delays = lines.map((line) => line.style.getPropertyValue('--kd-line-delay'));
+    expect(delays.slice(0, 6)).toEqual(['', '', '', '', '', '']);
+    const late = delays.slice(6).map(parseFloat);
+    expect(late[0]).toBeCloseTo(2.68);
+    expect(late).toEqual([...late].sort((a, b) => a - b));
+    expect(new Set(late).size).toBe(late.length);
+    // No delay is written on a line itself: that would outlive the rule that erases them on leaving.
+    expect(lines.every((line) => line.style.animationDelay === '')).toBe(true);
+  });
+
   it('plays its trivia on sticky notes and writes the right answer out', async () => {
     openWinter(winter());
     await settle();
@@ -428,7 +459,8 @@ describe('a gift in Cuaderno de Invierno', () => {
     expect(stage()).toHaveClass('hasno');
     fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
     expect(stage()).toHaveClass('won');
-    const written = screen.getByLabelText('Row 7!');
+    const written = screen.getByText('Row 7!').parentElement!;
+    expect(written).toHaveAttribute('aria-live', 'polite');
     expect([...written.querySelectorAll('.ch')].map((letter) => letter.textContent).join('')).toBe(
       'Row 7!',
     );

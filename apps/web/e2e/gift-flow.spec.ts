@@ -74,8 +74,8 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await openPreview(page);
   await expect(page.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
   await tapForward(page);
-  // Written letter by letter on the stage; read as one sentence.
-  await expect(page.getByLabel('Remember this day?')).toBeVisible();
+  // Written letter by letter on the stage; the sentence is in the page once, whole.
+  await expect(page.getByText('Remember this day?')).toBeVisible();
   await expect(page.getByTestId('publish-note')).toContainText(
     'Free: it ends with “Created with kardoo.me”',
   );
@@ -162,13 +162,13 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await phone.waitForTimeout(3000);
   await expect(phone.getByRole('heading', { name: 'For Sarah' })).toBeVisible();
   await tapForward(phone);
-  await expect(phone.getByLabel('Remember this day?')).toBeVisible();
+  await expect(phone.getByText('Remember this day?')).toBeVisible();
   await expect(phone.locator('img')).toBeVisible();
   await tapForward(phone);
   await expect(phone.getByText('Second card')).toBeVisible();
   await settled(phone);
   await tapBack(phone);
-  await expect(phone.getByLabel('Remember this day?')).toBeVisible();
+  await expect(phone.getByText('Remember this day?')).toBeVisible();
   await tapForward(phone);
   await expect(phone.getByText('Second card')).toBeVisible();
   await tapForward(phone);
@@ -180,6 +180,10 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   const envelope = phone.getByRole('button', { name: 'Open the envelope' });
   await expect(envelope).toBeVisible();
   await settled(phone);
+  // Nothing of the prize is on screen yet, nor said.
+  const prize = phone.locator('.xp');
+  await expect(prize).toContainText('We are going to Lisbon!');
+  await expect(prize).toHaveCSS('opacity', '0');
   await expect(stageOf(phone)).not.toHaveClass(/\bdone\b/);
   await expect(phone.getByRole('status')).toBeEmpty();
   await tapForward(phone);
@@ -187,6 +191,7 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   await expect(envelope).toBeVisible();
   await envelope.click({ force: true });
   await expect(stageOf(phone)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+  await expect(prize).toHaveCSS('opacity', '1');
   await expect(phone.getByRole('heading', { name: 'We are going to Lisbon!' })).toBeVisible();
   await expect(phone.getByText('Pack light.', { exact: true })).toBeVisible();
   await expect(phone.getByRole('status')).toHaveText('We are going to Lisbon! Pack light.');

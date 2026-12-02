@@ -108,6 +108,15 @@
   font-size: 16px;
   line-height: 20px;
 }
+/* Lines beyond the ones the design times are written after them, at the same pace. Only while the
+   memory is on: on leaving, every line is erased at once by the ported rule. */
+.kd .th-b:not(.off) .b10-txt .hl.kd-late {
+  animation-delay: var(--kd-line-delay, 2.68s);
+}
+/* A word longer than a line is broken rather than written over the address side. */
+.kd .th-b .b10-txt {
+  overflow-wrap: anywhere;
+}
 /* Long messages under a photo step their type down, never below what still reads. */
 .kd .th-b .msg.kd-long {
   font-size: max(15px, var(--kd-min-message, 15px));
