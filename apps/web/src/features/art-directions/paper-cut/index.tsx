@@ -114,7 +114,11 @@ function Arch({ imageUrl, text, ribbon }: PhotoProps & { imageUrl: string }) {
         </div>
       </div>
       {text && (
-        <p className={messageClass(text, 'd6 pz')} style={{ '--z': 3 } as CSSProperties}>
+        <p
+          data-kd-fit=""
+          className={messageClass(text, 'd6 pz')}
+          style={{ '--z': 3 } as CSSProperties}
+        >
           {text}
         </p>
       )}
@@ -130,7 +134,11 @@ function Layers({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
       <div className="abs k zo a2-l a2-l1" />
       <div className="abs k zo d1 a2-l a2-l2" />
       <div className="abs k zo d2 a2-l a2-l3" />
-      {text && <p className={messageClass(text, 'd5 a2-msg')}>{text}</p>}
+      {text && (
+        <p data-kd-fit="" className={messageClass(text, 'd5 a2-msg')}>
+          {text}
+        </p>
+      )}
     </div>
   );
 }
@@ -170,7 +178,11 @@ function Postcard({
         )}
       </div>
       {text && (
-        <p className={messageClass(text, 'd7 pz')} style={{ '--z': 3 } as CSSProperties}>
+        <p
+          data-kd-fit=""
+          className={messageClass(text, 'd7 pz')}
+          style={{ '--z': 3 } as CSSProperties}
+        >
           {text}
         </p>
       )}

@@ -137,7 +137,11 @@ function Polaroid({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
         </svg>
       </div>
       {text && (
-        <p className={messageClass(text, 'k d6 pz')} style={{ '--z': 2 } as CSSProperties}>
+        <p
+          className={messageClass(text, 'k d6 pz')}
+          data-kd-fit=""
+          style={{ '--z': 2 } as CSSProperties}
+        >
           <Letters text={text} start={1} />
         </p>
       )}
@@ -153,7 +157,7 @@ function TornWindow({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
       <div className="abs k b4-hole" />
       {text && (
         <div className="b4-lab shd k up d5 pz" style={{ '--z': 3 } as CSSProperties}>
-          <p className={messageClass(text, '')}>
+          <p className={messageClass(text, '')} data-kd-fit="">
             <Letters text={text} start={1.3} />
           </p>
         </div>
@@ -207,7 +211,8 @@ export function handwriting(
     return {
       className: size.className,
       lines: [...handwrittenLines(greeting, width), ...handwrittenLines(text, width)],
-      signature: handwrittenLines(signature, width),
+      // The signature is written larger than the message (six fifths of it).
+      signature: handwrittenLines(signature, Math.floor((width * 5) / 6)),
     };
   };
   for (const size of HANDWRITING) {
@@ -235,7 +240,7 @@ function Postcard({ imageUrl, text, postcardTitle, texts }: PhotoProps) {
         <div className="abs k up n2 shd b10-card">
           <span className="abs mono b10-h">{texts.postcardHeading}</span>
           <i className="abs b10-div" />
-          <p className={`abs hand b10-txt ${written.className}`.trim()}>
+          <p className={`abs hand b10-txt ${written.className}`.trim()} data-kd-fit=".b10-card">
             {lines.map((line, index) => (
               <span
                 key={index}
@@ -413,11 +418,7 @@ function Trivia({ question, options, wrong, solved, onPick, hint, successMessage
       <p className="hint" aria-live="polite">
         {wrong.size > 0 && solved === null ? hint : ''}
       </p>
-      <p
-        className="okmsg"
-        aria-live="polite"
-        aria-label={solved !== null ? successMessage : undefined}
-      >
+      <p className="okmsg" aria-live="polite">
         {solved !== null && <Letters text={successMessage} start={0.7} />}
       </p>
       {[1, 2, 3, 4, 5, 6, 7, 8].map((piece) => (

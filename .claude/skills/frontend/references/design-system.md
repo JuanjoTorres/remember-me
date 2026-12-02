@@ -174,6 +174,13 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   grapheme, so an emoji made of several code points stays in one piece (`graphemes`); and a long name
   steps the titles down (`titleSize`) and takes the lines it needs in the greeting and the signature of
   the postcard. The design was drawn with short names and one-line texts.
+- **A text always ends inside its place** (`apps/web/src/features/gift-experience/stage/fit-text.ts`):
+  a kit marks a text with `data-kd-fit` (empty: inside the stage; a selector: inside that ancestor, as
+  the card of the postcard). When a memory is laid out, and again when its typefaces load,
+  `StageExperience` measures each marked text and, only if it runs past its place, shrinks it with
+  `zoom` by just what it needs, never below `MIN_FIT`. Nothing guesses how much fits: the handwriting
+  sizes are a first choice, this is what guarantees the result. A line break also counts as a line of
+  text when a composition is chosen (`weightOf`), so a poem does not get a composition for a caption.
 - `b0stay` joined the exit animations the stage waits for.
 
 Compositions: `polaroid` (close-ups, portraits, and the one for long text), `window` (wide shots,
@@ -188,7 +195,9 @@ photo). Decisions taken where the design said nothing, for the owner to confirm:
 - The three-photo composition and the subject cut-out are not built, as in phase 2.
 
 Known limits: emoji were not seen on a phone (the development machine has no colour emoji font); the
-steps of `titleSize` were chosen by eye, not measured against every name; the handwriting is sized by an estimate of letters per line, not measured, so a line of
+steps of `titleSize` were chosen by eye, not measured against every name; a text of very many lines is
+shrunk down to `MIN_FIT` (45 %) and past that would still run out; blank lines are dropped on the
+postcard and kept under a photo; the handwriting is first sized by an estimate of letters per line, not measured, so a line of
 wide letters can run long (a word longer than a line is broken); its smallest size is 16 px, which is
 under the 15 real pixels asked of other messages on a compact screen; the rewritten browser flows use
 forced clicks on the trivia and the envelope, which move while they come in.

@@ -85,7 +85,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   its signature before its greeting and lingered on leaving, and a rewritten browser assertion was
   weaker than the one it replaced. The second: the line breaks a creator types were no longer shown
   (a regression for every default gift), emoji of several code points were split, and long names ran
-  out of the cover. The verdict of the last review and the CI result are recorded when they exist.
+  out of the cover. The third: a text-only card of sixteen short lines was written off the postcard;
+  texts are now measured in the browser and shrunk to fit instead of estimated. The verdict of the
+  last review and the CI result are recorded when they exist.
 
 ## Not checked by anyone
 

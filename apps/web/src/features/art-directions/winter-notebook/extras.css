@@ -108,6 +108,20 @@
   font-size: 16px;
   line-height: 20px;
 }
+/* The signature follows the size of the message: larger than it, as in the design. */
+.kd .th-b .b10-txt.kd-hw-m .b10-sig {
+  font-size: 24px;
+  margin-top: 8px;
+}
+.kd .th-b .b10-txt.kd-hw-s .b10-sig {
+  font-size: 19px;
+  margin-top: 6px;
+}
+/* The sender on the cover is a name too: it wraps inside the tag instead of running across it. */
+.kd .th-b .b0 .from {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
 /* Lines beyond the ones the design times are written after them, at the same pace. Only while the
    memory is on: on leaving, every line is erased at once by the ported rule. */
 .kd .th-b:not(.off) .b10-txt .hl.kd-late {

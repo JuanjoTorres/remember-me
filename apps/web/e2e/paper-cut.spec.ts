@@ -289,7 +289,11 @@ test('the stub of the boarding pass springs back from a short pull and tears off
 });
 
 /** A published gift in the default direction, which is free: no payment involved. */
-async function defaultGift(card = 'Remember this day?', message = ''): Promise<string> {
+async function defaultGift(
+  card = 'Remember this day?',
+  message = '',
+  names = { recipient: 'Sarah', sender: '' },
+): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
       method: 'POST',
@@ -307,7 +311,11 @@ async function defaultGift(card = 'Remember this day?', message = ''): Promise<s
     return response.json() as Promise<{ slug: string }>;
   };
   await call('POST', '/cards', { type: 'PHOTO_TEXT', payload: { text: card } });
-  await call('PATCH', '', { recipientName: 'Sarah', reveal: { headline: 'Lisbon', message } });
+  await call('PATCH', '', {
+    recipientName: names.recipient,
+    senderName: names.sender,
+    reveal: { headline: 'Lisbon', message },
+  });
   return (await call('POST', '/publish')).slug;
 }
 
@@ -462,5 +470,51 @@ test('the line breaks a creator wrote are kept, in a card and in the surprise', 
     return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
   });
   expect(drawn).toBe(3);
+  await context.close();
+});
+
+test('whatever a creator writes stays inside its place: a poem of sixteen lines, the longest names', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices['Pixel 7'] });
+  const poem = Array.from({ length: 16 }, (_, line) => `Line number ${line + 1}`).join('\n');
+  const page = await open(
+    context,
+    await defaultGift(poem, '', {
+      recipient: 'María de los Ángeles Fernández-Villa',
+      sender: 'Juan Antonio de la Torre y Villaverde',
+    }),
+  );
+  type Box = { x: number; y: number; width: number; height: number };
+  const inside = (inner: Box, outer: Box) =>
+    inner.x >= outer.x - 1 &&
+    inner.y >= outer.y - 1 &&
+    inner.x + inner.width <= outer.x + outer.width + 1 &&
+    inner.y + inner.height <= outer.y + outer.height + 1;
+
+  // The cover: the names keep to the tag.
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  const tag = (await page.locator('.b0-tag').boundingBox())!;
+  expect(inside((await page.getByRole('heading', { level: 1 }).boundingBox())!, tag)).toBe(true);
+  expect(inside((await page.locator('.b0 .from').boundingBox())!, tag)).toBe(true);
+
+  // The postcard: every one of the sixteen lines, the greeting and the signature are on the card.
+  await tapForward(page);
+  await expect(page.locator('.b10-txt .hl', { hasText: 'Line number 16' })).toBeVisible();
+  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  const card = (await page.locator('.b10-card').boundingBox())!;
+  const lines = page.locator('.b10-txt .hl');
+  expect(await lines.count()).toBeGreaterThanOrEqual(18);
+  for (const line of await lines.all()) {
+    expect(inside((await line.boundingBox())!, card), (await line.textContent()) ?? '').toBe(true);
+  }
+  await expect(page.locator('.b10-txt .b10-sig').last()).toContainText('Villaverde');
+  // It was shrunk to fit, and only as much as it had to be.
+  const zoom = Number(await page.locator('.b10-txt').evaluate((element) => element.style.zoom));
+  expect(zoom).toBeGreaterThan(0.45);
+  expect(zoom).toBeLessThan(1);
+  // Not more than it had to be: the last line ends near the bottom of the card, not half-way up.
+  const last = (await lines.last().boundingBox())!;
+  expect(card.y + card.height - (last.y + last.height)).toBeLessThan(60);
   await context.close();
 });
