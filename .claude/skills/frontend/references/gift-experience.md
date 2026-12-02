@@ -107,7 +107,20 @@ cancelled by garbage collection. The reveal photo is included when the reveal is
 - `apps/web/e2e/gift-flow.spec.ts` fails if the scripts served to the recipient contain the markers it lists
   (edit token header, slug preview test id, checkout endpoint, the storage key, "stripe").
 
+## Gifts on the stage of the Design System
+
+`GiftExperience` first looks at `gift.artDirection`. A direction that has been rebuilt (`STAGED`; today
+`PAPER_CUT`) is rendered by `apps/web/src/features/gift-experience/StageExperience.tsx` instead of what
+this file describes: no tap-zone buttons, no `AnimatePresence`, the cards of this folder are not used.
+It is documented in `.claude/skills/frontend/references/design-system.md` ("Built in phase 2") and
+tested in `apps/web/src/features/gift-experience/StageExperience.test.tsx` and
+`apps/web/e2e/paper-cut.spec.ts`. `usePreloadMedia`, `stories.ts`, the labels and the loading on the
+server are shared by both.
+
 ## Decisions
+
+- 2026-12-02: on the stage, a gift moves only when the recipient taps (or uses the keyboard); nothing
+  advances by itself.
 
 - 2026-12-01: this feature will be rebuilt on the recipient Design System, in phases. The decisions and the plan
   are in `.claude/skills/frontend/references/design-system.md`; this file describes the code as it is

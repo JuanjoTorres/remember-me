@@ -28,6 +28,8 @@ const PORTED = [
   { reference: 'k.css', ported: 'motion.css' },
   { reference: 's.css', ported: 'surprises.css' },
   { reference: 'v.css', ported: 'voice.css' },
+  // A direction's stylesheet lives in its own folder and is loaded only with that direction.
+  { reference: 'a.css', ported: '../paper-cut/paper-cut.css' },
 ] as const;
 
 const references = PORTED.map(({ reference }) => read(path.join(design, 'reference', reference)));

@@ -3,12 +3,14 @@
 Read this before working on the redesign of what a recipient sees after scanning the QR code: art
 directions, the stage, phases, compositions, the voice visual, trivia skins and the surprises.
 
-**Status (2026-12-01): phases 0 and 1 done. Nothing a recipient or a creator sees has changed.** The
-foundations listed in "Built so far" exist and are tested, but no route renders them yet: the recipient
-still gets the experience described in `.claude/skills/frontend/references/gift-experience.md` and
-`.claude/skills/frontend/references/gift-reveal.md`, which stay the truth for it until a phase replaces a
-part. Everything else under "Target architecture" and "Technical choices" is still a plan. Each phase
-updates this file: what it built moves from plan to fact, with real file paths.
+**Status (2026-12-02): phases 0, 1 and 2 done.** A gift whose `artDirection` is `PAPER_CUT` is shown
+on the stage of the Design System, from the cover to the end ("Built in phase 2"). The editor does not
+offer the direction yet (phase 5), so today such a gift exists only when the API is asked for it. Gifts
+in the other two directions still get the experience described in
+`.claude/skills/frontend/references/gift-experience.md` and
+`.claude/skills/frontend/references/gift-reveal.md`. What is under "Target architecture" and "Technical
+choices" and not listed as built is still a plan. Each phase updates this file: what it built moves from
+plan to fact, with real file paths.
 
 ## Where the design lives
 
@@ -66,6 +68,89 @@ both measured by the API after the upload (`.claude/skills/backend/references/me
 | `apps/web/src/features/gift-experience/stage/useStageLayout.ts` | Measures the frame with a `ResizeObserver`. `media.ts` next to it: reduced motion and hidden page      |
 | `apps/api/src/modules/media/media-measurement.service.ts`       | API: measures each uploaded file in the background (photo size and faces, voice curve)                 |
 
+## Built in phase 2: Papel Recortado
+
+| File                                                                      | What it is                                                                                                                                                                        |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `apps/web/src/features/art-directions/kit.ts`                             | `DirectionKit`: what a direction gives the stage (compositions, the look of each memory, the surprise's material). Components there only draw                                     |
+| `apps/web/src/features/art-directions/paper-cut/index.tsx`                | `paperCutKit`: the prototype's markup for the cover, arch, paper layers, postcard, "paper sun" voice, trivia tiles and end; the scratch surface; and the order of the stylesheets |
+| `apps/web/src/features/art-directions/paper-cut/paper-cut.css`            | Port of reference `a.css`                                                                                                                                                         |
+| `apps/web/src/features/art-directions/paper-cut/extras.css`               | Hand-written: the typefaces, the rules the prototype pages kept in their own `<style>`, and what a real gift needs                                                                |
+| `apps/web/src/features/gift-experience/StageExperience.tsx`               | The experience on the stage: navigation, progress, which memory is on, and the state classes of the stage                                                                         |
+| `apps/web/src/features/gift-experience/directions/PaperCutExperience.tsx` | `StageExperience` with the kit of the direction: the one piece a `PAPER_CUT` gift downloads                                                                                       |
+| `apps/web/src/features/gift-experience/interactions/useVoice.ts`          | Plays the voice note and writes `--a`, `--a2`, `--a3`, `--p`, `--rot` on the stage from the measured curve                                                                        |
+| `apps/web/src/features/gift-experience/stage/labels.ts`                   | `StageLabels`: the texts only the stage uses                                                                                                                                      |
+| `apps/web/src/features/gift-reveal/StageSurprise.tsx`                     | The four surprises and the prize, markup of the `Sorpresas` board                                                                                                                 |
+| `apps/web/src/features/gift-reveal/surprise-machine.ts`                   | Steps, timings, classes, the split-flap word and the scratched share, without React                                                                                               |
+
+How it fits together:
+
+- `GiftExperience` picks by `gift.artDirection`: a direction in its `STAGED` table is loaded with
+  `next/dynamic`; any other gets the current experience. Recipient page and editor preview share it.
+- **Navigation is by tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the
+  left third of the frame goes back, anywhere else forward; arrow keys and two buttons (`kd-nav`, visible
+  only on keyboard focus) do the same. A click on a button, link or canvas is not a tap, and neither is
+  the click that ends a gesture begun on one (a scratch can end on the bare frame). A trivia holds the
+  way forward until solved, the surprise until opened. A tap while a memory comes in is a cut.
+- The memory on stage tells its state as classes of the stage (`st-play`, `ta v0 hasno won`,
+  `xm-box s1 s2 done`, `nf`), which is what the ported stylesheets read. The classes belong to one mount.
+- **Stylesheet order matters**: the prototype loads k, a, s, v, and equally specific rules rely on it.
+  The kit (`apps/web/src/features/art-directions/paper-cut/index.tsx`) imports them in that order and `PaperCutExperience` imports the kit first. Loaded
+  the other way round, the message of the paper layers lands off the stage.
+- **Compositions**: `arch` (close-ups and portraits), `layers` (wide shots, groups), `postcard` (any, and
+  the only one for long text or no photo). The trio needs three photos and is not built.
+- **The stage is hidden until measured**, so it is never seen at the wrong scale; the HTML the server
+  sends shows the direction's background alone. `useStageLayout` measures before paint.
+- Fonts: `@font-face` in `extras.css` with files in the repository (Fraunces, Outfit; OFL, latin subset),
+  named as the reference names them. They load with the direction's stylesheet. This replaces the plan
+  to use `next/font/local`, which would have renamed the families the ported rules ask for.
+- Measured in the browser tests: a gift in the default direction downloads no stylesheet, script or
+  font of Papel Recortado.
+- Consequence of hiding the stage until it is measured: its entrance animations run meanwhile. On a
+  slow phone the cover can appear part of the way through its entrance, and the `on` phase, which is
+  timed from hydration, then outlasts it (a tap in that stretch counts as a cut). Without scripts the
+  page is the background alone.
+- The surprise holds the recipient only until it is opened once in a visit; coming back to it from the
+  end wraps it again but leaves both ways out open.
+
+Decisions the design left open, taken here and for the owner to confirm:
+
+- A card without a photo is the postcard without its stamp.
+- The split-flap of the boarding pass spells the last word of the headline when it has 3 to 8 letters
+  ("We are going to Lisbon" → LISBON), otherwise a generic word. Gate and seat are decoration.
+- The Christmas copy of the prototype became neutral: the end says "With love, {name}".
+- The arch shows the whole photo in its frame: there is no subject cut-out.
+- Messages over 150 characters step their type down to the smallest readable size.
+
+Left open by the second review of phase 2 (2026-12-02), to fix before the editor offers the direction:
+
+- The voice visual snaps when a paused note is resumed: the smoothed signals and the turn of the rays
+  start again from zero.
+- Scratching by gesture and dragging the stub run in no test (jsdom has no canvas; the browser test
+  opens the envelope). They were tried by hand.
+- Two long messages in a row: the second gets the arch or the layers, because a composition is never
+  repeated, although only the postcard is declared for long text. It was not seen in a browser.
+- The prize is not announced to screen readers: its live region never changes content.
+- The browser test of isolation recognises the direction's scripts by the kit's markup only.
+- The comment in `apps/web/src/features/gift-experience/stage/exit-animations.ts` still says the
+  direction stylesheets are not ported.
+
+Not built in phase 2:
+
+- Parallax (`--px`, `--py` from the pointer or the tilt of the phone) and the subject cut-out.
+- The adaptive rules of the compact band beyond the scale: on a 375 × 667 phone every memory was
+  checked by eye and fits, but nothing is rearranged.
+- An audit of contrast and of 44 px targets; live regions, names and the one-tap alternatives are in.
+  A change of memory is not announced to screen readers, and a focused "Next" button loses focus when
+  a trivia or the surprise disables it.
+- The scratch surface is painted once: if Outfit has not loaded by then, its label stays in the
+  fallback face. The fonts are the latin subset; other letters fall back glyph by glyph.
+- The browser test walks the envelope and one photo composition; the other surprises, the voice and
+  the other compositions are tested without stylesheets (jsdom) and were checked by eye.
+- The old experience still ships Framer Motion and `canvas-confetti` for the other two directions.
+- The visual comparison with the prototype was done by eye from screenshots at 390 × 844, 375 × 667,
+  a tablet and reduced motion; no screenshot is stored or compared by a test.
+
 How the ported stylesheets work:
 
 - `apps/web/test/design-css.test.ts` fails if a ported file differs from the port of its reference, if a
@@ -82,7 +167,7 @@ How the ported stylesheets work:
   not in that list, so porting a direction's stylesheet cannot leave an exit unwaited.
 - The stage element gets the classes the prototype puts on it: `stage fo`, `pV` / `pH` / `pS` (photo
   orientation), the direction class, the phase, `hid`, and the state classes of the memory.
-- The direction stylesheets (`a.css`, `b.css`, `c.css`) are not ported yet; each comes with its phase.
+- `a.css` is ported (phase 2); `b.css` and `c.css` come with their phases.
   Their keyframe names must be passed to the port together with the shared ones.
 - Measured with a temporary page (2026-12-01): tokens, aliases, motion and stage compile in the Next.js
   build into one separate stylesheet of about 7 KB gzip, loaded only where `Stage` is used.
@@ -92,34 +177,25 @@ Things that only a browser shows (jsdom cannot):
 - The stage must be centred with absolute positioning. Centring it with grid or flex let a stage larger
   than the frame overflow on one side: on a 375 × 667 screen the bottom was cut. Checked on six screen
   sizes with a temporary page; phase 2 must add a browser test of it, because unit tests cannot see it.
-- Before hydration the stage is drawn at scale 1 (the layout needs a measurement). Phase 2 decides
-  whether that flash needs an inline script, once a real route shows it.
+- Before hydration the stage would be drawn at scale 1, so it is hidden until it has been measured
+  (phase 2).
 
-Known gaps to close before a route renders the stage (second review of phase 1, 2026-12-01):
+The gaps the second review of phase 1 listed were closed in phase 2: the stage is not seen unscaled
+(browser test), `a4b` carries its prefix now that `a.css` is ported, equal hashes are settled by a plain
+comparison, and `StageExperience` never points past the last memory.
 
-- The first paint is unscaled, and the correction can land a frame late: measure synchronously in the
-  layout effect or scale with CSS, and cover it with a browser test.
-- `motion.css` plays `a4b` on exit without the `kd-` prefix, because that keyframe is defined in
-  direction A's stylesheet, which is not ported; today the rule animates nothing. Porting `a.css` with
-  the shared names must port `motion.css` again; check that the name ends up prefixed.
-- `pickCompositions` breaks an equal hash with `localeCompare`, which depends on the runtime's locale;
-  use a plain comparison of the ids.
-- `useStagePhases` does not clamp its index when `count` shrinks (the editor's preview after a card is
-  deleted).
-  Left out of phase 1 on purpose:
+Left out of phase 1 on purpose:
 
 - **Fonts.** Loading only the fonts of the gift's direction cannot be checked until a route uses a
   direction, so each direction brings its fonts in its own phase.
-- **Auto-advance rules** (`auto.ts` in the plan). The prototype's auto mode lives in its control strip,
-  which is not product; whether the product advances by itself like stories is not decided.
-- `Chrome`, the interaction hooks and the memory shells: they come with the first direction.
+- **Auto-advance** is not built and will not be: the owner chose navigation by tap only (2026-12-02).
 
 ## Starting point
 
 - The current recipient experience is simple and generic: stories with a progress bar, tap zones,
   `AnimatePresence`, three card components and four reveal templates with `canvas-confetti`, about 1,400
   lines in `apps/web/src/features/gift-experience` and `apps/web/src/features/gift-reveal`.
-- `PublicGiftSchema` (`packages/shared-types/src/gifts.ts`) has no art direction, theme, focal point,
+- Before phase 1, `PublicGiftSchema` (`packages/shared-types/src/gifts.ts`) had no art direction, theme, focal point,
   photo orientation or subject cut-out.
 
 ## Gaps in the design
@@ -149,6 +225,8 @@ Owner decisions, 2026-12-01:
   rest, so it looks right on every device. The owner confirmed the interpretation in "Scaling in three
   bands" on 2026-12-01.
 - **D6 · Branch.** Work on `feat/design-system`, created from `main` after pull request 7 was merged.
+- **Navigation by tap only** (2026-12-02): the gift never advances by itself, unlike stories. The
+  prototype's auto mode is not product.
 - **Order.** First one complete journey in Papel Recortado, verified; then B and C on the same
   architecture.
 - **Fidelity first.** Do not simplify the design or replace it with generic components.
@@ -220,9 +298,10 @@ Rules:
    six layers (background, back decoration, frame, subject / photo, front decoration, text) and which
    pieces have ambient motion. Engine, interactions and machines do not change.
 3. No composition knows the previous or the next one: there are no per-pair transitions.
-4. Fonts come from `next/font/local` (Fraunces, Outfit, Caveat, Libre Caslon Text, Special Elite, Bodoni
-   Moda, Jost; OFL licence), loading only those of the gift's direction. No network during the Docker / CI
-   build.
+4. Fonts (Fraunces, Outfit, Caveat, Libre Caslon Text, Special Elite, Bodoni Moda, Jost; OFL licence)
+   are files in the repository declared with `@font-face` in each direction's own stylesheet, so only
+   those of the gift's direction load and the Docker / CI build needs no network (see "Built in phase
+   2" for why not `next/font/local`).
 5. Only the components and CSS of the gift's direction are downloaded (the server knows `artDirection`).
    Verify that Next.js splits the CSS too.
 6. Texts go in both message files (`experience` namespace) and are resolved on the server
@@ -262,7 +341,7 @@ Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compo
 - Two cards in a row never get the same composition when another fits. Ties are settled by a hash of the
   card id, so the result is the same on the server and in the browser, whatever the order of the specs.
 - A photo without `imageMeta` (older cards) takes its turn in a plain rotation. A card without a photo
-  only gets a composition declared for text; no direction has one designed yet.
+  only gets a composition declared for text; in Papel Recortado that is the postcard without its stamp.
 - Example for A (not built): close-up of one person → arch; panorama or group → paper layers; medium
   shot → postcard. Without a subject cut-out, the pop-out shows the whole photo inside the frame.
 
@@ -303,7 +382,8 @@ RMS of a stretch of samples × 4.5, limited to 1: the gain is applied when measu
 only smooths. A recording that cannot be decoded is saved without a curve. Format in
 `.claude/skills/backend/references/contracts.md`.
 
-The recipient side (`useVoiceSignal`, the three smoothed signals) is not built.
+The recipient side is `useVoice` (`apps/web/src/features/gift-experience/interactions/useVoice.ts`):
+the three smoothed signals, written on the stage while the recording plays.
 
 The API decodes the stored recording after the upload and writes about 20 RMS levels per second on
 the card. The recipient plays the `<audio>` element and reads the curve by
@@ -348,11 +428,12 @@ needs `pnpm verify:infra`.
 - **Phase 1 · Foundations, no visible change (done, 2026-12-01).** See "Built so far" for what exists and
   what was left out (fonts, auto-advance). Measuring moved from the editor to the API in the same pull
   request.
-- **Phase 2 · Papel Recortado, complete.** Cover, arch (pop-out with fallback), paper layers, postcard,
+- **Phase 2 · Papel Recortado (done, 2026-12-02).** See "Built in phase 2". As planned: cover, arch (pop-out with fallback), paper layers, postcard,
   "paper sun" voice, trivia tiles, the four surprises in A (from the `Sorpresas` board), end screen,
   reduced motion, accessibility. Visual verification: Playwright screenshots at 390 × 844 of every memory
-  and phase, next to the prototype running locally. The `gift-flow` and `premium-flow` browser tests
-  updated.
+  and phase, next to the prototype running locally (done by eye; nothing is stored). The existing
+  browser tests were left as they were, since they cover the other directions, and
+  `apps/web/e2e/paper-cut.spec.ts` was added.
 - **Phase 3 · Cuaderno de Invierno.** Only its folder: letter-by-letter writing, tape, stamps, ink-stroke
   voice. From here on the free plan uses the new design.
 - **Phase 4 · Correo de Medianoche.** Only its folder: lines that draw themselves, iris, duotone (SVG /
@@ -386,6 +467,9 @@ section 1).
 - `art-directions` is on the recipient path: the import rule in `apps/web/eslint.config.mjs` and
   `apps/web/test/recipient-boundaries.test.ts` cover it. It imports nothing from other features;
   `gift-experience` and `gift-reveal` import it.
+- A new direction: a folder with its kit, its port in `PORTED`, an entry in `STAGED`
+  (`apps/web/src/features/gift-experience/GiftExperience.tsx`) and a file in the `directions` folder of
+  `gift-experience`. Its stylesheets are imported by the kit, in the prototype's order.
 - A reference stylesheet changed or a new one is ported: add it to `PORTED` in
   `apps/web/test/design-css.test.ts` and port again; never edit the ported file.
 - The comparison with the prototypes stays manual: they need `cdn.jsdelivr.net` and Google Fonts, so an

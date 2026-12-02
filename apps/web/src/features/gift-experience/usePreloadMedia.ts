@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { mediaAhead, type Step } from './stories';
+import { mediaAhead, type Memory } from './stories';
 
 /**
  * While the recipient looks at one step, fetches the photos and audio of the next ones in the
  * background, so that advancing never shows a loading state on a slow mobile connection.
  */
 export function usePreloadMedia(
-  steps: Step[],
+  steps: readonly Memory[],
   index: number,
   revealImageUrl: string | null,
   ahead = 2,

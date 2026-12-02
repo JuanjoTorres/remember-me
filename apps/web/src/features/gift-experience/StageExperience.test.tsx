@@ -1,0 +1,338 @@
+import type { PublicGift, RevealTemplate } from '@remember-me/shared-types';
+import { act, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { englishLabels } from '../../../test/experience-labels';
+import { GiftExperience } from './GiftExperience';
+import PaperCutExperience from './directions/PaperCutExperience';
+
+const photo = 'https://media.test/gifts/g/photo.webp';
+const closeUp = {
+  width: 1200,
+  height: 1600,
+  subject: { faces: 1, shot: 'closeUp' as const, focusX: 0.5, focusY: 0.31 },
+};
+
+function gift(overrides: Partial<PublicGift> = {}): PublicGift {
+  return {
+    slug: 'x9k2bd7m',
+    locale: 'en',
+    artDirection: 'PAPER_CUT',
+    recipientName: 'Sarah',
+    senderName: 'Juan',
+    watermark: false,
+    cards: [
+      {
+        id: 'photo',
+        position: 0,
+        type: 'PHOTO_TEXT',
+        payload: { imageUrl: photo, imageMeta: closeUp, text: 'Remember this day?' },
+      },
+      {
+        id: 'trivia',
+        position: 1,
+        type: 'TRIVIA',
+        payload: {
+          question: 'Where did we meet?',
+          options: ['Paris', 'Lisbon', 'Rome'],
+          correctIndex: 1,
+          successMessage: 'Row 7!',
+        },
+      },
+    ],
+    reveal: {
+      template: 'GIFT_BOX',
+      headline: 'We are going to Lisbon',
+      message: 'Pack light.',
+      detail: '14 March',
+      imageUrl: null,
+    },
+    ...overrides,
+  };
+}
+
+/**
+ * Enough time for a memory to leave, for the clean canvas and for the next to settle. In steps:
+ * React applies what a timer changed when `act` closes, and only then is the next timer set.
+ */
+async function settle() {
+  for (let step = 0; step < 6; step += 1) await act(() => vi.advanceTimersByTimeAsync(800));
+}
+const key = async (name: 'ArrowRight' | 'ArrowLeft') => {
+  fireEvent.keyDown(window, { key: name });
+  await settle();
+};
+const tap = async () => {
+  fireEvent.click(screen.getByTestId('stage'));
+  await settle();
+};
+const stage = () => screen.getByTestId('stage');
+
+function open(value: PublicGift = gift()) {
+  const view = render(<PaperCutExperience gift={value} labels={englishLabels(value)} />);
+  return view;
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+describe('a gift in Papel Recortado', () => {
+  it('opens on its cover, in the look of the direction, with the name set apart', async () => {
+    open();
+    expect(stage()).toHaveClass('stage', 'th-a', 'on');
+    expect(stage().closest('.kd')).toHaveAttribute('data-kardoo-theme', 'paper-cut');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');
+    expect(screen.getByRole('heading', { level: 1 }).querySelector('i')).toHaveTextContent('Sarah');
+    expect(screen.getByText('From Juan')).toBeInTheDocument();
+    await settle();
+    expect(stage()).toHaveClass('vis');
+  });
+
+  it('moves only when asked: a tap goes on, the keyboard goes both ways', async () => {
+    open();
+    await settle();
+    // Nothing advances by itself, however long the cover is left alone.
+    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    expect(screen.getByText('Tap to begin')).toBeInTheDocument();
+
+    await tap();
+    expect(screen.getByText('Remember this day?')).toBeInTheDocument();
+    expect(screen.queryByText('Tap to begin')).not.toBeInTheDocument();
+    await key('ArrowLeft');
+    expect(screen.getByText('Tap to begin')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    await settle();
+    expect(screen.getByText('Remember this day?')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
+  });
+
+  it('shows a close-up in the arch, turned to its orientation and its focal point', async () => {
+    open();
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.a1 .ph.arch img')).toHaveAttribute('src', photo);
+    expect(stage()).toHaveClass('pV');
+    expect(stage().style.getPropertyValue('--fy')).toBe('31%');
+    expect(screen.getByText('For Sarah · For Sarah')).toBeInTheDocument();
+  });
+
+  it('shows a card without a photo as a postcard without its stamp', async () => {
+    const value = gift();
+    value.cards[0] = {
+      id: 'text',
+      position: 0,
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: null, imageMeta: null, text: 'No photo of that day.' },
+    };
+    open(value);
+    await settle();
+    await tap();
+    expect(document.querySelector('.cp.a10')).toHaveClass('kd-nophoto');
+    expect(document.querySelector('.a10-ph')).toBeNull();
+    expect(screen.getByText('Postcard No. 1 · From Juan')).toBeInTheDocument();
+    expect(screen.getByText('No photo of that day.')).toBeInTheDocument();
+  });
+
+  it('holds the way forward at a trivia until it is solved', async () => {
+    open();
+    await settle();
+    await tap();
+    await tap();
+    expect(screen.getByRole('heading', { name: 'Where did we meet?' })).toBeInTheDocument();
+    expect(stage()).toHaveClass('ta', 'v0');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+    await tap();
+    await key('ArrowRight');
+    expect(screen.getByRole('heading', { name: 'Where did we meet?' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Paris' }));
+    expect(stage()).toHaveClass('hasno');
+    expect(screen.getByRole('button', { name: 'Paris' })).toBeDisabled();
+    expect(screen.getByText('Not quite. Try again.')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    expect(stage()).toHaveClass('won');
+    expect(screen.getByText('Row 7!')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Next' })).toBeEnabled();
+
+    // Left and found again: it is still solved.
+    await key('ArrowLeft');
+    await key('ArrowRight');
+    expect(stage()).toHaveClass('won');
+    expect(screen.getByRole('button', { name: 'Lisbon' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  async function toSurprise(value: PublicGift) {
+    open(value);
+    await settle();
+    await tap();
+    await tap();
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    await tap();
+  }
+
+  it('keeps a stray tap from leaving the surprise, opens the box in three, then ends', async () => {
+    await toSurprise(gift({ watermark: true }));
+    expect(stage()).toHaveClass('xm-box', 'nf');
+    expect(screen.getByText('Tap the box to open it')).toBeInTheDocument();
+    await tap();
+    await key('ArrowRight');
+    expect(stage()).toHaveClass('xm-box');
+
+    const box = screen.getByRole('button', { name: 'Open the gift box, tap three times' });
+    fireEvent.click(box);
+    expect(stage()).toHaveClass('s1', 'tk');
+    expect(screen.getByText('The bow is undone · tap again')).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(400));
+    expect(stage()).not.toHaveClass('tk');
+    fireEvent.click(box);
+    fireEvent.click(box);
+    expect(stage()).toHaveClass('s1', 's2', 's3');
+    expect(stage()).not.toHaveClass('done');
+    await act(() => vi.advanceTimersByTimeAsync(800));
+    expect(stage()).toHaveClass('done');
+    expect(screen.getByRole('heading', { name: 'We are going to Lisbon' })).toBeInTheDocument();
+    expect(screen.getByText('14 March')).toBeInTheDocument();
+    // A fourth tap changes nothing.
+    fireEvent.click(box);
+    expect(stage()).not.toHaveClass('s4');
+
+    await tap();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+    expect(screen.getByText('Made with care by Juan.')).toBeInTheDocument();
+    expect(screen.getByTestId('watermark')).toHaveTextContent('Created with kardoo.me');
+    expect(screen.getByRole('button', { name: 'Next' })).toBeDisabled();
+
+    // Back to the surprise from the end: wrapped again, but it holds nobody any more.
+    await key('ArrowLeft');
+    expect(stage()).toHaveClass('xm-box');
+    expect(stage()).not.toHaveClass('done');
+    await tap();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+
+    // Lived again from the start, it holds once more until it is opened.
+    fireEvent.click(screen.getByRole('button', { name: 'Watch again' }));
+    await settle();
+    expect(screen.getByText('Tap to begin')).toBeInTheDocument();
+    await tap();
+    await tap();
+    fireEvent.click(screen.getByRole('button', { name: 'Lisbon' }));
+    await tap();
+    expect(stage()).toHaveClass('xm-box');
+    await tap();
+    expect(stage()).toHaveClass('xm-box');
+  });
+
+  it('does not take the end of a gesture for a tap', async () => {
+    await toSurprise(gift({ reveal: { ...gift().reveal, template: 'BASIC' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the envelope' }));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    expect(stage()).toHaveClass('xm-env', 'done');
+    // A finger that went down on the envelope and comes up on the bare stage.
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Open the envelope' }));
+    fireEvent.click(stage());
+    await settle();
+    expect(stage()).toHaveClass('xm-env');
+    // A tap that begins on the stage does go on.
+    fireEvent.pointerDown(stage());
+    await tap();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+  });
+
+  it.each<[RevealTemplate, string]>([
+    ['BASIC', 'xm-env'],
+    ['SCRATCH_CARD', 'xm-scr'],
+    ['TICKET', 'xm-pass'],
+  ])(
+    'shows the %s surprise at once to whoever asks, and wraps it again',
+    async (template, kind) => {
+      await toSurprise(gift({ reveal: { ...gift().reveal, template, imageUrl: photo } }));
+      expect(stage()).toHaveClass(kind);
+      expect(stage()).not.toHaveClass('nf', 'done');
+      fireEvent.click(screen.getByRole('button', { name: 'Show me the surprise' }));
+      await act(() => vi.advanceTimersByTimeAsync(200));
+      expect(stage()).toHaveClass('done');
+      expect(document.querySelector('.xp img')).toHaveAttribute('src', photo);
+      fireEvent.click(screen.getByRole('button', { name: 'Wrap it again' }));
+      expect(stage()).not.toHaveClass('done', 's1');
+    },
+  );
+
+  it('spells the destination on the boarding pass once the stub is torn', async () => {
+    await toSurprise(gift({ reveal: { ...gift().reveal, template: 'TICKET' } }));
+    expect(screen.getByRole('img', { name: 'Destination hidden' })).toHaveTextContent('??????');
+    expect(screen.getByText('Passenger · Sarah')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /tear off the stub/i }));
+    expect(stage()).toHaveClass('s1');
+    await act(() => vi.advanceTimersByTimeAsync(4000));
+    expect(stage()).toHaveClass('s3', 'done');
+    expect(screen.getByRole('img', { name: 'Destination: LISBON' })).toHaveTextContent('LISBON');
+  });
+
+  it('plays a voice note only when asked, and stops it on leaving', async () => {
+    const played: string[] = [];
+    class FakeAudio extends EventTarget {
+      preload = '';
+      currentTime = 0;
+      duration = 12;
+      ended = false;
+      constructor(public src: string) {
+        super();
+      }
+      play() {
+        played.push('play');
+        return Promise.resolve();
+      }
+      pause() {
+        played.push('pause');
+        this.dispatchEvent(new Event('pause'));
+      }
+    }
+    vi.stubGlobal('Audio', FakeAudio);
+    const value = gift();
+    value.cards[0] = {
+      id: 'voice',
+      position: 0,
+      type: 'AUDIO_NOTE',
+      payload: {
+        audioUrl: 'https://media.test/gifts/g/voice.m4a',
+        voiceCurve: { rate: 20, levels: '0z0z0z0z' },
+        imageUrl: null,
+        imageMeta: null,
+        caption: 'Recorded in the car',
+      },
+    };
+    open(value);
+    await settle();
+    await tap();
+    expect(stage()).toHaveClass('st-idle', 'nf');
+    expect(played).not.toContain('play');
+    expect(screen.getByText('Recorded in the car')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(stage()).toHaveClass('st-play');
+    expect(played).toContain('play');
+    fireEvent.click(screen.getByRole('button', { name: 'Pause voice note' }));
+    expect(stage()).toHaveClass('st-pause');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const before = played.filter((what) => what === 'pause').length;
+    await tap();
+    expect(played.filter((what) => what === 'pause').length).toBeGreaterThan(before);
+  });
+});
+
+describe('GiftExperience', () => {
+  it('keeps the current experience for a direction that is not rebuilt yet', () => {
+    const value = gift({ artDirection: 'WINTER_NOTEBOOK' });
+    render(<GiftExperience gift={value} labels={englishLabels(value)} />);
+    expect(screen.queryByTestId('stage')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('For Sarah');
+  });
+});

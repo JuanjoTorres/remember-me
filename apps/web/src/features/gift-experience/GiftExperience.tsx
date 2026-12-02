@@ -3,7 +3,8 @@
 import type { PublicGift } from '@remember-me/shared-types';
 import { AnimatePresence, motion } from 'framer-motion';
 import Link from 'next/link';
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { type ComponentType, useEffect, useMemo, useReducer, useState } from 'react';
 import { Reveal, type RevealLabels } from '@/features/gift-reveal/Reveal';
 import { AudioNoteCard } from './cards/AudioNoteCard';
 import { PhotoTextCard } from './cards/PhotoTextCard';
@@ -16,6 +17,7 @@ import {
   stepsOf,
   storyReducer,
 } from './stories';
+import type { StageLabels } from './stage/labels';
 import { usePreloadMedia } from './usePreloadMedia';
 
 /** Every text of the experience, resolved on the server in the gift's language. */
@@ -34,19 +36,34 @@ export interface ExperienceLabels {
   replay: string;
   watermark: string;
   reveal: RevealLabels;
+  /** The texts only the stage of the Design System uses. */
+  stage: StageLabels;
 }
 
-/** Full-screen stories: cover, one card per tap, then the surprise. */
-export function GiftExperience({
-  gift,
-  labels,
-  embedded = false,
-}: {
+/**
+ * The experience of each art direction that has been rebuilt on the Design System, loaded only
+ * for a gift in that direction: its components, stylesheets and typefaces are not part of what
+ * the others download. A direction that is not here yet is shown with the experience below.
+ */
+const STAGED: Partial<Record<PublicGift['artDirection'], ComponentType<GiftExperienceProps>>> = {
+  PAPER_CUT: dynamic(() => import('./directions/PaperCutExperience')),
+};
+
+interface GiftExperienceProps {
   gift: PublicGift;
   labels: ExperienceLabels;
   /** Fills its container instead of the screen: the creator's preview shows it under a banner. */
   embedded?: boolean;
-}) {
+}
+
+/** What a recipient lives through: the experience of the gift's art direction. */
+export function GiftExperience(props: GiftExperienceProps) {
+  const Staged = STAGED[props.gift.artDirection];
+  return Staged ? <Staged {...props} /> : <GiftExperienceBody {...props} />;
+}
+
+/** Full-screen stories: cover, one card per tap, then the surprise. */
+function GiftExperienceBody({ gift, labels, embedded = false }: GiftExperienceProps) {
   const steps = useMemo(() => stepsOf(gift), [gift]);
   const [state, dispatch] = useReducer(
     (current: StoryState, action: StoryAction) => storyReducer(steps, current, action),

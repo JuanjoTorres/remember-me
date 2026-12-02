@@ -24,3 +24,76 @@
   transform: translate(-50%, -50%);
   transform-origin: center;
 }
+
+/* The stories chrome (owner decision D3): outside the scaled stage, and subtle. */
+
+/* One thin segment per memory, inside the top safe area. Fainter while a memory comes in and
+   during the surprise, so it never competes with them. */
+.kd-progress {
+  position: absolute;
+  z-index: 2;
+  top: max(10px, env(safe-area-inset-top));
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  pointer-events: none;
+  opacity: 0.35;
+  transition: opacity 0.4s;
+}
+.kd-progress[data-quiet='true'] {
+  opacity: 0.16;
+}
+.kd-progress > span {
+  flex: 1;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--k-line, currentColor);
+}
+.kd-progress > span[data-past='true'] {
+  background: currentColor;
+}
+
+/* The buttons that go back and forward are for the keyboard and for screen readers; a tap
+   anywhere on the frame does the same without them. They show only when focused by keyboard. */
+.kd-nav {
+  position: absolute;
+  z-index: 3;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fg);
+  color: var(--bg);
+  font: inherit;
+  font-size: 14px;
+  opacity: 0;
+  pointer-events: none;
+}
+.kd-nav:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+.kd-nav[data-side='previous'] {
+  left: 12px;
+}
+.kd-nav[data-side='next'] {
+  right: 12px;
+}
+
+/* The link of a free gift on the closing screen. */
+.kd .fin .kd-watermark {
+  margin-top: 28px;
+  font-size: 12px;
+  opacity: 0.7;
+}
+.kd .fin .kd-watermark a {
+  color: inherit;
+}
+
+/* The prototype marks its placeholder photos with the word "FOTO". A real photo has no label. */
+.kd .ph:has(img)::after {
+  content: none;
+}
