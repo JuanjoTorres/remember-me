@@ -67,6 +67,10 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
   unique, `content_type`, `bytes`, `created_at`.
 - `measurement` JSONB, nullable: `{ imageMeta, voiceCurve }` as measured in the file. `NULL` until it has
   been measured; both fields `null` for a file with nothing to tell (a recording that cannot be decoded).
+- `measurement_attempts` int, default 0: raised before every attempt to measure the file, the first
+  included. `measurement_retry_at`, nullable: the moment before which it is not measured again; cleared
+  when the measurement is final, and left set on a file given up after its last attempt (readers check
+  the attempts first). The comment in the schema says "without a result", which is not exact.
 - One row per stored object. Rows are counted for the per-gift ceiling and drive cleanup.
 
 ### `payment_orders`
@@ -89,17 +93,19 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 
 Committed under `apps/api/prisma/migrations`, in order:
 
-| Folder                                  | Adds                                                                                                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `20261122230003_gifts`                  | `gifts`, `gift_cards`, their enums                                                                                                                |
-| `20261122230713_media_assets`           | `media_assets`, `MediaKind`                                                                                                                       |
-| `20261122231357_payments`               | `payment_orders`, `payment_webhook_logs`, `PaymentOrderStatus`                                                                                    |
-| `20261122231508_gift_links_and_orders`  | `gifts.applied_order_ids`, `gift_slug_aliases`                                                                                                    |
-| `20261122232257_payment_refund_due`     | enum value `REFUND_DUE`, `payment_orders.checkout_url`                                                                                            |
-| `20261124210813_gift_lifecycle`         | `gifts.locked_at`, `expires_at` (indexed), `customer_email`, `anniversary_email_sent_at`; `payment_orders.customer_email`; backfills `expires_at` |
-| `20261127150000_free_gift_three_months` | Data only: `expires_at` of free published gifts becomes three months from publication                                                             |
-| `20261201200000_gift_art_direction`     | `ArtDirection` enum and `gifts.art_direction`, default `WINTER_NOTEBOOK` for existing rows                                                        |
-| `20261201230000_media_measurement`      | `media_assets.measurement`                                                                                                                        |
+| Folder                                      | Adds                                                                                                                                              |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `20261122230003_gifts`                      | `gifts`, `gift_cards`, their enums                                                                                                                |
+| `20261122230713_media_assets`               | `media_assets`, `MediaKind`                                                                                                                       |
+| `20261122231357_payments`                   | `payment_orders`, `payment_webhook_logs`, `PaymentOrderStatus`                                                                                    |
+| `20261122231508_gift_links_and_orders`      | `gifts.applied_order_ids`, `gift_slug_aliases`                                                                                                    |
+| `20261122232257_payment_refund_due`         | enum value `REFUND_DUE`, `payment_orders.checkout_url`                                                                                            |
+| `20261124210813_gift_lifecycle`             | `gifts.locked_at`, `expires_at` (indexed), `customer_email`, `anniversary_email_sent_at`; `payment_orders.customer_email`; backfills `expires_at` |
+| `20261127150000_free_gift_three_months`     | Data only: `expires_at` of free published gifts becomes three months from publication                                                             |
+| `20261201200000_gift_art_direction`         | `ArtDirection` enum and `gifts.art_direction`, default `WINTER_NOTEBOOK` for existing rows                                                        |
+| `20261201230000_media_measurement`          | `media_assets.measurement`                                                                                                                        |
+| `20261202100000_media_measurement_attempts` | `media_assets.measurement_attempts`                                                                                                               |
+| `20261202110000_media_measurement_retry_at` | `media_assets.measurement_retry_at`                                                                                                               |
 
 `20261127150000_free_gift_three_months` changes no table: it sets `expires_at` of free published gifts to
 three months from their publication, the rule since 2026-11-27. A free gift published more than three

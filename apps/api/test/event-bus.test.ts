@@ -1,3 +1,4 @@
+import { connect } from 'node:net';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RedisContainer, type StartedRedisContainer } from '@testcontainers/redis';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -22,8 +23,38 @@ async function waitFor(condition: () => boolean, timeoutMs = 10_000): Promise<vo
 let redis: StartedRedisContainer;
 const redisBuses: RedisEventBus[] = [];
 
+/** Whether something accepts connections on that port of this machine. */
+function accepts(host: string, port: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const socket = connect({ host, port });
+    const settle = (open: boolean) => {
+      socket.destroy();
+      resolve(open);
+    };
+    socket.once('connect', () => settle(true));
+    socket.once('error', () => settle(false));
+    socket.setTimeout(1000, () => settle(false));
+  });
+}
+
 beforeAll(async () => {
   redis = await new RedisContainer('redis:8-alpine').start();
+  // The container counts as started when Redis logs that it is ready, which says nothing about
+  // the port Docker publishes on this machine. On 2026-12-02 that port refused every connection
+  // for the whole file while the container ran, and each redis test spent its 30 seconds. Seen
+  // once and never reproduced: if it happens again this says so at once, with what to look at.
+  const host = redis.getHost();
+  const port = redis.getPort();
+  const deadline = Date.now() + 20_000;
+  while (!(await accepts(host, port))) {
+    if (Date.now() > deadline) {
+      throw new Error(
+        `The Redis container ${redis.getId()} is running but ${host}:${port}, the port Docker ` +
+          'publishes for it, accepts no connection. This is Docker on this machine, not the event bus.',
+      );
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
 });
 
 afterAll(async () => {

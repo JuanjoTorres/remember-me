@@ -233,6 +233,9 @@ To solve before scheduling it again (found in review, 2026-11-27):
 concurrently. A failed run is logged and does not stop the process. The anniversary email has no schedule
 (see above).
 
+The media module has its own schedule, the repair of unmeasured files
+(`.claude/skills/backend/references/media-qr.md`), under the same switch.
+
 ## Applying a payment (`applyPayment`)
 
 Called by the subscriber with `orderId`, `giftId`, `customSlug`, `customerEmail`. In one transaction

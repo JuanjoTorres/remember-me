@@ -99,7 +99,8 @@ and every lookup of that client is refused for ten minutes. No endpoint tells wh
   capability that was hit).
 - `gifts` refuses edits of a delivered gift with `GIFT_LOCKED`: the recipient's name from publication,
   everything 48 hours later unless the request belongs to an editing session opened before that.
-- One daily job in `gifts` (`@nestjs/schedule`): delete expired gifts with their files. The anniversary
+- Scheduled jobs (`@nestjs/schedule`): in `media`, every ten minutes, measure the uploaded files that
+  were left unmeasured; in `gifts`, daily, delete expired gifts with their files. The anniversary
   email (mail driver `MAIL_DRIVER`, Resend) is written but not scheduled.
 - `payments`:
   - `POST /payments/checkout-session` `{ giftId, includeCustomSlug, customSlug?, successUrl, cancelUrl }`:

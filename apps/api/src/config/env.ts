@@ -56,7 +56,7 @@ const EnvSchema = z
       .transform((value) => value === 'on'),
     EVENT_BUS_DRIVER: z.enum(['memory', 'redis']).default('memory'),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
-    /** Whether this instance runs the daily job that deletes expired gifts. */
+    /** Whether this instance runs the scheduled jobs: expired gifts, files left unmeasured. */
     SCHEDULED_JOBS: z
       .enum(['on', 'off'])
       .default('on')
