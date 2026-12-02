@@ -1,11 +1,13 @@
-# The recipient story (`gift-experience`)
+# The recipient experience (`gift-experience`)
 
 Read this before touching what a recipient sees at a gift's link (`/[code]`, or `/[code]/for/[name]` for a
-custom link) up to the surprise: loading the gift, the
-cover, the cards, navigation, audio, preloading.
+custom link): loading the gift, the texts, navigation, the memories, audio, preloading.
 
 This is the critical path: a phone that scanned a QR code. It must stay small and must not show a loading
-state between cards.
+state between memories. Every gift is shown on the stage of the Design System, in the look of its art
+direction; how the stage, the directions and the text fitting work is in
+`.claude/skills/frontend/references/design-system.md`, and the surprise in
+`.claude/skills/frontend/references/gift-reveal.md`.
 
 ## Flow
 
@@ -14,8 +16,11 @@ state between cards.
    (`apps/web/src/features/gift-experience/GiftPage.tsx`, server) with their params. It calls
    `getPublicGift(link)`; `null` means `notFound()`.
 2. It calls `experienceLabels(gift)` and renders `GiftExperience` with `gift` and `labels`.
-3. `GiftExperience` (client) walks the steps: cover, one step per card, reveal.
-4. The reveal step renders `Reveal` from `apps/web/src/features/gift-reveal/Reveal.tsx`.
+3. `GiftExperience` (`apps/web/src/features/gift-experience/GiftExperience.tsx`, client) picks the
+   experience of `gift.artDirection` from `DIRECTIONS`, each loaded with `next/dynamic`: one file per
+   direction in the `directions` folder, which is `StageExperience` with that direction's kit.
+4. `StageExperience` (`apps/web/src/features/gift-experience/StageExperience.tsx`) walks the memories:
+   cover, one per card, the surprise (`StageSurprise`), a closing screen.
 
 ## Loading on the server (`apps/web/src/features/gift-experience/get-public-gift.ts`)
 
@@ -32,109 +37,70 @@ state between cards.
 
 `experienceLabels` resolves every text on the server with `getTranslations`, passing `gift.locale` and the
 `experience` namespace: the gift is shown in the language it was written in, whatever the phone's language
-is. It
-returns the `ExperienceLabels` object (declared in `GiftExperience.tsx`), including the nested `reveal`
-labels (`RevealLabels`). The object itself is built by `buildExperienceLabels`
-(`apps/web/src/features/gift-experience/build-labels.ts`), a pure function that takes a translator of the
-`experience` namespace: names are interpolated there (`coverFor`, `coverFrom`; an empty sender gives an
-empty string and the line is not rendered), and the watermark text gets `BRAND_NAME`. The creator's
-preview calls the same function in the browser
-(`apps/web/src/app/(main)/create/[giftId]/preview/PreviewScreen.tsx`), so preview and recipient page
-cannot drift apart.
+is. It returns the `ExperienceLabels` object (declared in `GiftExperience.tsx`), including `stage`
+(`StageLabels`, `apps/web/src/features/gift-experience/stage/labels.ts`): what compositions print, the
+voice, the end, and the texts of the surprise (`SurpriseLabels`). The object itself is built by
+`buildExperienceLabels` (`apps/web/src/features/gift-experience/build-labels.ts`), a pure function that
+takes a translator of the `experience` namespace. A text that depends on the card on stage keeps a
+placeholder (`{n}`, `{percent}`, `{word}`) for whoever draws it. The creator's preview calls the same
+function in the browser (`apps/web/src/app/(main)/create/[giftId]/preview/PreviewScreen.tsx`), so preview
+and recipient page cannot drift apart.
 
 Client components in this feature never call `useTranslations`: there is no provider on this route. A new
-text means a new key in `ExperienceLabels`, a line in `experienceLabels`, and the message in both languages.
+text means a new key in the labels, a line in `buildExperienceLabels`, and the message in both languages.
 
-## State (`apps/web/src/features/gift-experience/stories.ts`)
+## Navigation
 
-Pure functions, no React:
-
-- `stepsOf(gift)`: `cover`, one `card` step per card, `reveal`.
-- `StoryState`: `index` and `solved` (ids of trivia cards answered correctly).
-- `storyReducer(steps, state, action)` with actions `next`, `previous`, `solve`, `restart`.
-- `canAdvance`: false on the last step and on a trivia that is not solved yet. A solved trivia never blocks
-  again.
-- `mediaAhead(steps, index, revealImageUrl, ahead)`: image and audio URLs of the next steps, nearest first.
-
-`GiftExperience` holds this state with `useReducer` and a separate `revealed` flag for the controls shown
-after the surprise.
-
-## `GiftExperience` (`apps/web/src/features/gift-experience/GiftExperience.tsx`)
-
-- Layout: `h-dvh`, `max-w-md`, dark, `select-none`, `lang` set to the gift's locale. With the `embedded`
-  prop it fills its container (`h-full`) instead of the screen and renders a `div` instead of the `main`
-  landmark; only the creator's preview uses it.
-- Progress bar: one segment per step, padded by the top safe area.
-- Tap zones on every step except the reveal: the left third goes back, the rest goes forward; they are real
-  buttons labelled with `labels.previous` / `labels.next` and disabled when the move is not allowed.
-  Interactive content inside a step sits above them with a higher `z-` class.
-- Keyboard: right and left arrows. Going back from the reveal clears `revealed`.
-- Steps cross-fade with `AnimatePresence mode="wait"`, keyed by the step index.
-- After the reveal: a "watch again" button (`restart`) and, when `gift.watermark` is true, the watermark link.
-
-## Cards (`apps/web/src/features/gift-experience/cards`)
-
-| Type         | File                | Behaviour                                                                                             |
-| ------------ | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| `PHOTO_TEXT` | `PhotoTextCard.tsx` | Photo with the text as caption, or large text alone. No hooks.                                        |
-| `AUDIO_NOTE` | `AudioNoteCard.tsx` | Optional photo, one large play / pause button, progress bar, caption.                                 |
-| `TRIVIA`     | `TriviaCard.tsx`    | Question and options. A wrong option is disabled and the list shakes; the right one calls `onSolved`. |
-
-`GiftExperience` picks the component by `step.card.type`. After a trivia is solved it shows a "continue"
-button; the status line shows the creator's `successMessage` or the default label.
-
-User media is rendered with plain `<img>` (object storage URLs, not `next/image`), with an eslint-disable
-comment that says why.
+- Rules, without React, in `apps/web/src/features/gift-experience/stories.ts`: `stepsOf` (cover, cards,
+  surprise; `memoriesOf` in the engine adds the end), `canAdvance` (false on the last memory and on an
+  unsolved trivia), `mediaAhead`.
+- **By tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the left third of
+  the frame goes back, anywhere else forward; arrow keys and two buttons that show on keyboard focus do
+  the same. A click on a button, link or canvas is not a tap, nor the click that ends a gesture begun on
+  one. The surprise holds the recipient until it has been opened once in the visit.
+- `embedded` (the creator's preview) fills its container and renders a `div` instead of the `main`
+  landmark.
 
 ## Audio
 
-`AudioNoteCard` renders an `<audio preload="auto">` element. On mount it tries to play (the tap that brought
-the recipient here usually counts as a gesture); if the browser refuses, the play button is there. It pauses
-on unmount, so leaving the card stops the sound. Progress comes from `timeupdate`.
+`useVoice` (`apps/web/src/features/gift-experience/interactions/useVoice.ts`) creates the `Audio`
+element, starts idle (nothing sounds until asked), pauses when the memory leaves or the page is hidden,
+and writes the motion of the voice on the stage from the curve the API measured.
 
 ## Preloading (`apps/web/src/features/gift-experience/usePreloadMedia.ts`)
 
-While a step is shown, `usePreloadMedia(steps, index, revealImageUrl)` requests the media that `mediaAhead`
-returns for the following steps (the look-ahead is the default of the `ahead` parameter), creating `Image`
-and `Audio` objects. It keeps them in a ref map so a file is never requested twice and the request is not
-cancelled by garbage collection. The reveal photo is included when the reveal is within the look-ahead.
+While a memory is shown, `usePreloadMedia(memories, index, revealImageUrl)` requests the media that
+`mediaAhead` returns for the following ones, creating `Image` and `Audio` objects. It keeps them in a ref
+map so a file is never requested twice and the request is not cancelled by garbage collection.
 
 ## What must stay out of this bundle
 
 - `gift-creator`, `checkout`, Stripe: blocked by lint.
 - Value imports from `@remember-me/shared-types` (they pull in Zod): use `import type`.
 - `apps/web/src/features/shared/api/client.ts`, TanStack Query, `NextIntlClientProvider`.
+- Framer Motion and `canvas-confetti`: the stage animates with the ported stylesheets. They are still
+  used by the editor and the payment return.
 - `apps/web/e2e/gift-flow.spec.ts` fails if the scripts served to the recipient contain the markers it lists
   (edit token header, slug preview test id, checkout endpoint, the storage key, "stripe").
-
-## Gifts on the stage of the Design System
-
-`GiftExperience` first looks at `gift.artDirection`. A direction that has been rebuilt (`STAGED`; today
-`PAPER_CUT`) is rendered by `apps/web/src/features/gift-experience/StageExperience.tsx` instead of what
-this file describes: no tap-zone buttons, no `AnimatePresence`, the cards of this folder are not used.
-It is documented in `.claude/skills/frontend/references/design-system.md` ("Built in phase 2") and
-tested in `apps/web/src/features/gift-experience/StageExperience.test.tsx` and
-`apps/web/e2e/paper-cut.spec.ts`. `usePreloadMedia`, `stories.ts`, the labels and the loading on the
-server are shared by both.
+- A direction's components, stylesheets and fonts are downloaded only by its gifts
+  (`apps/web/e2e/stage.spec.ts`).
 
 ## Decisions
 
-- 2026-12-02: on the stage, a gift moves only when the recipient taps (or uses the keyboard); nothing
-  advances by itself.
-
-- 2026-12-01: this feature will be rebuilt on the recipient Design System, in phases. The decisions and the plan
-  are in `.claude/skills/frontend/references/design-system.md`; this file describes the code as it is
-  today.
+- 2026-12-02: a gift moves only when the recipient taps (or uses the keyboard); nothing advances by
+  itself.
+- 2026-12-02: the experience that existed before the Design System was removed once its last direction
+  was rebuilt (phase 4).
 
 ## Change checklist
 
-- New text: `ExperienceLabels`, `buildExperienceLabels`, both message files (`experience` namespace), and the
-  `labels` fixture in `apps/web/src/features/gift-experience/GiftExperience.test.tsx`.
-- New card type: a component in the `cards` folder, a branch in `GiftExperience.tsx`, `mediaOf` in
-  `stories.ts` if it carries media; plus the editor and contract side
-  (`.claude/skills/frontend/references/gift-creator.md`).
+- New text: the labels, `buildExperienceLabels`, both message files (`experience` namespace).
+- New card type: the kits of the three directions (`apps/web/src/features/art-directions/kit.ts`), a
+  branch in `StageExperience.tsx`, `mediaOf` in `stories.ts` if it carries media; plus the editor and
+  contract side (`.claude/skills/frontend/references/gift-creator.md`).
 - Navigation or preloading rule: `stories.ts` with `apps/web/src/features/gift-experience/stories.test.ts`
   and `apps/web/src/features/gift-experience/usePreloadMedia.test.ts`.
-- Any change here: run the recipient part of `apps/web/e2e/gift-flow.spec.ts`.
+- Any change here: `apps/web/src/features/gift-experience/StageExperience.test.tsx`, and in a browser the
+  recipient part of `apps/web/e2e/gift-flow.spec.ts` and `apps/web/e2e/stage.spec.ts`.
 - `PublicGift` shape or the public endpoint changed: `.claude/skills/backend/references/contracts.md` and
   `.claude/skills/backend/references/endpoints.md`.

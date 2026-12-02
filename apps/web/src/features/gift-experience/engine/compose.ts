@@ -68,7 +68,8 @@ export function score(card: ComposableCard, spec: CompositionSpec): number {
 /**
  * The composition of each card, in order; `null` when the direction has none for that card.
  *
- * - Two cards in a row never get the same composition if the direction has another that fits.
+ * - Compositions that hold the card's text come first; among them, two cards in a row never get
+ *   the same one if the direction has another that fits.
  * - A card whose photo was not measured takes its turn in a plain rotation, so older gifts and
  *   photos the editor could not analyse still vary.
  * - Equal scores are settled by the card id, not by chance.
@@ -81,8 +82,15 @@ export function pickCompositions(
   let turn = 0;
   return cards.map((card) => {
     const fitting = specs.filter((spec) => eligible(card, spec));
-    const fresh = fitting.filter((spec) => spec.id !== previous);
-    const candidates = fresh.length > 0 ? fresh : fitting;
+    // Text comes first: among the compositions that hold it. Only when none does are all of them
+    // considered. Not repeating the previous one comes after that, so a second long message in a
+    // row repeats the composition made for long text rather than crowd another.
+    const roomy = fitting.filter((spec) => card.textLength <= spec.maxText);
+    // A text no composition holds goes to the one with the most room for it.
+    const most = Math.max(...fitting.map((spec) => spec.maxText));
+    const pool = roomy.length > 0 ? roomy : fitting.filter((spec) => spec.maxText === most);
+    const fresh = pool.filter((spec) => spec.id !== previous);
+    const candidates = fresh.length > 0 ? fresh : pool;
     if (candidates.length === 0) return null;
 
     const scored = candidates.map((spec) => ({ spec, value: score(card, spec) }));

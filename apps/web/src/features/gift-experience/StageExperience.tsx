@@ -21,6 +21,7 @@ import { type ComposableCard, orientationOf, pickCompositions } from './engine/c
 import { memoriesOf } from './engine/timeline';
 import type { ExperienceLabels } from './GiftExperience';
 import { clock, useVoice } from './interactions/useVoice';
+import { fitTexts } from './stage/fit-text';
 import { Stage, type StageOrientation } from './stage/Stage';
 import { useStagePhases } from './stage/useStagePhases';
 import { canAdvance, type Memory } from './stories';
@@ -35,6 +36,14 @@ const DEFAULT_FOCUS = 24;
 const MAX_FOCUS = 64;
 
 const ORIENTATION = { portrait: 'V', landscape: 'H', square: 'S' } as const;
+
+/** Letters a line break counts for when a composition is chosen by how much text it holds. */
+const LINE_BREAK_WEIGHT = 36;
+
+/** How much room a text asks for: its letters, and a line for each break in it. */
+export function weightOf(text: string): number {
+  return text.length + (text.split('\n').length - 1) * LINE_BREAK_WEIGHT;
+}
 
 function photoOf(memory: Memory | undefined) {
   if (memory?.kind !== 'card' || memory.card.type === 'TRIVIA') return null;
@@ -102,7 +111,9 @@ export function StageExperience({
       id: card.id,
       hasPhoto: card.type === 'PHOTO_TEXT' && card.payload.imageUrl !== null,
       imageMeta: card.type === 'PHOTO_TEXT' ? card.payload.imageMeta : null,
-      textLength: card.type === 'PHOTO_TEXT' ? card.payload.text.length : 0,
+      // A line the creator broke takes a line of the composition however short it is: it counts
+      // as much as a line of text would.
+      textLength: card.type === 'PHOTO_TEXT' ? weightOf(card.payload.text) : 0,
     }));
     const chosen = pickCompositions(composable, kit.compositions);
     return new Map(cards.map((card, at) => [card.id, chosen[at] ?? null]));
@@ -125,6 +136,28 @@ export function StageExperience({
     setOpened(false);
     navigate(0);
   }, [navigate]);
+
+  // Whatever the creator wrote stays inside its place: measured when the memory is laid out, and
+  // again once its typefaces have loaded, which changes how its lines break.
+  const { stageRef } = phases;
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    fitTexts(stage);
+    let live = true;
+    void document.fonts?.ready.then(() => {
+      if (live && stageRef.current) fitTexts(stageRef.current);
+    });
+    // And when the stage changes size: a phone turned round, a browser bar that comes or goes.
+    const resized =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => fitTexts(stage));
+    resized?.observe(stage);
+    return () => {
+      live = false;
+      resized?.disconnect();
+    };
+    // Also when the memory changes what it shows: a solved trivia writes its message.
+  }, [stageRef, mount, index, stateClass]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -170,6 +203,11 @@ export function StageExperience({
   const cardNumber =
     memory.kind === 'card' ? gift.cards.findIndex((card) => card.id === memory.card.id) + 1 : 0;
 
+  const texts = {
+    ...labels.stage.texts,
+    postStamp: labels.stage.texts.postStamp.replace('{n}', String(cardNumber)),
+  };
+
   const chrome = (
     <>
       <div className="kd-progress" data-quiet={quiet} aria-hidden="true">
@@ -205,7 +243,13 @@ export function StageExperience({
         orientation={orientation}
         stateClassName={[stateClass, noPhoto ? 'nf' : ''].filter(Boolean).join(' ')}
         stageRef={phases.stageRef}
-        vars={{ '--fy': `${focus}%` }}
+        vars={{
+          '--fy': `${focus}%`,
+          // Quoted, as `content` needs them (see `DirectionTexts`).
+          '--kd-for-you': JSON.stringify(texts.forYou),
+          '--kd-yes': JSON.stringify(texts.yes),
+          '--kd-no': JSON.stringify(texts.no),
+        }}
         chrome={chrome}
         onFrameClick={onFrameClick}
         lang={gift.locale}
@@ -219,6 +263,7 @@ export function StageExperience({
               name={gift.recipientName}
               fromText={labels.coverFrom}
               startText={labels.coverStart}
+              texts={texts}
               onStart={next}
             />
           )}
@@ -229,6 +274,7 @@ export function StageExperience({
               text={memory.card.payload.text}
               number={cardNumber}
               ribbon={labels.stage.ribbon}
+              texts={texts}
               postcardTitle={labels.coverFor}
               postcardName={gift.recipientName}
               postcardLine={labels.stage.postcardLine.replace('{n}', String(cardNumber))}
@@ -261,6 +307,7 @@ export function StageExperience({
             <StageSurprise
               reveal={gift.reveal}
               locale={gift.locale}
+              recipientName={gift.recipientName}
               labels={labels.stage.surprise}
               kit={kit}
               leaving={leaving}
@@ -273,6 +320,7 @@ export function StageExperience({
               title={labels.stage.endTitle}
               fromText={labels.stage.endFrom}
               replayLabel={labels.replay}
+              texts={texts}
               onReplay={restart}
               watermark={
                 gift.watermark ? (
@@ -308,7 +356,13 @@ function VoiceMemory({
   onStateClass: (className: string) => void;
 }) {
   const { audioUrl, voiceCurve, caption, imageUrl } = card.payload;
-  const voice = useVoice({ audioUrl, curve: voiceCurve, stageRef, paused });
+  const voice = useVoice({
+    audioUrl,
+    curve: voiceCurve,
+    stageRef,
+    paused,
+    onFrame: kit.onVoiceFrame,
+  });
   useLayoutEffect(() => {
     onStateClass([kit.voiceClass, `st-${voice.status}`].filter(Boolean).join(' '));
   }, [kit.voiceClass, voice.status, onStateClass]);

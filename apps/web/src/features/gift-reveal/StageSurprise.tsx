@@ -37,8 +37,9 @@ export interface SurpriseLabels {
   scratchTip: string;
   /** "Keep scratching · {percent} %", with `{percent}` left in it. */
   scratchProgress: string;
-  /** Painted on the surface to scratch. */
+  /** Painted on the surface to scratch: the plain invitation and the handwritten one. */
   scratchHere: string;
+  scratchByHand: string;
   /** The shortcut for whoever cannot or does not want to make the gesture. */
   showMe: string;
   /** Wraps the surprise again. */
@@ -50,6 +51,10 @@ export interface SurpriseLabels {
   /** Written on the letter that comes out of the envelope. */
   letter: string;
   ticketTitle: string;
+  /** The heading some directions give the pass instead: "Ticket · one way". */
+  ticketOneWay: string;
+  /** And another: "Night passage". */
+  ticketNight: string;
   ticketPassenger: string;
   ticketSeat: string;
   ticketStub: string;
@@ -63,6 +68,8 @@ export interface SurpriseLabels {
 
 interface StageSurpriseProps {
   reveal: RevealData;
+  /** Who the gift is for; a direction may write it on the letter. Empty when there is none. */
+  recipientName: string;
   /** Language of the gift: the split-flap writes in its capitals, not in the browser's. */
   locale: string;
   labels: SurpriseLabels;
@@ -72,6 +79,14 @@ interface StageSurpriseProps {
   /** The classes the stage must carry for the state of the surprise. */
   onStateClass: (className: string) => void;
   onRevealed: () => void;
+}
+
+/** The prize in one sentence each, for a screen reader: every part ends with a full stop of its own. */
+function announcement(reveal: RevealData): string {
+  return [reveal.headline, reveal.detail, reveal.message]
+    .filter(Boolean)
+    .map((part) => (/[.!?…]$/.test(part) ? part : `${part}.`))
+    .join(' ');
 }
 
 const SCRATCH_WIDTH = 326;
@@ -84,6 +99,7 @@ const SCRATCH_HEIGHT = 460;
  */
 export function StageSurprise({
   reveal,
+  recipientName,
   locale,
   labels,
   kit,
@@ -93,6 +109,8 @@ export function StageSurprise({
 }: StageSurpriseProps) {
   const kind = SURPRISE_KIND[reveal.template];
   const word = flapWord(reveal.headline, labels.flapFallback, locale);
+  const scratchLabel =
+    kit.surprise.scratchLabel === 'hand' ? labels.scratchByHand : labels.scratchHere;
   const [state, setState] = useState<SurpriseState>(initialSurprise);
   const [flap, setFlap] = useState<FlapCell[]>(() => hiddenFlap(word));
   /** Changes when the surprise is wrapped again, to start the scratch surface anew. */
@@ -243,7 +261,7 @@ export function StageSurprise({
     const paintedContext = painted.getContext('2d');
     const maskContext = mask.getContext('2d', { willReadFrequently: true });
     if (!paintedContext || !maskContext) return;
-    kit.surprise.paintScratchSurface(paintedContext, width, height, labels.scratchHere);
+    kit.surprise.paintScratchSurface(paintedContext, width, height, scratchLabel);
 
     interface Flake {
       x: number;
@@ -269,9 +287,10 @@ export function StageSurprise({
         // A shine crosses the surface every 4.5 s: it invites a touch without moving anything.
         const along = -260 + ((now / 4500) % 1) * (width + 520);
         const shine = context.createLinearGradient(along, 0, along + 260, height * 0.5);
-        shine.addColorStop(0, 'rgba(255,255,255,0)');
-        shine.addColorStop(0.5, 'rgba(255,255,255,.28)');
-        shine.addColorStop(1, 'rgba(255,255,255,0)');
+        const colour = kit.surprise.shineColour ?? '255,255,255';
+        shine.addColorStop(0, `rgba(${colour},0)`);
+        shine.addColorStop(0.5, `rgba(${colour},.28)`);
+        shine.addColorStop(1, `rgba(${colour},0)`);
         context.fillStyle = shine;
         context.fillRect(0, 0, width, height);
         context.globalCompositeOperation = 'destination-out';
@@ -347,7 +366,7 @@ export function StageSurprise({
       cancelAnimationFrame(frame);
       scratch.current = null;
     };
-  }, [kind, kit, labels.scratchHere, patch, finish, round]);
+  }, [kind, kit, scratchLabel, patch, finish, round]);
 
   const rub = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     const canvas = surface.current;
@@ -392,7 +411,19 @@ export function StageSurprise({
         {tip ?? ''}
       </p>
 
-      <div className="xp" aria-live="polite" aria-hidden={!state.done}>
+      {/* Said once to a screen reader when the prize comes out: the card below is in the page from
+          the start, so its appearing announces nothing by itself. */}
+      <p className="kd-sr" role="status">
+        {state.done ? announcement(reveal) : ''}
+      </p>
+      {/* Fitted like every text of the creator: above the link that sits under it. */}
+      <div
+        className="xp"
+        aria-hidden={!state.done}
+        data-kd-fit=""
+        data-kd-fit-margin="96"
+        data-kd-fit-box=""
+      >
         {reveal.imageUrl && <PrizePhoto imageUrl={reveal.imageUrl} />}
         <h2 className="xpt">{reveal.headline}</h2>
         {reveal.detail && <div className="xpd">{reveal.detail}</div>}
@@ -405,7 +436,9 @@ export function StageSurprise({
             <div className="xfl">
               <button type="button" className="xenv" onClick={tap} aria-label={labels.openEnvelope}>
                 <span className="xe-back" />
-                <span className="xe-card">{labels.letter}</span>
+                <span className="xe-card">
+                  {kit.surprise.letter({ name: recipientName, fallback: labels.letter })}
+                </span>
                 <span className="xe-front" />
                 <span className="xe-deco" />
                 <span className="xe-flap" />

@@ -5,7 +5,10 @@ import {
   fillSurprise,
   lastCheckoutSession,
   openPreview,
+  settled,
+  stageOf,
   startGift,
+  tapForward,
 } from './helpers';
 
 test('a creator uses PRO features for free, pays once to publish with a custom link, and the recipient scratches the surprise', async ({
@@ -37,8 +40,9 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   await openPreview(page);
   await expect(page.getByRole('heading', { name: 'For Marta' })).toBeVisible();
   await expect(page.getByTestId('publish-note')).toContainText('PRO: Trivia · Premium reveal');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
+  await tapForward(page);
+  await expect(page.getByText('Do you remember?')).toBeVisible();
+  await tapForward(page);
   await expect(page.getByText('Where did we meet?')).toBeVisible();
 
   // Publishing is where it is paid for: the sheet opens with the prices from the API
@@ -115,21 +119,38 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   const phone = await recipient.newPage();
   await phone.goto(`/${slug}`, { waitUntil: 'networkidle' });
   await expect(phone.getByRole('heading', { name: 'For Marta' })).toBeVisible();
-  await phone.getByRole('button', { name: 'Next' }).click();
+  await tapForward(phone);
   await expect(phone.getByText('Do you remember?')).toBeVisible();
-  await phone.getByRole('button', { name: 'Next' }).click();
+  await tapForward(phone);
 
   // Trivia: a wrong answer does not let them through
   await expect(phone.getByText('Where did we meet?')).toBeVisible();
   await expect(phone.getByRole('button', { name: 'Next' })).toBeDisabled();
-  await phone.getByRole('button', { name: 'Lisbon' }).click();
+  // A tap does not get past it either.
+  await settled(phone);
+  await tapForward(phone);
+  await phone.waitForTimeout(1500);
+  await expect(phone.getByText('Where did we meet?')).toBeVisible();
+  await phone.getByRole('button', { name: 'Lisbon' }).click({ force: true });
   await expect(phone.getByText('Not quite. Try again.')).toBeVisible();
-  await phone.getByRole('button', { name: 'Porto' }).click();
-  await phone.getByRole('button', { name: /Continue/ }).click();
+  await phone.getByRole('button', { name: 'Porto' }).click({ force: true });
+  await expect(stageOf(phone)).toHaveClass(/\bwon\b/);
+  await expect(phone.getByRole('button', { name: 'Next' })).toBeEnabled();
+  // An ordinary trivia has room to spare: nothing of it is shrunk, solved or not.
+  await phone.waitForTimeout(1200);
+  for (const part of ['.q', '.answers', '.okmsg']) {
+    expect(
+      await phone.locator(`.tv ${part}`).evaluate((element) => (element as HTMLElement).style.zoom),
+      part,
+    ).toBe('');
+  }
+  await expect(phone.locator('.tv .okmsg')).toHaveCSS('font-size', '34px');
+  await tapForward(phone);
 
   // Scratch with a finger until the surprise is uncovered
   const surface = phone.getByTestId('scratch-surface');
   await expect(surface).toBeVisible();
+  await settled(phone);
   await expect(surface).toHaveCSS('opacity', '1');
   const box = (await surface.boundingBox())!;
   const client = await phone.context().newCDPSession(phone);
@@ -147,7 +168,9 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
     if ((await surface.evaluate((element) => getComputedStyle(element).opacity)) !== '1') break;
   }
   await expect(surface).toHaveCSS('opacity', '0');
-  await expect(phone.getByText('Weekend in Porto!')).toBeVisible();
+  await expect(phone.getByRole('heading', { name: 'Weekend in Porto!' })).toBeVisible();
+  // The closing screen comes after the surprise, with a tap.
+  await tapForward(phone);
   await expect(phone.getByRole('button', { name: 'Watch again' })).toBeVisible();
   // Premium: no watermark
   await expect(phone.getByTestId('watermark')).toHaveCount(0);
@@ -165,9 +188,15 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   await laptop.keyboard.press('ArrowRight');
   await expect(laptop.getByText('Do you remember?')).toBeVisible();
   await laptop.keyboard.press('ArrowRight');
-  await laptop.getByRole('button', { name: 'Porto' }).click();
-  await laptop.getByRole('button', { name: /Continue/ }).click();
+  // The notes are still coming in: a click is only sure to land once they have settled.
+  await expect(laptop.getByText('Where did we meet?')).toBeVisible();
+  await settled(laptop);
+  await laptop.getByRole('button', { name: 'Porto' }).click({ force: true });
+  await expect(stageOf(laptop)).toHaveClass(/\bwon\b/);
+  await laptop.keyboard.press('ArrowRight');
   const canvas = laptop.getByTestId('scratch-surface');
+  await expect(canvas).toBeVisible();
+  await settled(laptop);
   await expect(canvas).toHaveCSS('opacity', '1');
   const area = (await canvas.boundingBox())!;
   for (let row = 0; row < 8; row += 1) {
@@ -178,7 +207,7 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
     await laptop.mouse.up();
   }
   await expect(canvas).toHaveCSS('opacity', '0');
-  await expect(laptop.getByText('Weekend in Porto!')).toBeVisible();
+  await expect(laptop.getByRole('heading', { name: 'Weekend in Porto!' })).toBeVisible();
   await desktop.close();
 });
 

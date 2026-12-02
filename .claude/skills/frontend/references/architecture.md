@@ -74,7 +74,7 @@ it has no import of `gift-creator`.
   (`apps/web/src/app/(main)/create/[giftId]/EditorScreen.tsx`,
   `apps/web/src/app/(main)/create/[giftId]/success/SuccessScreen.tsx`) or from a feature.
 - Client files start with `'use client'`. Files without it that are still used from client components
-  (`Button`, `Field`, `BrandMark`, `RevealContent`, `PhotoTextCard`) have no hooks; keep them that way.
+  (`Button`, `Field`, `BrandMark`, the components of a direction's kit) have no hooks; keep them that way.
 - Providers: `NextIntlClientProvider` in `apps/web/src/app/(main)/layout.tsx`; TanStack Query
   (`Providers` in `apps/web/src/features/shared/Providers.tsx`, retries and refetch-on-focus off) only in
   `apps/web/src/app/(main)/create/layout.tsx`. Home and privacy have no query client.

@@ -96,3 +96,25 @@ export function recordScripts(page: Page): () => Promise<string> {
   });
   return async () => (await Promise.all(bodies)).join('\n');
 }
+
+/** The stage a gift is lived on, and the frame around it that takes the taps. */
+export const stageOf = (page: Page) => page.getByTestId('stage');
+
+/** Waits until the memory on stage has finished coming in. */
+export async function settled(page: Page): Promise<void> {
+  await expect(stageOf(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+}
+
+/**
+ * A tap on the right edge of the gift, near its top and away from anything of the memory: the
+ * way a recipient goes on. On the left edge it goes back.
+ */
+export async function tapForward(page: Page): Promise<void> {
+  const frame = (await page.locator('.kd-frame').boundingBox())!;
+  await page.mouse.click(frame.x + frame.width - 24, frame.y + 44);
+}
+
+export async function tapBack(page: Page): Promise<void> {
+  const frame = (await page.locator('.kd-frame').boundingBox())!;
+  await page.mouse.click(frame.x + 24, frame.y + 44);
+}

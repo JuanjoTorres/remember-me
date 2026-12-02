@@ -6,7 +6,7 @@
 
 /**
  * Keyframes that take a piece off the stage, as named in the ported stylesheets. Some belong to
- * the stylesheets of the directions, which are not ported yet. `apps/web/test/design-css.test.ts`
+ * the stylesheets of the directions that are not ported yet (B and C). `apps/web/test/design-css.test.ts`
  * fails if a ported stylesheet plays, on exit, a keyframe that is not here.
  */
 export const EXIT_ANIMATION_NAMES: ReadonlySet<string> = new Set(
@@ -22,6 +22,10 @@ export const EXIT_ANIMATION_NAMES: ReadonlySet<string> = new Set(
     'msgwr',
     'hwout',
     'b0up',
+    // Holds the text of B's cover in place while its tag is pulled up: part of the exit.
+    'b0stay',
+    // The lines that join the three photos of C's constellation are undrawn on leaving.
+    'c8un',
     'b4close',
   ].map((name) => `kd-${name}`),
 );

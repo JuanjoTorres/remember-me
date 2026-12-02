@@ -18,6 +18,7 @@ import '../shared/surprises.css';
 import '../shared/voice.css';
 import '../shared/stage.css';
 import './extras.css';
+import { titleSize } from '../text';
 
 /**
  * A · Papel Recortado. The markup is the prototype's (`A-Recorrido` and `Sorpresas`), class by
@@ -80,7 +81,7 @@ function Cover({ eyebrow, forText, name, fromText, startText, onStart }: CoverPr
         <div className="star sp" />
       </div>
       <p className="k d3 eye">{eyebrow}</p>
-      <h1 className="k d4 disp">
+      <h1 className={`k d4 disp ${titleSize(forText)}`.trim()}>
         <WithName text={forText} name={name} />
       </h1>
       {fromText && <p className="k d5">{fromText}</p>}
@@ -113,7 +114,11 @@ function Arch({ imageUrl, text, ribbon }: PhotoProps & { imageUrl: string }) {
         </div>
       </div>
       {text && (
-        <p className={messageClass(text, 'd6 pz')} style={{ '--z': 3 } as CSSProperties}>
+        <p
+          data-kd-fit=""
+          className={messageClass(text, 'd6 pz')}
+          style={{ '--z': 3 } as CSSProperties}
+        >
           {text}
         </p>
       )}
@@ -129,7 +134,11 @@ function Layers({ imageUrl, text }: PhotoProps & { imageUrl: string }) {
       <div className="abs k zo a2-l a2-l1" />
       <div className="abs k zo d1 a2-l a2-l2" />
       <div className="abs k zo d2 a2-l a2-l3" />
-      {text && <p className={messageClass(text, 'd5 a2-msg')}>{text}</p>}
+      {text && (
+        <p data-kd-fit="" className={messageClass(text, 'd5 a2-msg')}>
+          {text}
+        </p>
+      )}
     </div>
   );
 }
@@ -155,7 +164,7 @@ function Postcard({
             <div className="abs k pp d5 a10-t2" />
             <div className="abs k up d5 a10-sn" />
           </div>
-          <p className="abs disp a10-ttl k d6">
+          <p className={`abs disp a10-ttl k d6 ${titleSize(postcardTitle)}`.trim()}>
             <WithName text={postcardTitle} name={postcardName} />
           </p>
           <i className="abs a10-ln k fd d7" />
@@ -169,7 +178,11 @@ function Postcard({
         )}
       </div>
       {text && (
-        <p className={messageClass(text, 'd7 pz')} style={{ '--z': 3 } as CSSProperties}>
+        <p
+          data-kd-fit=""
+          className={messageClass(text, 'd7 pz')}
+          style={{ '--z': 3 } as CSSProperties}
+        >
           {text}
         </p>
       )}
@@ -243,7 +256,11 @@ function Voice({ status, onToggle, buttonLabel, time, caption, imageUrl }: Voice
         <i />
       </div>
       <div className="time k fd d7">{time}</div>
-      {caption && <p className="cap k fd d8">{caption}</p>}
+      {caption && (
+        <p className="cap k fd d8" data-kd-fit="" data-kd-fit-margin="0">
+          {caption}
+        </p>
+      )}
     </div>
   );
 }
@@ -253,8 +270,10 @@ function Trivia({ question, options, wrong, solved, onPick, hint, successMessage
   return (
     <div className="tv">
       <div className="abs k pp tsun" />
-      <h1 className="q k">{question}</h1>
-      <div className="answers">
+      <h1 className="q k" data-kd-fit="">
+        {question}
+      </h1>
+      <div className="answers" data-kd-fit="">
         {options.map((option, index) => (
           <button
             key={index}
@@ -274,7 +293,7 @@ function Trivia({ question, options, wrong, solved, onPick, hint, successMessage
       <p className="hint" aria-live="polite">
         {wrong.size > 0 && solved === null ? hint : ''}
       </p>
-      <p className="okmsg" aria-live="polite">
+      <p className="okmsg" aria-live="polite" data-kd-fit="">
         {solved !== null ? successMessage : ''}
       </p>
       {[1, 2, 3, 4, 5, 6, 7, 8].map((piece) => (
@@ -290,7 +309,7 @@ function End({ title, fromText, replayLabel, onReplay, watermark }: EndProps) {
       <div className="abs k pp a0-st" style={{ left: 160, top: 230 }}>
         <div className="star sp" />
       </div>
-      <h2 className="k d2">{title}</h2>
+      <h2 className={`k d2 ${titleSize(title)}`.trim()}>{title}</h2>
       {fromText && <p className="k d3">{fromText}</p>}
       <button type="button" className="k d5" onClick={onReplay}>
         {replayLabel}
@@ -380,6 +399,8 @@ export const paperCutKit: DirectionKit = {
     ),
     paintScratchSurface,
     flakeColour: '#77353D',
+    scratchLabel: 'here',
     ticketHeading: ({ ticketTitle }) => ticketTitle.toUpperCase(),
+    letter: ({ fallback }) => fallback,
   },
 };

@@ -1,3 +1,4 @@
+import type { DirectionTexts } from '@/features/art-directions/kit';
 import type { SurpriseLabels } from '@/features/gift-reveal/StageSurprise';
 
 /**
@@ -12,6 +13,8 @@ export interface StageLabels {
   /** "No. {n}", with `{n}` left in it. */
   stampCaption: string;
   voiceAgain: string;
+  /** What only some directions print; `postStamp` keeps `{n}` in it. */
+  texts: DirectionTexts;
   endTitle: string;
   endFrom: string;
   surprise: SurpriseLabels;
