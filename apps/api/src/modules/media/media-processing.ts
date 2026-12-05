@@ -6,6 +6,8 @@ export interface ProcessedMedia {
   body: Buffer;
   contentType: string;
   extension: string;
+  /** Size in pixels of a stored image, given by the encoder for free. Absent for audio. */
+  size?: { width: number; height: number };
 }
 
 const ACCEPTED_IMAGE_FORMATS = ['jpeg', 'png', 'webp'];
@@ -18,15 +20,20 @@ export async function processImage(input: Buffer): Promise<ProcessedMedia> {
     const image = sharp(input, { limitInputPixels: MAX_INPUT_PIXELS, failOn: 'error' });
     const { format } = await image.metadata();
     if (!format || !ACCEPTED_IMAGE_FORMATS.includes(format)) throw new Error('format');
-    const body = await image
+    const { data, info } = await image
       .rotate()
       .resize(MEDIA_LIMITS.imageMaxEdge, MEDIA_LIMITS.imageMaxEdge, {
         fit: 'inside',
         withoutEnlargement: true,
       })
       .webp({ quality: 82 })
-      .toBuffer();
-    return { body, contentType: 'image/webp', extension: 'webp' };
+      .toBuffer({ resolveWithObject: true });
+    return {
+      body: data,
+      contentType: 'image/webp',
+      extension: 'webp',
+      size: { width: info.width, height: info.height },
+    };
   } catch {
     throw new AppError('UNSUPPORTED_MEDIA', 'Upload a JPEG, PNG or WebP image');
   }

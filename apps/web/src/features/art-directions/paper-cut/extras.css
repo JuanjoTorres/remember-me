@@ -66,10 +66,18 @@
   color: var(--acc);
 }
 .kd .th-a .xpst {
-  width: 176px;
-  height: 200px;
+  /* The window of the stamp holds the photo of the prize inside the designed 176 × 200 less the
+     stamp's wavy edge (`--xpp` each side, about 121 × 145), and the stamp grows or shrinks around
+     it. */
+  --xpp: calc(var(--s) * 1.15);
+  width: calc(min(176px - 2 * var(--xpp), (200px - 2 * var(--xpp)) * var(--ar)) + 2 * var(--xpp));
+  height: auto;
   align-self: center;
   --frc: var(--c3);
+}
+.kd .th-a .xpst > .ph {
+  flex: none;
+  aspect-ratio: var(--ar);
 }
 .kd .th-a.nf .xpst {
   display: none;
@@ -121,4 +129,54 @@
 .kd .th-a .fin h2.kd-title-s,
 .kd .th-a .a10-ttl.kd-title-s {
   font-size: 24px;
+}
+
+/* 4. Photo frames that follow the photo and the stage (see shared/frames.css). */
+
+/* The arch: inside a box 260 wide and 300 high (less on a short stage). A square photo keeps the
+   designed 260 × 260 arch; a portrait gets a taller, narrower one; a landscape a lower one. */
+.kd .th-a .a1 .fw {
+  width: min(260px, min(300px, var(--kd-h) * 0.36) * var(--ar));
+}
+.kd .th-a .a1 .popf {
+  aspect-ratio: var(--ar);
+}
+
+/* The paper layers: the hole and the three sheets around it take the proportion of the photo,
+   inside the designed 252 × 332 (less high on a short stage). Each sheet keeps the margin the design
+   gave it, so the outermost is never wider than its designed 328 and stays on the stage. */
+.kd .th-a .a2 {
+  --a2w: min(252px, min(332px, var(--kd-h) * 0.4) * var(--ar));
+  --a2h: calc(var(--a2w) / var(--ar));
+}
+.kd .stage.th-a .a2 .ph.full {
+  width: var(--a2w);
+  height: var(--a2h);
+  margin: calc(var(--a2h) / -2) 0 0 calc(var(--a2w) / -2);
+}
+.kd .th-a .a2-l1 {
+  width: calc(var(--a2w) - 12px);
+  height: calc(var(--a2h) - 12px);
+  margin: calc((var(--a2h) - 12px) / -2) 0 0 calc((var(--a2w) - 12px) / -2);
+}
+.kd .th-a .a2-l2 {
+  width: calc(var(--a2w) + 32px);
+  height: calc(var(--a2h) + 34px);
+  margin: calc((var(--a2h) + 34px) / -2) 0 0 calc((var(--a2w) + 32px) / -2);
+}
+.kd .th-a .a2-l3 {
+  width: calc(var(--a2w) + 76px);
+  height: calc(var(--a2h) + 80px);
+  margin: calc((var(--a2h) + 80px) / -2) 0 0 calc((var(--a2w) + 76px) / -2);
+}
+
+/* The stamp of the postcard: its window holds the photo inside the designed 124 × 154, and the
+   stamp grows or shrinks around it from its top right corner. */
+.kd .th-a .a10-ph {
+  width: calc(min(124px, 154px * var(--ar)) + 32px);
+  height: auto;
+}
+.kd .th-a .a10-ph > .ph {
+  flex: none;
+  aspect-ratio: var(--ar);
 }

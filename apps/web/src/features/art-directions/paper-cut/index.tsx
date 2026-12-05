@@ -17,6 +17,7 @@ import './paper-cut.css';
 import '../shared/surprises.css';
 import '../shared/voice.css';
 import '../shared/stage.css';
+import '../shared/frames.css';
 import './extras.css';
 import { titleSize } from '../text';
 
@@ -359,21 +360,18 @@ export const paperCutKit: DirectionKit = {
   compositions: [
     {
       id: 'arch',
-      shots: { closeUp: 1, medium: 0.8, wide: 0.3, group: 0.3, none: 0.4 },
       orientations: { portrait: 1, square: 0.7, landscape: 0.3 },
       maxText: 150,
       photo: 'required',
     },
     {
       id: 'layers',
-      shots: { wide: 1, group: 0.9, none: 0.8, medium: 0.6, closeUp: 0.4 },
       orientations: { portrait: 0.8, square: 0.7, landscape: 0.6 },
       maxText: 110,
       photo: 'required',
     },
     {
       id: 'postcard',
-      shots: { medium: 0.7, closeUp: 0.6, wide: 0.6, group: 0.6, none: 0.6 },
       orientations: { portrait: 0.6, square: 0.8, landscape: 0.7 },
       maxText: 280,
       photo: 'optional',

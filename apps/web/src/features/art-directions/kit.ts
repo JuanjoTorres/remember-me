@@ -1,4 +1,4 @@
-import type { ArtDirection, PhotoShot } from '@remember-me/shared-types';
+import type { ArtDirection } from '@remember-me/shared-types';
 import type { ComponentType, ReactNode } from 'react';
 
 /**
@@ -11,7 +11,6 @@ import type { ComponentType, ReactNode } from 'react';
 /** What a composition is good at; `pickCompositions` reads it to choose one per card. */
 export interface KitComposition {
   id: string;
-  shots: Partial<Record<PhotoShot, number>>;
   orientations: Partial<Record<'portrait' | 'landscape' | 'square', number>>;
   maxText: number;
   photo: 'required' | 'none' | 'optional';

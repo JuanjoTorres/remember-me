@@ -7,6 +7,7 @@ import '@/features/art-directions/shared/tokens.css';
 import '@/features/art-directions/shared/aliases.css';
 import '@/features/art-directions/shared/motion.css';
 import '@/features/art-directions/shared/stage.css';
+import '@/features/art-directions/shared/frames.css';
 import type { Phase } from '../engine/phases';
 import { useStageLayout } from './useStageLayout';
 
@@ -23,7 +24,7 @@ export interface StageProps {
   stateClassName?: string;
   /** From `useStagePhases`: the element whose animations tell when an exit is over. */
   stageRef?: RefObject<HTMLDivElement | null>;
-  /** Custom properties of the memory on stage, such as the focal point of its photo (`--fy`). */
+  /** Custom properties of the memory on stage, such as the proportion of its photo frame (`--ar`). */
   vars?: Record<`--${string}`, string | number>;
   /** Drawn over the frame and outside the scaled stage: the progress bar, the ways to navigate. */
   chrome?: ReactNode;

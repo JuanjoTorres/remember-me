@@ -30,34 +30,17 @@ export const CARD_TEXT_MAX = 280;
 
 // --- What the API measures in a file after it is uploaded ----------------------------------
 
-/** How much of the frame the people in a photo take. `none`: no face was found. */
-export const PhotoShotSchema = z.enum(['closeUp', 'medium', 'wide', 'group', 'none']);
-export type PhotoShot = z.infer<typeof PhotoShotSchema>;
-
-export const IMAGE_META_MAX_FACES = 20;
-const unit = z.number().min(0).max(1);
-
-/** Who is in a photo and where, found by looking for faces. */
-export const PhotoSubjectSchema = z.object({
-  faces: z.number().int().min(0).max(IMAGE_META_MAX_FACES),
-  shot: PhotoShotSchema,
-  /** Where the subject is, as a fraction of the width and of the height. */
-  focusX: unit,
-  focusY: unit,
-});
-export type PhotoSubject = z.infer<typeof PhotoSubjectSchema>;
-
 /**
- * Facts about a photo, measured by the API after the upload. The recipient page picks a
- * composition and a focal point from them. Optional everywhere: a photo without them still shows.
- * The API writes them into the cards; what a request says about them is ignored.
+ * Facts about a photo, taken by the API when it is uploaded. The recipient page picks a
+ * composition and the shape of the frame from them. Optional everywhere: a photo without them
+ * still shows. The API writes them into the cards; what a request says about them is ignored.
+ * Faces are not looked for (owner decision, 2026-12-03); a `subject` stored before that is dropped
+ * when the card is read.
  */
 export const ImageMetaSchema = z.object({
-  /** Size in pixels of the stored image, which gives its orientation. */
+  /** Size in pixels of the stored image, which gives its orientation and proportion. */
   width: z.number().int().min(1).max(20000),
   height: z.number().int().min(1).max(20000),
-  /** `null` when faces were not looked for in the photo, which is not the same as finding none. */
-  subject: PhotoSubjectSchema.nullable().default(null),
 });
 export type ImageMeta = z.infer<typeof ImageMetaSchema>;
 
@@ -161,6 +144,15 @@ export const RevealSchema = z.object({
 });
 export type Reveal = z.infer<typeof RevealSchema>;
 
+/**
+ * The surprise as the API shows it: with the size of its photo, which the API writes like that of a
+ * card's photo. A request cannot set it.
+ */
+export const RevealViewSchema = RevealSchema.extend({
+  imageMeta: ImageMetaSchema.nullable().default(null),
+});
+export type RevealView = z.infer<typeof RevealViewSchema>;
+
 export const CreateGiftRequestSchema = z.object({ locale: LocaleSchema.default('en') });
 export type CreateGiftRequest = z.infer<typeof CreateGiftRequestSchema>;
 
@@ -190,7 +182,7 @@ export const GiftEditorViewSchema = z.object({
   artDirection: ArtDirectionSchema,
   recipientName: z.string(),
   senderName: z.string(),
-  reveal: RevealSchema,
+  reveal: RevealViewSchema,
   cards: z.array(CardSchema),
   /** Paid features the content uses. A free gift that has any must be paid for to be published. */
   proFeatures: z.array(ProFeatureSchema),
@@ -226,7 +218,7 @@ export const PublicGiftSchema = z.object({
   recipientName: z.string(),
   senderName: z.string(),
   cards: z.array(CardSchema),
-  reveal: RevealSchema,
+  reveal: RevealViewSchema,
   watermark: z.boolean(),
 });
 export type PublicGift = z.infer<typeof PublicGiftSchema>;

@@ -175,40 +175,6 @@ test('a creator uses PRO features for free, pays once to publish with a custom l
   // Premium: no watermark
   await expect(phone.getByTestId('watermark')).toHaveCount(0);
   await recipient.close();
-
-  // The scratch card also works with a mouse
-  const desktop = await page
-    .context()
-    .browser()!
-    .newContext({ viewport: { width: 1280, height: 800 } });
-  const laptop = await desktop.newPage();
-  // Keyboard navigation only exists once the page is interactive.
-  await laptop.goto(`/${slug}`, { waitUntil: 'networkidle' });
-  await expect(laptop.getByRole('heading', { name: 'For Marta' })).toBeVisible();
-  await laptop.keyboard.press('ArrowRight');
-  await expect(laptop.getByText('Do you remember?')).toBeVisible();
-  await laptop.keyboard.press('ArrowRight');
-  // The notes are still coming in: a click is only sure to land once they have settled.
-  await expect(laptop.getByText('Where did we meet?')).toBeVisible();
-  await settled(laptop);
-  await laptop.getByRole('button', { name: 'Porto' }).click({ force: true });
-  await expect(stageOf(laptop)).toHaveClass(/\bwon\b/);
-  await laptop.keyboard.press('ArrowRight');
-  const canvas = laptop.getByTestId('scratch-surface');
-  await expect(canvas).toBeVisible();
-  await settled(laptop);
-  await expect(canvas).toHaveCSS('opacity', '1');
-  const area = (await canvas.boundingBox())!;
-  for (let row = 0; row < 8; row += 1) {
-    const y = area.y + 14 + (row * (area.height - 28)) / 7;
-    await laptop.mouse.move(area.x + 6, y);
-    await laptop.mouse.down();
-    await laptop.mouse.move(area.x + area.width - 6, y, { steps: 12 });
-    await laptop.mouse.up();
-  }
-  await expect(canvas).toHaveCSS('opacity', '0');
-  await expect(laptop.getByRole('heading', { name: 'Weekend in Porto!' })).toBeVisible();
-  await desktop.close();
 });
 
 test('a payment is confirmed on the return page even if the webhook never arrives', async ({

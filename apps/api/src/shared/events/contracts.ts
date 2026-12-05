@@ -34,7 +34,7 @@ export const GiftMediaUsedEvent = defineEvent(
 );
 export type GiftMediaUsedPayload = z.infer<typeof GiftMediaUsedEvent.schema>;
 
-/** An uploaded file of a gift was measured: the size and subject of a photo, the curve of a voice. */
+/** What is known of an uploaded file of a gift: the size of a photo, the curve of a voice. */
 export const MediaMeasuredEvent = defineEvent(
   'media.measured',
   z.object({

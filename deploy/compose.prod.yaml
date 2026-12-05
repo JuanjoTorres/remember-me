@@ -61,8 +61,6 @@ services:
       STRIPE_PRICE_ID_PREMIUM: ${STRIPE_PRICE_ID_PREMIUM}
       STRIPE_PRICE_ID_CUSTOM_SLUG: ${STRIPE_PRICE_ID_CUSTOM_SLUG}
       EVENT_BUS_DRIVER: memory
-      # Looking for faces in uploaded photos takes about 200 MB of memory once used: on | off.
-      MEDIA_FACE_DETECTION: ${MEDIA_FACE_DETECTION:-on}
       # Email is optional and unused today: the anniversary email is switched off.
       MAIL_DRIVER: ${MAIL_DRIVER:-log}
       RESEND_API_KEY: ${RESEND_API_KEY:-}

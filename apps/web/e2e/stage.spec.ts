@@ -1,6 +1,6 @@
 import { type BrowserContext, devices, expect, type Page, test } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { PHOTO } from './fixtures';
+import { PHOTO, PORTRAIT_PHOTO, TALL_PHOTO, VERY_TALL_PHOTO, WIDE_PHOTO } from './fixtures';
 import { deliverPaidWebhook, lastCheckoutSession } from './helpers';
 
 /** Two seconds of generated audio, shared with the API's tests. */
@@ -28,6 +28,14 @@ async function paperCutGift(
   full = false,
   // A voice note with this caption, as the first card.
   voiceCaption?: string,
+  // The photos of the photo cards, one card each, in this order.
+  photos: readonly Buffer[] = [PHOTO],
+  // A photo for the voice note, when there is one.
+  voicePhoto?: Buffer,
+  // The text of each photo card, in the order of `photos`; a short question when not given.
+  texts: readonly string[] = [],
+  // A photo for the prize, when there is one.
+  prizePhoto?: Buffer,
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -46,15 +54,20 @@ async function paperCutGift(
     expect(response.ok, `${method} ${path}`).toBe(true);
     return response.json() as Promise<{ grant: string; slug: string; status: string }>;
   };
-  const form = new FormData();
-  form.append('file', new Blob([new Uint8Array(PHOTO)], { type: 'image/png' }), 'photo.png');
-  const uploaded = (await (
-    await fetch(`${API}/media/images`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${grant}` },
-      body: form,
-    })
-  ).json()) as { url: string };
+  const uploadPhoto = async (photo: Buffer) => {
+    const form = new FormData();
+    form.append('file', new Blob([new Uint8Array(photo)], { type: 'image/png' }), 'photo.png');
+    return (await (
+      await fetch(`${API}/media/images`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${grant}` },
+        body: form,
+      })
+    ).json()) as { url: string };
+  };
+  const uploaded = await Promise.all(photos.map(uploadPhoto));
+  const voiceImage = voicePhoto ? (await uploadPhoto(voicePhoto)).url : null;
+  const prizeImage = prizePhoto ? (await uploadPhoto(prizePhoto)).url : null;
 
   if (voiceCaption !== undefined) {
     const audio = new FormData();
@@ -72,13 +85,15 @@ async function paperCutGift(
     ).json()) as { url: string };
     await edit('POST', '/cards', {
       type: 'AUDIO_NOTE',
-      payload: { audioUrl: recorded.url, caption: voiceCaption },
+      payload: { audioUrl: recorded.url, caption: voiceCaption, imageUrl: voiceImage },
     });
   }
-  await edit('POST', '/cards', {
-    type: 'PHOTO_TEXT',
-    payload: { imageUrl: uploaded.url, text: 'Remember this day?' },
-  });
+  for (const [index, { url }] of uploaded.entries()) {
+    await edit('POST', '/cards', {
+      type: 'PHOTO_TEXT',
+      payload: { imageUrl: url, text: texts[index] ?? 'Remember this day?' },
+    });
+  }
   await edit('POST', '/cards', {
     type: 'TRIVIA',
     payload: full
@@ -103,6 +118,18 @@ async function paperCutGift(
         }
       : { template, headline: 'We are going to Lisbon', message: 'Pack light.' },
   });
+  if (prizeImage) {
+    await edit('PATCH', '', { reveal: { imageUrl: prizeImage } });
+    // Its size reaches the gift a moment after, from the media module.
+    await expect
+      .poll(async () => {
+        const gift = (await (
+          await fetch(`${API}/gifts/${id}`, { headers: { 'x-edit-token': created.editToken } })
+        ).json()) as { reveal: { imageMeta: object | null } };
+        return gift.reveal.imageMeta;
+      })
+      .not.toBeNull();
+  }
   const checkout = await fetch(`${API}/payments/checkout-session`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${ready.grant}` },
@@ -304,6 +331,47 @@ test('the scratch card gives way when rubbed, and letting go is not a tap', asyn
   await context.close();
 });
 
+// Moved here from the premium journey, which it made too long: the same surface, with a mouse on a
+// laptop, reached by the keyboard.
+test('the scratch card gives way to a mouse on a laptop, and dragging on after it is not a tap', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  const laptop = await context.newPage();
+  // Keyboard navigation only exists once the page is interactive.
+  await laptop.goto(`/${await paperCutGift('SCRATCH_CARD')}`, { waitUntil: 'networkidle' });
+  await expect(stage(laptop)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await laptop.keyboard.press('ArrowRight');
+  await expect(laptop.getByText('Remember this day?')).toBeVisible();
+  await expect(stage(laptop)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await laptop.keyboard.press('ArrowRight');
+  await expect(laptop.getByRole('heading', { name: 'Where did we meet?' })).toBeVisible();
+  await expect(stage(laptop)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await laptop.getByRole('button', { name: 'Lisbon' }).click({ force: true });
+  await expect(stage(laptop)).toHaveClass(/\bwon\b/);
+  await laptop.keyboard.press('ArrowRight');
+  const canvas = laptop.getByTestId('scratch-surface');
+  await expect(canvas).toBeVisible();
+  await expect(stage(laptop)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+  await expect(canvas).toHaveCSS('opacity', '1');
+  // Eight strokes across, each its own press, all of them whatever happens: the surface gives way
+  // somewhere in the middle, and the strokes after it cross the bare stage. Those are drags, not
+  // taps: the prize stays.
+  const area = (await canvas.boundingBox())!;
+  for (let row = 0; row < 8; row += 1) {
+    const y = area.y + 14 + (row * (area.height - 28)) / 7;
+    await laptop.mouse.move(area.x + 6, y);
+    await laptop.mouse.down();
+    await laptop.mouse.move(area.x + area.width - 6, y, { steps: 12 });
+    await laptop.mouse.up();
+  }
+  await expect(stage(laptop)).toHaveClass(/\bdone\b/);
+  await expect(canvas).toHaveCSS('opacity', '0');
+  await expect(laptop.getByRole('heading', { name: 'We are going to Lisbon' })).toBeVisible();
+  await expect(stage(laptop)).toHaveClass(/\bxm-scr\b/);
+  await context.close();
+});
+
 test('the stub of the boarding pass springs back from a short pull and tears off with a long one', async ({
   browser,
 }) => {
@@ -342,7 +410,8 @@ async function defaultGift(
   card = 'Remember this day?',
   message = '',
   names = { recipient: 'Sarah', sender: '' },
-  withPhoto = false,
+  // The photo of the card, if it has one.
+  photo: Buffer | null = null,
 ): Promise<string> {
   const created = (await (
     await fetch(`${API}/gifts`, {
@@ -361,14 +430,14 @@ async function defaultGift(
     return response.json() as Promise<{ slug: string }>;
   };
   let imageUrl: string | null = null;
-  if (withPhoto) {
+  if (photo) {
     const { grant } = (await (
       await fetch(`${API}/gifts/${created.gift.id}`, {
         headers: { 'x-edit-token': created.editToken },
       })
     ).json()) as { grant: string };
     const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(PHOTO)], { type: 'image/png' }), 'photo.png');
+    form.append('file', new Blob([new Uint8Array(photo)], { type: 'image/png' }), 'photo.png');
     const uploaded = (await (
       await fetch(`${API}/media/images`, {
         method: 'POST',
@@ -623,46 +692,55 @@ test('whatever a creator writes stays inside its place: a poem of sixteen lines,
   await context.close();
 });
 
-test('a poem under a photo stays whole and readable on a short phone', async ({ browser }) => {
-  // An iPhone SE: the least room there is, with the stage at its smallest scale.
-  const context = await browser.newContext({
-    viewport: { width: 375, height: 667 },
-    deviceScaleFactor: 2,
-    isMobile: true,
-    hasTouch: true,
-  });
-  const poem = Array.from({ length: 16 }, (_, line) => `Line number ${line + 1}`).join('\n');
-  const page = await open(
-    context,
-    await defaultGift(poem, '', { recipient: 'Sarah', sender: '' }, true),
-  );
-  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
-  await tapForward(page);
-  const message = page.locator('.msg.lt');
-  await expect(message.locator('.ch').last()).toHaveCSS('opacity', '1', { timeout: 10_000 });
-  await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
-  // The composition with the most room for text, not the one its photo would otherwise get.
-  await expect(page.locator('.cp.b1 .pola')).toBeVisible();
-  await expect(message.locator('br')).toHaveCount(15);
-
-  // The photo is not pushed off the top, the last line is not past the bottom.
-  const photo = (await page.locator('.pola').boundingBox())!;
-  const text = (await message.boundingBox())!;
-  expect(photo.y).toBeGreaterThanOrEqual(0);
-  expect(text.y + text.height).toBeLessThanOrEqual(667);
-  // And it can still be read: the letters are at least 12 real pixels.
-  const size = await message.evaluate((element) => {
-    const letter = element.querySelector('.ch')!;
-    const scale = element.closest('.stage')!.getBoundingClientRect().width / 390;
-    return (
-      parseFloat(getComputedStyle(letter).fontSize) *
-      (Number((element as HTMLElement).style.zoom) || 1) *
-      scale
+// A landscape photo gives the polaroid its lowest frame, a portrait its tallest (a taller photo is
+// as tall, only narrower).
+for (const [shape, picture] of [
+  ['landscape', PHOTO],
+  ['portrait', PORTRAIT_PHOTO],
+] as const) {
+  test(`a poem under a ${shape} photo stays whole and readable on a short phone`, async ({
+    browser,
+  }) => {
+    // An iPhone SE: the least room there is, with the stage at its smallest scale.
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const poem = Array.from({ length: 16 }, (_, line) => `Line number ${line + 1}`).join('\n');
+    const page = await open(
+      context,
+      await defaultGift(poem, '', { recipient: 'Sarah', sender: '' }, picture),
     );
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    await tapForward(page);
+    const message = page.locator('.msg.lt');
+    await expect(message.locator('.ch').last()).toHaveCSS('opacity', '1', { timeout: 10_000 });
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    // The composition with the most room for text, not the one its photo would otherwise get.
+    await expect(page.locator('.cp.b1 .pola')).toBeVisible();
+    await expect(message.locator('br')).toHaveCount(15);
+
+    // The photo is not pushed off the top, the last line is not past the bottom.
+    const photo = (await page.locator('.pola').boundingBox())!;
+    const text = (await message.boundingBox())!;
+    expect(photo.y).toBeGreaterThanOrEqual(0);
+    expect(text.y + text.height).toBeLessThanOrEqual(667);
+    // And it can still be read: the letters are at least 12 real pixels.
+    const size = await message.evaluate((element) => {
+      const letter = element.querySelector('.ch')!;
+      const scale = element.closest('.stage')!.getBoundingClientRect().width / 390;
+      return (
+        parseFloat(getComputedStyle(letter).fontSize) *
+        (Number((element as HTMLElement).style.zoom) || 1) *
+        scale
+      );
+    });
+    expect(size).toBeGreaterThanOrEqual(12);
+    await context.close();
   });
-  expect(size).toBeGreaterThanOrEqual(12);
-  await context.close();
-});
+}
 
 for (const [direction, theme] of [
   ['WINTER_NOTEBOOK', 'th-b'],
@@ -838,4 +916,263 @@ for (const [direction, theme] of [
     expect(Math.abs(box.width - cover.width)).toBeLessThan(10);
     await context.close();
   });
+}
+
+/** The photo frames of every direction, and the element that holds the photo in each. */
+const PHOTO_FRAMES = [
+  '.a1 .ph.popf',
+  '.a2 .ph.full',
+  '.a10-ph > .ph',
+  '.b1 .ph.popf',
+  '.b10-ph > .ph',
+  '.wb .vph .ph',
+  '.c1c .ph.popf',
+  '.c10-phw',
+].join(', ');
+
+for (const [direction, photos, voicePhoto, frames] of [
+  // Each list of photos takes a direction through every composition that frames a photo.
+  // The fourth goes to the layers with a photo wider than a landscape, their widest.
+  ['PAPER_CUT', [PORTRAIT_PHOTO, TALL_PHOTO, PHOTO, WIDE_PHOTO], undefined, 4],
+  // The small polaroid of a voice note too, with a photo taller than its box.
+  ['WINTER_NOTEBOOK', [PORTRAIT_PHOTO, TALL_PHOTO, WIDE_PHOTO], TALL_PHOTO, 3],
+  ['MIDNIGHT_POST', [TALL_PHOTO, PHOTO, WIDE_PHOTO], undefined, 2],
+] as const) {
+  for (const [screen, viewport] of [
+    ['a short phone', { width: 375, height: 667 }],
+    ['a laptop', { width: 1280, height: 800 }],
+  ] as const) {
+    test(`a photo frame takes the shape of its photo and stays on the stage (${direction}, ${screen})`, async ({
+      browser,
+    }) => {
+      const slug = await paperCutGift(
+        'BASIC',
+        direction,
+        false,
+        voicePhoto ? 'Listen' : undefined,
+        photos,
+        voicePhoto,
+      );
+      const cards = photos.length + (voicePhoto ? 1 : 0);
+      const context = await browser.newContext({ viewport });
+      const page = await open(context, slug);
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      let seen = 0;
+      for (let card = 0; card < cards; card += 1) {
+        await tapForward(page);
+        // The next memory is on stage (the cover is the first segment), and has come in.
+        await expect(page.locator('.kd-progress span[data-past="true"]')).toHaveCount(card + 2);
+        await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+        const frame = page.locator(PHOTO_FRAMES);
+        // The torn window and the iris are not frames of the photo's shape.
+        if ((await frame.count()) === 0) continue;
+        seen += 1;
+        await expect(frame.locator('img').first()).toHaveJSProperty('complete', true);
+        // Entrances and the slow zoom of a photo are taken to their end: what is measured is where
+        // the frame rests. Endless ambient motion stays, within the margin below.
+        await page.evaluate(() => {
+          for (const animation of document.getAnimations()) {
+            if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+          }
+        });
+        const measured = await frame.first().evaluate((element) => {
+          const box = element as HTMLElement;
+          const image = box.querySelector('img')!;
+          const rect = box.getBoundingClientRect();
+          const stage = box.closest('.stage')!.getBoundingClientRect();
+          // The paper layers also draw sheets around their photo; the outermost must fit too.
+          const sheet = box.closest('.a2')?.querySelector('.a2-l3')?.getBoundingClientRect();
+          return {
+            sheet: sheet ? sheet.left >= stage.left - 8 && sheet.right <= stage.right + 8 : true,
+            frame: box.offsetWidth / box.offsetHeight,
+            photo: image.naturalWidth / image.naturalHeight,
+            inside:
+              rect.left >= stage.left - 8 &&
+              rect.right <= stage.right + 8 &&
+              rect.top >= Math.max(stage.top, 0) - 8 &&
+              rect.bottom <= Math.min(stage.bottom, innerHeight) + 8,
+          };
+        });
+        const expected = measured.photo;
+        const where = JSON.stringify({ viewport, card, ...measured });
+        expect(Math.abs(measured.frame / expected - 1), where).toBeLessThan(0.03);
+        expect(measured.inside, where).toBe(true);
+        expect(measured.sheet, where).toBe(true);
+      }
+      expect(seen).toBe(frames);
+      await context.close();
+    });
+  }
+}
+
+for (const [direction, memories] of [
+  // Each composition with the tallest frame it can get (a portrait photo) and the longest message
+  // it is chosen for: the arch holds 150 characters, the layers 110 and the postcard 280. The arch
+  // is never chosen twice in a row, so the second memory goes to the layers.
+  [
+    'PAPER_CUT',
+    [
+      { length: 150, composition: '.cp.a1', frame: '.ph.popf' },
+      { length: 110, composition: '.cp.a2', frame: '.a2-l1' },
+      { length: 280, composition: '.cp.a10', frame: '.a10-ph' },
+    ],
+  ],
+  [
+    'MIDNIGHT_POST',
+    [
+      { length: 150, composition: '.cp.c1c', frame: '.ph.popf' },
+      { length: 280, composition: '.cp.c10c', frame: '.c10-card' },
+    ],
+  ],
+] as const) {
+  test(`the longest message fits beside a portrait frame on a short phone (${direction})`, async ({
+    browser,
+  }) => {
+    const slug = await paperCutGift(
+      'BASIC',
+      direction,
+      false,
+      undefined,
+      memories.map(() => PORTRAIT_PHOTO),
+      undefined,
+      memories.map(({ length }, index) => filled(`Memory ${index + 1}, the day we met`, length)),
+    );
+    // An iPhone SE: the least room there is, with the stage at its smallest scale.
+    const context = await browser.newContext({
+      viewport: { width: 375, height: 667 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+    });
+    const page = await open(context, slug);
+    await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+    for (const [index, { composition, frame }] of memories.entries()) {
+      await tapForward(page);
+      await expect(page.locator('.kd-progress span[data-past="true"]')).toHaveCount(index + 2);
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      await expect(page.locator(composition)).toBeVisible();
+      await expect(page.locator(`${composition} img`).first()).toHaveJSProperty('complete', true);
+      // Measured where everything rests, as in the frame test above.
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+        }
+      });
+      const measured = await page.evaluate(
+        ([composition, frame]) => {
+          const box = (selector: string) =>
+            document.querySelector(`${composition} ${selector}`)!.getBoundingClientRect();
+          const message = document.querySelector<HTMLElement>(`${composition} .msg`)!;
+          const stage = message.closest('.stage')!.getBoundingClientRect();
+          const text = message.getBoundingClientRect();
+          const held = box(frame);
+          const scale = stage.width / 390;
+          return {
+            frame: { top: held.top, bottom: held.bottom, left: held.left, right: held.right },
+            text: { top: text.top, bottom: text.bottom, left: text.left, right: text.right },
+            stage: { left: stage.left, right: stage.right },
+            letters:
+              parseFloat(getComputedStyle(message).fontSize) *
+              (Number(message.style.zoom) || 1) *
+              scale,
+          };
+        },
+        [composition, frame] as const,
+      );
+      const where = JSON.stringify({ index, ...measured });
+      // The frame is not pushed off the top or the sides, the message is not past the bottom or the
+      // sides.
+      expect(measured.frame.top, where).toBeGreaterThanOrEqual(0);
+      expect(measured.frame.left, where).toBeGreaterThanOrEqual(measured.stage.left - 1);
+      expect(measured.frame.right, where).toBeLessThanOrEqual(measured.stage.right + 1);
+      expect(measured.text.bottom, where).toBeLessThanOrEqual(667);
+      expect(measured.text.left, where).toBeGreaterThanOrEqual(measured.stage.left - 1);
+      expect(measured.text.right, where).toBeLessThanOrEqual(measured.stage.right + 1);
+      // The message is under its frame, not over it; the layers lay it on the photo by design.
+      if (composition !== '.cp.a2') {
+        expect(measured.text.top, where).toBeGreaterThanOrEqual(measured.frame.bottom - 1);
+      }
+      // And it can still be read: the letters are at least 12 real pixels.
+      expect(measured.letters, where).toBeGreaterThanOrEqual(12);
+    }
+    await context.close();
+  });
+}
+
+// Each with the box its design gives the photo of the prize, in stage pixels: the photo takes as
+// much of it as its proportion allows.
+for (const [direction, prize, [boxWidth, boxHeight]] of [
+  ['WINTER_NOTEBOOK', '.xpph', [270, 164]],
+  ['PAPER_CUT', '.xpst > .ph', [120.8, 144.8]],
+  ['MIDNIGHT_POST', '.xpph', [150, 170]],
+] as const) {
+  for (const [shape, picture] of [
+    ['tall', TALL_PHOTO],
+    ['very tall', VERY_TALL_PHOTO],
+    ['wide', WIDE_PHOTO],
+  ] as const) {
+    test(`the photo of the prize takes the shape of a ${shape} photo (${direction})`, async ({
+      browser,
+    }) => {
+      const slug = await paperCutGift(
+        'BASIC',
+        direction,
+        false,
+        undefined,
+        [PHOTO],
+        undefined,
+        [],
+        picture,
+      );
+      const context = await browser.newContext({ ...devices['Pixel 7'] });
+      const page = await open(context, slug);
+      // To the surprise by the progress bar: Cuaderno de Invierno writes its texts letter by letter.
+      for (const segment of [2, 3]) {
+        await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+        await tapForward(page);
+        await expect(page.locator('.kd-progress span[data-past="true"]')).toHaveCount(segment);
+      }
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      await page.getByRole('button', { name: 'Lisbon' }).click({ force: true });
+      await expect(stage(page)).toHaveClass(/\bwon\b/);
+      await tapForward(page);
+      await expect(stage(page)).toHaveClass(/\bvis\b/, { timeout: 10_000 });
+      await page.getByRole('button', { name: 'Open the envelope' }).click({ force: true });
+      await expect(stage(page)).toHaveClass(/\bdone\b/, { timeout: 10_000 });
+      const frame = page.locator(`.xp ${prize}`);
+      await expect(frame.locator('img')).toHaveJSProperty('complete', true);
+      await page.evaluate(() => {
+        for (const animation of document.getAnimations()) {
+          if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+        }
+      });
+      const measured = await frame.evaluate((element) => {
+        // The image fills the inside of the frame, whatever border the direction draws around it.
+        const image = element.querySelector('img')!;
+        const rect = element.getBoundingClientRect();
+        const card = element.closest('.xp')!.getBoundingClientRect();
+        return {
+          frame: image.offsetWidth / image.offsetHeight,
+          photo: image.naturalWidth / image.naturalHeight,
+          // In stage pixels: layout sizes are not scaled by the stage or fitted by the card.
+          width: image.offsetWidth,
+          inside:
+            rect.left >= card.left - 8 &&
+            rect.right <= card.right + 8 &&
+            rect.top >= card.top - 8 &&
+            rect.bottom <= card.bottom + 8,
+        };
+      });
+      const expected = measured.photo;
+      const where = JSON.stringify(measured);
+      expect(Math.abs(measured.frame / expected - 1), where).toBeLessThan(0.03);
+      expect(measured.inside, where).toBe(true);
+      // And as large as the designed box lets a photo of that proportion be: never a sliver.
+      expect(
+        Math.abs(measured.width - Math.min(boxWidth, boxHeight * measured.photo)),
+        where,
+      ).toBeLessThan(2);
+      await context.close();
+    });
+  }
 }

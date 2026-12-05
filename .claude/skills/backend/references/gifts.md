@@ -113,16 +113,18 @@ endpoint that tells whether a link exists must go through this guard.
   whatever a request says. `updateCard` keeps a measurement while the card points at the same file and
   clears it when the file changes.
 - After `addCard` or `updateCard` commits, `askForMeasurements` publishes `gift.media-used` with the
-  files of the card that have nothing measured (a photo whose `imageMeta` has no `subject` counts: its
-  faces may not have been looked for yet). A failure there is logged and the card stays saved.
+  files of the card that have nothing measured (a photo without `imageMeta`, a voice note without
+  `voiceCurve`). A failure there is logged and the card stays saved. `update` does the same for the
+  photo of the surprise when a request sends `reveal.imageUrl` and its size is not stored
+  (`reveal_image_meta`, cleared when the photo changes).
 - `MediaMeasuredSubscriber` (`apps/api/src/modules/gifts/media-measured.subscriber.ts`) handles
   `media.measured` with `applyMeasurement`: under the gift's row lock it writes the measurement into
-  every card that uses that URL (`imageUrl` for `imageMeta`, `audioUrl` for `voiceCurve`). It is not an
+  every card that uses that URL (`imageUrl` for `imageMeta`, `audioUrl` for `voiceCurve`), and an
+  `imageMeta` into `reveal_image_meta` when the URL is the surprise's photo. It is not an
   edit: it reaches published and locked gifts. Idempotent: the same values are not written again, and a
   gift or card that is gone is skipped.
 - With the memory driver a file measured before its card is saved is already in the answer of the
-  request that saves the card; otherwise it arrives when the measurement ends. The reveal photo is not
-  measured.
+  request that saves the card (or the surprise); otherwise it arrives when the measurement ends.
 
 ## Reveal and gift fields
 

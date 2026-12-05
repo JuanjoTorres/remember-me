@@ -10,9 +10,9 @@ Read this before changing a Dockerfile, a compose file or the Caddy configuratio
 | `migrate` | `apps/api/Dockerfile` | `migrate` | Pending Prisma migrations, then exits      |
 | `web`     | `apps/web/Dockerfile` | `runtime` | The Next.js standalone server on port 3000 |
 
-The API image also carries what measures uploaded files: the face model (the `assets` folder of the
-API, copied next to `dist`) and the ffmpeg binary that the `ffmpeg-static` package downloads when the
-dependencies are installed (about 80 MB). `scripts/smoke.sh` fails if either does not work in the image.
+The API image also carries what measures voice notes: the ffmpeg binary that the `ffmpeg-static`
+package downloads when the dependencies are installed (about 80 MB). `scripts/smoke.sh` fails if it
+does not work in the image.
 
 The build context is the repository root (the workspace is needed). `.dockerignore` keeps
 `node_modules`, build output and env files out of it. The web image takes the build argument
@@ -20,13 +20,13 @@ The build context is the repository root (the workspace is needed). `.dockerigno
 
 ## Server stack (`deploy/compose.prod.yaml`)
 
-| Service    | Notes                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `caddy`    | The only published ports (80, 443). Reads `deploy/Caddyfile`; certificates in a volume.                                                                                                                                                                                                                                                                                                                      |
-| `postgres` | PostgreSQL 17, data in the `postgres-data` volume, not published.                                                                                                                                                                                                                                                                                                                                            |
-| `migrate`  | Runs before `api` on every `up`; `api` waits for it to finish successfully.                                                                                                                                                                                                                                                                                                                                  |
-| `api`      | Gets every setting from the host `.env` through the compose file. `TRUST_PROXY_HOPS: 1` because Caddy is the one proxy in front. `EVENT_BUS_DRIVER: memory` (single instance). The mail settings (`MAIL_DRIVER`, `RESEND_API_KEY`, `MAIL_FROM`) are optional and default to sending nothing. `MEDIA_FACE_DETECTION` is optional (default `on`); `off` saves the memory of the face detector on a small host. |
-| `web`      | Talks to the API inside the network (`INTERNAL_API_URL: http://api:4000`); waits for a healthy API.                                                                                                                                                                                                                                                                                                          |
+| Service    | Notes                                                                                                                                                                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `caddy`    | The only published ports (80, 443). Reads `deploy/Caddyfile`; certificates in a volume.                                                                                                                                                                                                      |
+| `postgres` | PostgreSQL 17, data in the `postgres-data` volume, not published.                                                                                                                                                                                                                            |
+| `migrate`  | Runs before `api` on every `up`; `api` waits for it to finish successfully.                                                                                                                                                                                                                  |
+| `api`      | Gets every setting from the host `.env` through the compose file. `TRUST_PROXY_HOPS: 1` because Caddy is the one proxy in front. `EVENT_BUS_DRIVER: memory` (single instance). The mail settings (`MAIL_DRIVER`, `RESEND_API_KEY`, `MAIL_FROM`) are optional and default to sending nothing. |
+| `web`      | Talks to the API inside the network (`INTERNAL_API_URL: http://api:4000`); waits for a healthy API.                                                                                                                                                                                          |
 
 `deploy/Caddyfile` has one site per domain (`WEB_DOMAIN`, `API_DOMAIN`) and caps request bodies on
 the API site; the API enforces the real upload limits. `deploy/.env.example` lists every value the

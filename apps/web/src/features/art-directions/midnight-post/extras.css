@@ -60,8 +60,11 @@
 }
 .kd .th-c .xpph {
   border-radius: 999px 999px 0 0;
-  width: 150px;
-  height: 170px;
+  /* The arch of the prize takes the proportion of its photo inside the designed 150 × 170. */
+  box-sizing: content-box;
+  width: min(150px, 170px * var(--ar));
+  height: auto;
+  aspect-ratio: var(--ar);
   align-self: center;
   border: 1.5px solid var(--acc);
 }
@@ -131,4 +134,31 @@
 .kd .th-c .c10-ttl.kd-title-s {
   font-size: 20px;
   overflow-wrap: anywhere;
+}
+
+/* 4. Photo frames that follow the photo and the stage (see shared/frames.css). */
+
+/* The arch among rays: inside a box 260 wide and 300 high (less on a short stage). A square photo
+   keeps the designed 260 × 260 arch. */
+.kd .th-c .c1c .fw {
+  width: min(260px, min(300px, var(--kd-h) * 0.36) * var(--ar));
+}
+.kd .th-c .c1c .popf {
+  aspect-ratio: var(--ar);
+}
+
+/* The iris is a circle whatever the photo; it only gives up size on a short stage. */
+.kd .th-c .c4c .fw {
+  width: min(260px, var(--kd-h) * 0.31);
+}
+
+/* The oval window of the postcard: the photo inside the designed 150 × 190, centred where the
+   design put the window. */
+.kd .th-c .c10-phw {
+  --c10w: min(150px, 190px * var(--ar));
+  --c10h: calc(var(--c10w) / var(--ar));
+  left: calc(87px + (150px - var(--c10w)) / 2);
+  top: calc(92px + (190px - var(--c10h)) / 2);
+  width: var(--c10w);
+  height: var(--c10h);
 }

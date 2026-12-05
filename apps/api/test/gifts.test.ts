@@ -378,8 +378,7 @@ describe('gifts', () => {
   });
 
   describe('what is measured in the files', () => {
-    const subject = { faces: 2, shot: 'group', focusX: 0.4, focusY: 0.3 };
-    const imageMeta = { width: 1200, height: 1600, subject };
+    const imageMeta = { width: 1200, height: 1600 };
     const voiceCurve = { rate: 20, levels: '00149cfkz' };
     const measured = (giftId: string, url: string, found: object) =>
       app
@@ -496,8 +495,8 @@ describe('gifts', () => {
       const client = editor(app, gift.id, editToken);
       const imageUrl = mediaUrl(gift.id, 'photo.webp');
       for (const bad of [
-        { ...imageMeta, subject: { ...subject, focusX: 2 } },
-        { ...imageMeta, subject: { ...subject, shot: 'selfie' } },
+        { ...imageMeta, width: 20001 },
+        { ...imageMeta, width: 1.5 },
         { ...imageMeta, height: 0 },
       ]) {
         const response = await client

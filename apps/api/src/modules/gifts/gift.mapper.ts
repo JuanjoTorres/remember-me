@@ -3,13 +3,14 @@ import {
   CardSchema,
   editableUntil,
   type GiftEditorView,
+  ImageMetaSchema,
   type Locale,
   LocaleSchema,
   PLAN_CAPABILITIES,
   planOf,
   proFeaturesOf,
   type PublicGift,
-  type Reveal,
+  type RevealView,
 } from '@remember-me/shared-types';
 import type { Gift, GiftCard } from '../../generated/prisma/client.js';
 
@@ -23,13 +24,17 @@ function toCards(cards: GiftCard[]): Card[] {
     );
 }
 
-function toReveal(gift: Gift): Reveal {
+function toReveal(gift: Gift): RevealView {
   return {
     template: gift.revealTemplate,
     headline: gift.revealHeadline,
     message: gift.revealMessage,
     detail: gift.revealDetail,
     imageUrl: gift.revealImageUrl,
+    // Checked like a card's: what does not fit the contract is shown as unknown.
+    imageMeta: gift.revealImageUrl
+      ? (ImageMetaSchema.safeParse(gift.revealImageMeta).data ?? null)
+      : null,
   };
 }
 

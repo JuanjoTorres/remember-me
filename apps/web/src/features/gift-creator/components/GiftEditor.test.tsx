@@ -328,7 +328,14 @@ describe('GiftEditor', () => {
     it('cannot preview an incomplete gift and says what is missing', async () => {
       await renderEditor(
         giftView({
-          reveal: { template: 'BASIC', headline: '', message: '', detail: '', imageUrl: null },
+          reveal: {
+            template: 'BASIC',
+            headline: '',
+            message: '',
+            detail: '',
+            imageUrl: null,
+            imageMeta: null,
+          },
         }),
       );
       expect(screen.getByText('Still missing: a card · the surprise')).toBeInTheDocument();

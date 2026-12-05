@@ -69,7 +69,7 @@ function locked(scope: GiftLockedDetails['scope'], message: string): AppError {
 }
 
 /**
- * What is measured in a file (the size and subject of a photo, the curve of a voice) is written
+ * What is known of a file (the size of a photo, the curve of a voice) is written
  * by the media module, never by the editor: whatever a request says about it is dropped. A card
  * keeps what was measured while it points at the same file. Returns the card to store and the
  * files it uses that have nothing measured yet.
@@ -88,8 +88,7 @@ function withStoredMeasurements(
   const { imageUrl } = card.payload;
   const imageMeta =
     imageUrl !== null && before.imageUrl === imageUrl ? (before.imageMeta ?? null) : null;
-  // A size without a subject is asked for again: the faces may not have been looked for yet.
-  const unmeasured = imageUrl !== null && (imageMeta?.subject ?? null) === null ? [imageUrl] : [];
+  const unmeasured = imageUrl !== null && imageMeta === null ? [imageUrl] : [];
   if (card.type === 'PHOTO_TEXT') {
     return { card: { ...card, payload: { ...card.payload, imageMeta } }, unmeasured };
   }
@@ -209,10 +208,24 @@ export class GiftsService {
           revealMessage: reveal?.message,
           revealDetail: reveal?.detail,
           revealImageUrl: reveal?.imageUrl,
+          // The size of another photo is not this one's: it is forgotten until it arrives.
+          ...(reveal?.imageUrl !== undefined && reveal.imageUrl !== current.revealImageUrl
+            ? { revealImageMeta: Prisma.DbNull }
+            : {}),
         },
         include: WITH_CARDS,
       });
     });
+    // Like a card's photo, the photo of the surprise is measured by the media module.
+    if (
+      reveal?.imageUrl !== undefined &&
+      updated.revealImageUrl !== null &&
+      updated.revealImageMeta === null
+    ) {
+      await this.askForMeasurements(giftId, [updated.revealImageUrl]);
+      // Read again, as after a card: with the memory driver the size is already there.
+      return this.view(await this.load(giftId), access);
+    }
     return this.view(updated, access);
   }
 
@@ -460,7 +473,8 @@ export class GiftsService {
   }
 
   /**
-   * Writes what the media module measured in a file into every card of the gift that uses it.
+   * Writes what the media module measured in a file into every card of the gift that uses it, and
+   * into the surprise when it is its photo.
    * It is not an edit: it also reaches a published or locked gift. Running it again with the same
    * values changes nothing, and a gift or a card that is gone is simply not written.
    */
@@ -487,6 +501,12 @@ export class GiftsService {
         }
         if (JSON.stringify(next) === JSON.stringify(payload)) continue;
         await tx.giftCard.update({ where: { id: card.id }, data: { payload: next } });
+      }
+      if (imageMeta !== null) {
+        await tx.gift.updateMany({
+          where: { id: giftId, revealImageUrl: url },
+          data: { revealImageMeta: imageMeta },
+        });
       }
     });
   }

@@ -49,13 +49,13 @@ the text.
 
 Variants every composition must support:
 
-| Variant            | Behaviour                                                                                 |
-| ------------------ | ----------------------------------------------------------------------------------------- |
-| Photo orientation  | The frame and its mask stay; the image covers it (`object-fit: cover`, focus 50 % / 24 %) |
-| Focal point        | Vertical focus adjustable per photo (`--fy`, 0–64 % in the prototype control)             |
-| Long text          | Close to 280 characters: 15 px / 1.38 instead of 17 px / 1.45                             |
-| No subject cut-out | Pop-out compositions fall back to the whole photo inside the frame                        |
-| Text only          | Not designed in the prototype (see limitations in `DESIGN_SYSTEM.md`)                     |
+| Variant            | Behaviour                                                                                |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| Photo orientation  | In the product a rectangular frame takes the photo's proportion, whatever it is (`--ar`) |
+| Focal point        | Prototype only (`--fy`, 0–64 %); the product keeps the default 24 % (no face detection)  |
+| Long text          | Close to 280 characters: 15 px / 1.38 instead of 17 px / 1.45                            |
+| No subject cut-out | Pop-out compositions fall back to the whole photo inside the frame                       |
+| Text only          | Not designed in the prototype (see limitations in `DESIGN_SYSTEM.md`)                    |
 
 Compositions in the walkthrough (`reference` prototype, one photo unless noted):
 

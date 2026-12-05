@@ -24,7 +24,8 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
   the other two paid), `imageMeta` and `voiceCurve` on card payloads; the `art-directions` feature with
   tokens and stylesheets ported by program; the phase machine, the composition picker, the three-band
   scaling and `Stage`; and the measurement of uploaded files in the API, in the background (faces with
-  YuNet, voice curve with ffmpeg).
+  YuNet, voice curve with ffmpeg). Face detection was removed on 2026-12-03: only the size of a photo is
+  kept, from its upload.
 - Reviews: three. The last, on `70403c7`: **pass**.
   - `pnpm verify`: tests 3 times, identical: shared-types 27, web 212, api 216. Browser flows 3 of 3.
   - `pnpm verify:infra`: three images built, stack started, smoke test passed with a recording and a
@@ -41,7 +42,9 @@ and `pnpm verify:infra` where the change reached the Docker images (`CLAUDE.md`,
 
 - Built: face detection in a worker thread that is let go when idle; a repair job every ten minutes for
   files left unmeasured; six spaced attempts per file; partial measurements stored and completed later;
-  stale stored measurements measured again; `SMOKE_FACES=off` for hosts without face detection.
+  stale stored measurements measured again; `SMOKE_FACES=off` for hosts without face detection. All of
+  it about photos (the worker, partial measurements, `SMOKE_FACES`) went with face detection on
+  2026-12-03; the queue, the attempts and the repair job remain for voice notes.
 - Reviews: three. The first found a race (a photo arriving while the previous thread ended) and the
   second a committed migration that had been edited; both fixed. The third, on `12bebbe`: **pass**.
   - `pnpm verify`: tests 3 times, identical: shared-types 27, web 212, api 230. Browser flows 3 of 3.

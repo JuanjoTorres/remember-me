@@ -22,6 +22,7 @@ import { memoriesOf } from './engine/timeline';
 import type { ExperienceLabels } from './GiftExperience';
 import { clock, useVoice } from './interactions/useVoice';
 import { fitTexts } from './stage/fit-text';
+import { frameRatio } from './stage/frame';
 import { Stage, type StageOrientation } from './stage/Stage';
 import { useStagePhases } from './stage/useStagePhases';
 import { canAdvance, type Memory } from './stories';
@@ -29,12 +30,10 @@ import { usePreloadMedia } from './usePreloadMedia';
 
 /** Share of the width, from the left, where a tap goes back. The rest goes forward. */
 const BACK_ZONE = 1 / 3;
+/** How far, in pixels, a pointer may move between going down and up and still be a tap. */
+const TAP_SLOP = 10;
 /** What a tap on the frame must not be mistaken for. */
 const INTERACTIVE = 'button, a, canvas, input, [data-kd-own-taps]';
-/** The design's focal point when a photo has none measured, and the range it allows. */
-const DEFAULT_FOCUS = 24;
-const MAX_FOCUS = 64;
-
 const ORIENTATION = { portrait: 'V', landscape: 'H', square: 'S' } as const;
 
 /** Letters a line break counts for when a composition is chosen by how much text it holds. */
@@ -170,15 +169,22 @@ export function StageExperience({
 
   // A gesture that began on something of its own (scratching, dragging the stub) can end on the
   // bare frame once that thing is gone; the click that follows is the end of the gesture, not a tap.
+  // Nor is a drag across the bare frame, such as scratching on after the surface has given way:
+  // the browser still ends it with a click.
   const gestureOnOwn = useRef(false);
+  const pressedAt = useRef<{ x: number; y: number } | null>(null);
   const onFramePointerDown = (event: PointerEvent<HTMLElement>) => {
     gestureOnOwn.current = (event.target as Element).closest(INTERACTIVE) !== null;
+    pressedAt.current = { x: event.clientX, y: event.clientY };
   };
   const onFrameClick = (event: MouseEvent<HTMLDivElement>) => {
+    const from = pressedAt.current;
+    pressedAt.current = null;
     if (gestureOnOwn.current) {
       gestureOnOwn.current = false;
       return;
     }
+    if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > TAP_SLOP) return;
     // The surprise is a moment of its own: until it is open, a stray tap must not leave it.
     if (!free) return;
     if ((event.target as Element).closest(INTERACTIVE)) return;
@@ -193,9 +199,6 @@ export function StageExperience({
   const orientation: StageOrientation = photo?.imageMeta
     ? ORIENTATION[orientationOf(photo.imageMeta)]
     : 'V';
-  const focus = photo?.imageMeta?.subject
-    ? Math.min(MAX_FOCUS, Math.max(0, Math.round(photo.imageMeta.subject.focusY * 100)))
-    : DEFAULT_FOCUS;
   const noPhoto =
     memory.kind === 'card' && memory.card.type === 'AUDIO_NOTE' && !memory.card.payload.imageUrl;
   const quiet = phases.phase === 'on' || memory.kind === 'reveal';
@@ -235,6 +238,10 @@ export function StageExperience({
       // The whole screen, however wide: the direction's background fills what the stage leaves.
       className={`relative w-full select-none ${embedded ? 'h-full' : 'h-dvh'}`}
       onPointerDownCapture={onFramePointerDown}
+      // A press the browser took back (a scroll, a long press) is no start of a tap.
+      onPointerCancelCapture={() => {
+        pressedAt.current = null;
+      }}
     >
       <Stage
         direction={kit.direction}
@@ -244,7 +251,13 @@ export function StageExperience({
         stateClassName={[stateClass, noPhoto ? 'nf' : ''].filter(Boolean).join(' ')}
         stageRef={phases.stageRef}
         vars={{
-          '--fy': `${focus}%`,
+          // The proportion of the photo frame (see `stage/frame.ts` and shared/frames.css): the
+          // photo of the memory, or that of the prize in the surprise.
+          '--ar': String(
+            frameRatio(
+              (memory.kind === 'reveal' ? gift.reveal.imageMeta : photo?.imageMeta) ?? null,
+            ),
+          ),
           // Quoted, as `content` needs them (see `DirectionTexts`).
           '--kd-for-you': JSON.stringify(texts.forYou),
           '--kd-yes': JSON.stringify(texts.yes),
