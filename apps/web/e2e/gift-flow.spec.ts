@@ -1,5 +1,5 @@
 import { devices, expect, test } from '@playwright/test';
-import { PHOTO } from './fixtures';
+import { PORTRAIT_PHOTO } from './fixtures';
 import {
   addTextCard,
   openPreview,
@@ -25,10 +25,11 @@ test('a creator tries everything for free, previews the gift and publishes it fr
   // A card with an uploaded photo
   await page.getByRole('button', { name: '+ Photo & text' }).click();
   const sheet = page.getByRole('dialog', { name: 'Photo & text' });
+  // A portrait, which Cuaderno de Invierno shows in its polaroid, the composition read below.
   await sheet
     .getByLabel('Choose a photo')
     .first()
-    .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PHOTO });
+    .setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PORTRAIT_PHOTO });
   await expect(sheet.locator('img')).toHaveAttribute(
     'src',
     /\/gifts\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.webp$/,

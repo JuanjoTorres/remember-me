@@ -63,7 +63,7 @@ both measured by the API after the upload (`.claude/skills/backend/references/me
 | `apps/web/src/features/gift-experience/stage/Stage.tsx`         | Frame + scaled stage; carries theme, phase and state classes; imports the shared stylesheets           |
 | `apps/web/src/features/gift-experience/stage/useStagePhases.ts` | Runs the phase machine: timers, the wait for exit animations (`exit-animations.ts`), hidden page       |
 | `apps/web/src/features/gift-experience/stage/useStageLayout.ts` | Measures the frame with a `ResizeObserver`. `media.ts` next to it: reduced motion and hidden page      |
-| `apps/api/src/modules/media/media-measurement.service.ts`       | API: measures each uploaded file in the background (photo size and faces, voice curve)                 |
+| `apps/api/src/modules/media/media-measurement.service.ts`       | API: announces the size of each photo (known on upload) and measures voice curves in the background    |
 
 ## Built in phase 2: Papel Recortado
 
@@ -88,15 +88,17 @@ How it fits together:
 - **Navigation is by tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the
   left third of the frame goes back, anywhere else forward; arrow keys and two buttons (`kd-nav`, visible
   only on keyboard focus) do the same. A click on a button, link or canvas is not a tap, and neither is
-  the click that ends a gesture begun on one (a scratch can end on the bare frame). A trivia holds the
+  the click that ends a gesture begun on one (a scratch can end on the bare frame), nor a drag of more
+  than 10 px across the bare frame (scratching on with a mouse after the surface gave way). A trivia
+  holds the
   way forward until solved, the surprise until opened. A tap while a memory comes in is a cut.
 - The memory on stage tells its state as classes of the stage (`st-play`, `ta v0 hasno won`,
   `xm-box s1 s2 done`, `nf`), which is what the ported stylesheets read. The classes belong to one mount.
 - **Stylesheet order matters**: the prototype loads k, a, s, v, and equally specific rules rely on it.
   The kit (`apps/web/src/features/art-directions/paper-cut/index.tsx`) imports them in that order and `PaperCutExperience` imports the kit first. Loaded
   the other way round, the message of the paper layers lands off the stage.
-- **Compositions**: `arch` (close-ups and portraits), `layers` (wide shots, groups), `postcard` (any, and
-  the only one for long text or no photo). The trio needs three photos and is not built.
+- **Compositions**: `arch` (portraits), `layers` (a portrait after another), `postcard` (landscapes and
+  square photos, and the only one for long text or no photo). The trio needs three photos and is not built.
 - **The stage is hidden until measured**, so it is never seen at the wrong scale; the HTML the server
   sends shows the direction's background alone. `useStageLayout` measures before paint.
 - Fonts: `@font-face` in `extras.css` with files in the repository (Fraunces, Outfit; OFL, latin subset),
@@ -201,9 +203,9 @@ direction needed and the kit contract (`apps/web/src/features/art-directions/kit
   unshrunk on a Pixel 7.
 - `b0stay` joined the exit animations the stage waits for.
 
-Compositions: `polaroid` (close-ups, portraits, and the one for long text), `window` (wide shots,
-groups), `postcard` (short text written by hand beside the photo as a stamp, and any card without a
-photo). Decisions taken where the design said nothing, for the owner to confirm:
+Compositions: `polaroid` (portraits, and the one for long text), `window` (a portrait after another),
+`postcard` (landscapes; short text written by hand beside the photo as a stamp, and any card without
+a photo). Decisions taken where the design said nothing, for the owner to confirm:
 
 - A card without a photo is the handwritten postcard without its stamp; its right half stays the side
   of the address.
@@ -254,7 +256,7 @@ wrapped to prize, the end. Not seen: a 375 × 667 phone, a tablet and reduced mo
 - It reuses everything: the stage, the surprises, the voice hook, the text fitting, the title steps. Its
   voice needs no drawing of its own (the constellation moves from the custom properties alone), its
   stylesheets write no words, and its messages are plain text.
-- Compositions: `arch` (close-ups, portraits), `iris` (wide and square shots), `postcard` (any, long
+- Compositions: `arch` (portraits), `iris` (landscapes and square photos), `postcard` (any, long
   text, and a card without a photo, which is the postcard without its photo).
 - The kit contract gained `shineColour` (the shine of the scratch surface is gold here) and the heading
   of the boarding pass (`ticketNight`). `c8un` joined the exit animations the stage waits for.
@@ -365,8 +367,8 @@ Known, measured, and left for later on purpose. Each item says what a recipient 
    - in Correo de Medianoche a wrong answer and the answers not picked are not dimmed: the entrance
      animation of the reference holds them at full opacity. Ported as it is; the owner decides whether
      to depart from the reference;
-   - which composition a photo gets depends on whether its measurement arrived before the gift was
-     opened, so the browser walk of a direction does not always exercise the same one;
+   - (closed 2026-12-03: a photo's size is known from its upload, so the composition it gets no longer
+     depends on when a measurement arrived);
    - small leftovers in code comments and one dead rule (a comment of the kit contract on the wrong
      field, an example path in the boundaries test, a rule that hides an element never rendered).
 9. From phase 2, still open: parallax, the subject cut-out, the three-photo compositions, an audit of
@@ -399,6 +401,7 @@ Owner decisions, 2026-12-01:
   and C · Correo de Medianoche (`MIDNIGHT_POST`) are paid.
 - **D2 · Composition.** Chosen by automatic, deterministic rotation that looks at the photo (close-up,
   panorama, number of people…). The method is left to the implementation (see "Choosing a composition").
+  Since 2026-12-03 only the orientation of the photo is looked at: faces are not.
 - **D3 · Stories chrome.** The progress bar and the stories-style tap zones stay, but subtle: they must
   not break the moment of the memory or of the surprise.
 - **D4 · Animation technique.** The lightest one with the best result. The analysis below picks ported
@@ -424,10 +427,21 @@ Owner decisions, 2026-12-01:
   same day to compute the voice curve and analyse the photo in the editor). The owner's priority is
   fluidity and the recipient's experience: neither an upload nor saving a card waits for a measurement,
   and a card saved before its file was measured receives the result afterwards. The editor measures
-  nothing and the recipient's phone analyses nothing. Faces are looked for on the server with YuNet, after
-  it found the right faces in the owner's five sample photos (which are not in the repository). Open:
-  whether the privacy text should mention that faces are located (nobody is recognised, and only a
-  count, a kind of shot and one point are kept).
+  nothing and the recipient's phone analyses nothing.
+- **Faces are not looked for; photo frames follow the photo** (2026-12-03; replaces the face detection
+  of 2026-12-01). The detector was too slow and was removed whole, with the background work on photos:
+  the API only knows a photo's size, from its upload. Each photo frame takes the proportion of its photo
+  and fits the room the stage gives it (see "Photo frames"). Whether to look for faces again is for
+  later.
+- **What a frame may do with its photo** (2026-12-03, the owner on the review of the frames): a
+  rectangular frame fits its photo; a round frame (the iris, the round photo of a voice note) or a
+  photo that fills a hole or the stage (the torn window, the full page) may cut part of the photo away;
+  no frame ever leaves an empty margin around its photo (every photo covers its frame,
+  `object-fit: cover`). The photo of the prize, rectangular in the three directions, therefore follows
+  its photo too.
+- **No range for the proportion of a frame** (2026-12-04): a rectangular frame follows its photo
+  whatever its proportion, inside the box its design gave it; it is no longer held between 3:4 and
+  4:3, which cropped a 9:16 phone photo by about a quarter of its height.
 
 ## Target architecture (planned)
 
@@ -521,30 +535,60 @@ departs from the `AnimatePresence` suggestion in `docs/design-system/MOTION_SYST
 
 Built: `pickCompositions` in `apps/web/src/features/gift-experience/engine/compose.ts`, a pure function.
 
-- Each direction declares its compositions as `CompositionSpec`: how well each suits every shot and
+- Each direction declares its compositions as `CompositionSpec`: how well each suits every photo
   orientation, the longest text it holds, and whether it needs a photo.
-- A card is scored by shot (when the photo has a `subject`), orientation and text length; text that does
-  not fit outweighs everything else.
+- A card is scored by orientation and text length; text that does not fit outweighs everything else.
 - Compositions that hold the card's text are considered first. Among them, two cards in a row never
   get the same one when another fits. Ties are settled by a hash of the
   card id, so the result is the same on the server and in the browser, whatever the order of the specs.
 - A photo without `imageMeta` (older cards) takes its turn in a plain rotation. A card without a photo
   only gets a composition declared for text; in Papel Recortado that is the postcard without its stamp.
-- Example for A (not built): close-up of one person → arch; panorama or group → paper layers; medium
-  shot → postcard. Without a subject cut-out, the pop-out shows the whole photo inside the frame.
+- Without a subject cut-out, the pop-out shows the whole photo inside the frame.
 
-What the API stores (`.claude/skills/backend/references/media-qr.md`): `imageMeta = { width, height,
-subject }`, the exact size of the stored image and, from its faces, `subject` (`faces`, `shot`, `focusX`,
-`focusY`). `subject` is `null` only when face detection is switched off or failed.
+What the API stores (`.claude/skills/backend/references/media-qr.md`): `imageMeta = { width, height }`,
+the exact size of the stored image, known from the upload. A `subject` stored while faces were looked
+for (2026-12-01 to 2026-12-03) is dropped by the contract when a card is read.
 
-**Face detection: on the server (2026-12-01).** In the browser it was measured and rejected: MediaPipe
-Face Detector needs about 4.5 MB gzip in the creator's phone. On the server, YuNet (a 230 KB model run
-with `onnxruntime-web`) takes about 60 ms a photo in a worker thread, and about 200 MB of memory while photos keep
-arriving. Tried on five photos of the owner: a group of five with a dog, a far full-body shot, a
-medium shot, and two screenshots with one and two faces (one with sunglasses); every face found, the dog
-not counted. A second detector (UltraFace) missed the far one. The shot thresholds in
-`apps/api/src/modules/media/face-detector.ts` were set from those five photos: expect to tune them when
-the first direction shows real compositions.
+**Face detection, tried and removed.** In the browser it was measured and rejected (2026-12-01):
+MediaPipe Face Detector needs about 4.5 MB gzip in the creator's phone. On the server, YuNet with
+`onnxruntime-web` in a worker thread found the right faces in the owner's sample photos, but took about
+200 MB of memory and was too slow in practice; the owner removed it on 2026-12-03. The code is in the
+history of the repository (the media module before that date, `face-detector.ts`).
+
+### Photo frames (2026-12-03)
+
+Every rectangular frame that holds a photo takes the proportion of that photo, so it is shown whole
+and nothing needs to know where the faces are.
+
+- `frameRatio` (`apps/web/src/features/gift-experience/stage/frame.ts`): width over height of the
+  photo, whatever it is (no range: owner decision, 2026-12-04); a photo without a known size gets 3:4.
+  `StageExperience` writes it on the stage as `--ar`. Each frame is held inside its designed box, so a
+  very tall photo gives a narrow frame and a very wide one a low frame.
+- `apps/web/src/features/art-directions/shared/frames.css` (hand-written) makes the stage a size
+  container and gives the frames its height as `--kd-h` (the designed 844 px on a browser without
+  container query units, Safari before 16, where frames keep their designed size); each direction's `extras.css` (section 4) fits its frames inside the box the design gave
+  them, which also shrinks with the height of the stage (`cqh`) on short screens: the arch of Papel
+  Recortado and of Correo de Medianoche (260 × 300 at most), the polaroid (photo 236 × 300), the hole
+  of the paper layers and its three sheets (photo 252 × 332), the stamps of the postcards (Papel
+  Recortado 124 × 154, Cuaderno de Invierno 200 × 144), the oval window of the midnight postcard
+  (150 × 190, centred where the design put it), and the small polaroid of a voice note (100 × 112,
+  pinned to its right edge). The iris is a
+  circle whatever the photo and only gives up size on a short stage. A square photo keeps the designed
+  frame.
+- The photo of the prize: the API stores the size of the surprise's photo like that of a card's
+  (`reveal.imageMeta`), `StageExperience` writes it as `--ar` during the surprise, and each direction
+  fits the frame inside its designed box: the polaroid of Cuaderno de Invierno (270 × 164 inside its
+  border), the stamp of Papel Recortado (176 × 200 at most; its window about 121 × 145 inside the wavy edge) and the arch of Correo de Medianoche
+  (150 × 170).
+- Not changed, by the rule in "Decisions": compositions where the photo fills a hole or the stage (the
+  torn window, the full page), the round photos of the voice notes of Papel Recortado and Correo de
+  Medianoche, and the iris. They cover their frame, so they cut the photo but never leave a margin.
+- `apps/web/e2e/stage.spec.ts` checks, for each direction on a short phone and on a laptop, that each
+  frame has the proportion of its photo and stays on the stage; that the photo of the prize has the
+  proportion and the size the designed box allows for a tall (9:16), a very tall (1:6) and a wide
+  (2:1) photo and stays on its card; and, on a short phone, that
+  the longest message each composition of the paid directions is chosen for still fits beside a
+  portrait frame.
 
 ### Scaling in three bands (D5, confirmed 2026-12-01)
 
@@ -649,7 +693,7 @@ section 1).
 5. `apps/web/src/app/globals.css` forces 0.01 ms under reduced motion: the navigation contract must work
    the same.
 6. `apps/web/e2e/gift-flow.spec.ts` checks that the scripts served to the recipient do not contain
-   certain markers. Face detection and audio analysis run in the API, so neither reaches a browser.
+   certain markers. Audio analysis runs in the API, so it never reaches a browser.
 7. Christmas copy and internationalisation: all the prototype's copy moves to en / es.
 
 ## Change checklist

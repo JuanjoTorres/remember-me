@@ -46,14 +46,6 @@ const EnvSchema = z
     LINK_LOOKUP_MISS_LIMIT: z.coerce.number().int().positive().default(30),
     /** Reverse proxies in front of the API, so that the client IP is read from X-Forwarded-For. */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
-    /**
-     * Whether faces are looked for in uploaded photos, to compose them for the recipient. `off`
-     * saves the memory the detector takes; photos are then measured only by their size.
-     */
-    MEDIA_FACE_DETECTION: z
-      .enum(['on', 'off'])
-      .default('on')
-      .transform((value) => value === 'on'),
     EVENT_BUS_DRIVER: z.enum(['memory', 'redis']).default('memory'),
     REDIS_URL: z.url({ protocol: /^rediss?$/ }).optional(),
     /** Whether this instance runs the scheduled jobs: expired gifts, files left unmeasured. */

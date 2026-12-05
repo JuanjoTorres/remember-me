@@ -1,0 +1,34 @@
+/*
+ * Written by hand (owner decision, 2026-12-03): photo frames follow the photo and the stage.
+ *
+ * Faces are not looked for, so nothing tells a frame where the subject of a photo is. Instead of
+ * cropping the photo to the frame the design drew, each frame takes the proportion of its photo
+ * (`--ar`, width over height, set on the stage by StageExperience from `stage/frame.ts`) and fits
+ * it inside the box the design gave that frame. That box also shrinks with the height of the stage,
+ * which is shorter on short screens (the `compact` band of `stage/layout.ts`), so a frame never
+ * pushes the message out of the stage.
+ *
+ * The rules of each art direction are in its own `extras.css`; this file holds what they share.
+ */
+
+/* `--kd-h` is the height of the stage, which the frames use to shrink on a short stage. The stage
+   is the container they measure against (`cqh`): it already has an explicit size, a transform and a
+   position, so this changes nothing else of its layout. A browser without container query units
+   (Safari before 16) uses the designed height instead: its frames keep their designed size. */
+.kd .stage {
+  --kd-h: 844px;
+}
+@supports (height: 1cqh) {
+  .kd .stage {
+    container-type: size;
+    --kd-h: 100cqh;
+  }
+}
+
+/* The design's portrait frame for a stage whose memory has not set `--ar` (StageExperience always
+   does). It must be a number: the ported motion.css writes `--ar` as `3/4` on its `.oV` classes,
+   which `calc(x / var(--ar))` would read as `x / 3 / 4`. No component uses those classes; the frames
+   below only ever divide by the number set on the stage. */
+.kd .stage.fo {
+  --ar: 0.75;
+}

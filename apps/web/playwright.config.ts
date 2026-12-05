@@ -56,6 +56,9 @@ export default defineConfig({
         STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
         STRIPE_PRICE_ID_PREMIUM: 'price_e2e_premium',
         STRIPE_PRICE_ID_CUSTOM_SLUG: 'price_e2e_custom_slug',
+        // Every test starts its own gifts from the same address; the production ceiling (30 an
+        // hour) is about what one suite needs, so a new test would fail for reasons not its own.
+        GIFT_CREATION_LIMIT_PER_HOUR: '500',
       },
     },
     {

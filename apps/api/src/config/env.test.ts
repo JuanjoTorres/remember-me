@@ -41,12 +41,8 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...valid, SCHEDULED_JOBS: 'maybe' })).toThrowError(/SCHEDULED_JOBS/);
   });
 
-  it('looks for faces in photos unless that is switched off', () => {
-    expect(loadEnv(valid).MEDIA_FACE_DETECTION).toBe(true);
-    expect(loadEnv({ ...valid, MEDIA_FACE_DETECTION: 'off' }).MEDIA_FACE_DETECTION).toBe(false);
-    expect(() => loadEnv({ ...valid, MEDIA_FACE_DETECTION: 'yes' })).toThrowError(
-      /MEDIA_FACE_DETECTION/,
-    );
+  it('ignores the face detection switch a host may still have from before', () => {
+    expect(() => loadEnv({ ...valid, MEDIA_FACE_DETECTION: 'on' })).not.toThrow();
   });
 
   it('sends no mail by default, and needs a key and a sender to send through Resend', () => {

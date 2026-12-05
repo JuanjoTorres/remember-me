@@ -56,6 +56,8 @@ model Gift {
   revealMessage          String          @default("") @map("reveal_message")
   revealDetail           String          @default("") @map("reveal_detail")
   revealImageUrl         String?         @map("reveal_image_url")
+  /// Size of the photo of the surprise, written by the media module like that of a card's photo.
+  revealImageMeta        Json?           @map("reveal_image_meta")
   publishedAt            DateTime?       @map("published_at")
   /// Closes the correction window before its normal end. Nothing sets it yet; edits honour it.
   lockedAt               DateTime?       @map("locked_at")

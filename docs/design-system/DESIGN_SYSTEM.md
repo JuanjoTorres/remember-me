@@ -268,7 +268,9 @@ Palettes for these themes are listed in the prototype identity sheets; they are 
 
 - The prototype uses placeholder silhouettes, not real photographs. Subject cut-out, duotone and warm
   toning are specified but not produced. A portrait photo inside a landscape frame needs its own focal
-  point; the 24 % focus is only a default. The prototype has a manual focal-point control; where that value comes from in the product (face detection at upload, or a control in the editor) is undecided.
+  point; the 24 % focus is only a default. The prototype has a manual focal-point control. In the
+  product faces are not looked for (owner decision, 2026-12-03): each frame takes the proportion of
+  its photo instead, so a photo is barely cropped (see `.claude/skills/frontend/references/design-system.md`).
 - Voice visualisations are verified with a simulated envelope. The real-audio path exists in the
   prototype (analyser on a decoded file or the microphone) but was not exercised in automated tests.
 - The stage is a fixed 390 × 844. Other screen sizes, safe areas and desktop presentation are not

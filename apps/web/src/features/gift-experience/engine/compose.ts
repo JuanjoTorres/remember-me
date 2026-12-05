@@ -1,17 +1,16 @@
-import type { ImageMeta, PhotoShot } from '@remember-me/shared-types';
+import type { ImageMeta } from '@remember-me/shared-types';
 
 /**
- * Chooses the composition of each photo card from what the API measured in the photo: the shot
- * (when faces were looked for), the orientation and how much text goes with it. Pure and deterministic, so the server and the
- * browser choose the same and a gift always looks the same.
+ * Chooses the composition of each photo card from what the API knows of the photo, its
+ * orientation, and how much text goes with it. Faces are not looked for (owner decision,
+ * 2026-12-03). Pure and deterministic, so the server and the browser choose the same and a gift
+ * always looks the same.
  */
 export type Orientation = 'portrait' | 'landscape' | 'square';
 
 /** What a composition of an art direction is good at. Declared by the direction, read here. */
 export interface CompositionSpec {
   id: string;
-  /** How well it suits each kind of shot, from 0 to 1. A shot it does not name counts as 0.5. */
-  shots: Partial<Record<PhotoShot, number>>;
   /** How well it suits each photo orientation, from 0 to 1. One it does not name counts as 0.5. */
   orientations: Partial<Record<Orientation, number>>;
   /** Longest text, in characters, it holds without crowding. */
@@ -37,7 +36,7 @@ export function orientationOf(size: { width: number; height: number }): Orientat
 }
 
 const NEUTRAL = 0.5;
-/** Text that does not fit weighs more than any preference of shot and orientation together. */
+/** Text that does not fit weighs more than any preference of orientation. */
 const CROWDED_PENALTY = 3;
 
 /** FNV-1a. Only used to break ties the same way everywhere. */
@@ -58,11 +57,8 @@ function eligible(card: ComposableCard, spec: CompositionSpec): boolean {
 export function score(card: ComposableCard, spec: CompositionSpec): number {
   const crowded = card.textLength > spec.maxText ? CROWDED_PENALTY : 0;
   if (!card.imageMeta) return -crowded;
-  // Without a subject only the orientation speaks.
-  const subject = card.imageMeta.subject;
-  const shot = subject ? (spec.shots[subject.shot] ?? NEUTRAL) : NEUTRAL;
   const orientation = spec.orientations[orientationOf(card.imageMeta)] ?? NEUTRAL;
-  return shot + orientation - crowded;
+  return orientation - crowded;
 }
 
 /**
@@ -71,7 +67,7 @@ export function score(card: ComposableCard, spec: CompositionSpec): number {
  * - Compositions that hold the card's text come first; among them, two cards in a row never get
  *   the same one if the direction has another that fits.
  * - A card whose photo was not measured takes its turn in a plain rotation, so older gifts and
- *   photos the editor could not analyse still vary.
+ *   photos uploaded before their size was stored still vary.
  * - Equal scores are settled by the card id, not by chance.
  */
 export function pickCompositions(

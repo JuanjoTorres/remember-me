@@ -45,7 +45,8 @@ fails on any foreign key touching a `payment_` table. Never add a relation field
 - `locale` (text, default `en`), `recipient_name`, `sender_name`.
 - `art_direction` (`ArtDirection` enum, default `WINTER_NOTEBOOK`): the look of the recipient experience.
 - Reveal as columns: `reveal_template` (`RevealTemplate` enum), `reveal_headline`, `reveal_message`,
-  `reveal_detail`, `reveal_image_url` (nullable).
+  `reveal_detail`, `reveal_image_url` (nullable), `reveal_image_meta` (JSON, nullable: the size of that
+  photo, written by `applyMeasurement`; cleared when the photo changes).
 - `created_at`, `updated_at`.
 
 ### `gift_cards`
@@ -106,6 +107,7 @@ Committed under `apps/api/prisma/migrations`, in order:
 | `20261201230000_media_measurement`          | `media_assets.measurement`                                                                                                                        |
 | `20261202100000_media_measurement_attempts` | `media_assets.measurement_attempts`                                                                                                               |
 | `20261202110000_media_measurement_retry_at` | `media_assets.measurement_retry_at`                                                                                                               |
+| `20261203100000_reveal_image_meta`          | `gifts.reveal_image_meta`, filled for surprises saved before from the size their photo has in `media_assets`                                      |
 
 `20261127150000_free_gift_three_months` changes no table: it sets `expires_at` of free published gifts to
 three months from their publication, the rule since 2026-11-27. A free gift published more than three

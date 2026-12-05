@@ -57,7 +57,8 @@ text means a new key in the labels, a line in `buildExperienceLabels`, and the m
 - **By tap only** (owner decision, 2026-12-02): nothing advances by itself. A click on the left third of
   the frame goes back, anywhere else forward; arrow keys and two buttons that show on keyboard focus do
   the same. A click on a button, link or canvas is not a tap, nor the click that ends a gesture begun on
-  one. The surprise holds the recipient until it has been opened once in the visit.
+  one, nor a drag across the bare frame (more than `TAP_SLOP`, 10 px, between pressing and letting go:
+  scratching on with a mouse after the surface has given way; a press the browser cancels is forgotten). The surprise holds the recipient until it has been opened once in the visit.
 - `embedded` (the creator's preview) fills its container and renders a `div` instead of the `main`
   landmark.
 
@@ -91,6 +92,10 @@ map so a file is never requested twice and the request is not cancelled by garba
   itself.
 - 2026-12-02: the experience that existed before the Design System was removed once its last direction
   was rebuilt (phase 4).
+- 2026-12-05: a known limit is left as it is. A press that starts on the stage and is let go outside it
+  leaves its starting point stored, so the next click that brings no press of its own (assistive
+  technology, a synthetic click) is dropped as a drag when it lands more than `TAP_SLOP` away. The arrow
+  keys and the `kd-nav` buttons are not affected.
 
 ## Change checklist
 

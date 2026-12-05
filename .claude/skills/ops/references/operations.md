@@ -8,14 +8,14 @@ Connect as the deploy user and work from the host folder (see
 
 ## Everyday
 
-| Task                    | Command                                                                                                                                                                                                              |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| What is running         | `dc ps`                                                                                                                                                                                                              |
-| Logs of one service     | `dc logs --tail 200 api` (or `web`, `caddy`, `postgres`, `migrate`)                                                                                                                                                  |
-| Restart one service     | `dc restart api`                                                                                                                                                                                                     |
-| Apply a changed `.env`  | `dc up -d` (recreates the containers whose settings changed)                                                                                                                                                         |
-| Health from outside     | `curl https://<api-domain>/health`                                                                                                                                                                                   |
-| Whole flow from outside | `bash scripts/smoke.sh https://<api-domain> https://<web-domain>` (creates two gifts, uploads two test files, and deletes everything; with `SMOKE_FACES=off` in front when the host runs `MEDIA_FACE_DETECTION=off`) |
+| Task                    | Command                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| What is running         | `dc ps`                                                                                                                               |
+| Logs of one service     | `dc logs --tail 200 api` (or `web`, `caddy`, `postgres`, `migrate`)                                                                   |
+| Restart one service     | `dc restart api`                                                                                                                      |
+| Apply a changed `.env`  | `dc up -d` (recreates the containers whose settings changed)                                                                          |
+| Health from outside     | `curl https://<api-domain>/health`                                                                                                    |
+| Whole flow from outside | `bash scripts/smoke.sh https://<api-domain> https://<web-domain>` (creates two gifts, uploads two test files, and deletes everything) |
 
 Things worth grepping in the API log: `REFUND DUE` (a payment that could not be delivered and
 must be refunded by hand in Stripe), `No order for Stripe session` (a webhook for something that

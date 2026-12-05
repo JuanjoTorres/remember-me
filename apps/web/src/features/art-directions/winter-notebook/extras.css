@@ -59,6 +59,15 @@
   border: 8px solid #f4ebdd;
   transform: rotate(2deg);
 }
+/* The photo of the prize takes its proportion inside the designed 270 × 164 (the polaroid's border
+   around it), centred in the card. */
+.kd .th-b .xpph {
+  box-sizing: content-box;
+  width: min(270px, 164px * var(--ar));
+  height: auto;
+  aspect-ratio: var(--ar);
+  align-self: center;
+}
 .kd .th-b.off .xtip {
   opacity: 0;
 }
@@ -163,4 +172,37 @@
 }
 .kd .th-b .fin h2.kd-title-s {
   font-size: 26px;
+}
+
+/* 4. Photo frames that follow the photo and the stage (see shared/frames.css). */
+
+/* The polaroid: the photo inside a box 236 wide and 300 high (less on a short stage), and the
+   white border of the design around it. A square photo keeps the designed polaroid. */
+.kd .th-b .b1 .fw {
+  width: calc(min(236px, min(300px, var(--kd-h) * 0.34) * var(--ar)) + 24px);
+}
+.kd .th-b .b1 .popf {
+  aspect-ratio: var(--ar);
+}
+
+/* The stamp of the postcard: its window holds the photo inside the designed 200 × 144, and the
+   stamp grows or shrinks around it from its top left corner. */
+.kd .th-b .b10-ph {
+  width: calc(min(200px, 144px * var(--ar)) + 26px);
+  height: auto;
+}
+.kd .th-b .b10-ph > .ph {
+  flex: none;
+  aspect-ratio: var(--ar);
+}
+
+/* The small polaroid of a voice note: the photo inside the designed 100 × 112, the polaroid hugging
+   it from the right edge where the design pinned it. */
+.kd .th-b .wb .vph {
+  width: calc(min(100px, 112px * var(--ar)) + 24px);
+  margin-left: auto;
+}
+.kd .th-b .wb .vph .ph {
+  height: auto;
+  aspect-ratio: var(--ar);
 }

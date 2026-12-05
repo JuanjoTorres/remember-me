@@ -9,11 +9,7 @@ import MidnightPostExperience from './directions/MidnightPostExperience';
 import WinterNotebookExperience from './directions/WinterNotebookExperience';
 
 const photo = 'https://media.test/gifts/g/photo.webp';
-const closeUp = {
-  width: 1200,
-  height: 1600,
-  subject: { faces: 1, shot: 'closeUp' as const, focusX: 0.5, focusY: 0.31 },
-};
+const portrait = { width: 1200, height: 1600 };
 
 function gift(overrides: Partial<PublicGift> = {}): PublicGift {
   return {
@@ -28,7 +24,7 @@ function gift(overrides: Partial<PublicGift> = {}): PublicGift {
         id: 'photo',
         position: 0,
         type: 'PHOTO_TEXT',
-        payload: { imageUrl: photo, imageMeta: closeUp, text: 'Remember this day?' },
+        payload: { imageUrl: photo, imageMeta: portrait, text: 'Remember this day?' },
       },
       {
         id: 'trivia',
@@ -48,6 +44,7 @@ function gift(overrides: Partial<PublicGift> = {}): PublicGift {
       message: 'Pack light.',
       detail: '14 March',
       imageUrl: null,
+      imageMeta: null,
     },
     ...overrides,
   };
@@ -113,13 +110,14 @@ describe('a gift in Papel Recortado', () => {
     expect(screen.getByRole('button', { name: 'Back' })).toBeEnabled();
   });
 
-  it('shows a close-up in the arch, turned to its orientation and its focal point', async () => {
+  it('shows a portrait in the arch, its frame in the proportion of the photo', async () => {
     open();
     await settle();
     await tap();
     expect(document.querySelector('.cp.a1 .ph.arch img')).toHaveAttribute('src', photo);
     expect(stage()).toHaveClass('pV');
-    expect(stage().style.getPropertyValue('--fy')).toBe('31%');
+    expect(stage().style.getPropertyValue('--ar')).toBe('0.75');
+    expect(stage().style.getPropertyValue('--fy')).toBe('');
     expect(screen.getByText('For Sarah · For Sarah')).toBeInTheDocument();
   });
 
@@ -148,7 +146,7 @@ describe('a gift in Papel Recortado', () => {
       id: `long-${position}`,
       position,
       type: 'PHOTO_TEXT' as const,
-      payload: { imageUrl: photo, imageMeta: closeUp, text: long },
+      payload: { imageUrl: photo, imageMeta: portrait, text: long },
     }));
     open(value);
     await settle();
@@ -265,9 +263,28 @@ describe('a gift in Papel Recortado', () => {
     fireEvent.click(stage());
     await settle();
     expect(stage()).toHaveClass('xm-env');
-    // A tap that begins on the stage does go on.
-    fireEvent.pointerDown(stage());
-    await tap();
+    // Nor is a drag across the bare stage, such as scratching on after the surface has given way.
+    fireEvent.pointerDown(stage(), { clientX: 40, clientY: 300 });
+    fireEvent.click(stage(), { clientX: 340, clientY: 300 });
+    await settle();
+    expect(stage()).toHaveClass('xm-env');
+    // A tap that begins on the stage does go on, even if the finger slips a little.
+    fireEvent.pointerDown(stage(), { clientX: 300, clientY: 300 });
+    fireEvent.click(stage(), { clientX: 304, clientY: 303 });
+    await settle();
+    expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
+  });
+
+  it('forgets a press the browser took back, so the next tap is not taken for a drag', async () => {
+    await toSurprise(gift({ reveal: { ...gift().reveal, template: 'BASIC' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Open the envelope' }));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
+    // A press that turned into a scroll, then a click that brings no press of its own (as assistive
+    // technology may send).
+    fireEvent.pointerDown(stage(), { clientX: 40, clientY: 300 });
+    fireEvent.pointerCancel(stage());
+    fireEvent.click(stage(), { clientX: 340, clientY: 300 });
+    await settle();
     expect(screen.getByRole('heading', { name: 'With love, Sarah' })).toBeInTheDocument();
   });
 
@@ -410,7 +427,7 @@ describe('a gift in Cuaderno de Invierno', () => {
       id: 'photo',
       position: 0,
       type: 'PHOTO_TEXT',
-      payload: { imageUrl: photo, imageMeta: closeUp, text: 'Te quiero ❤️\nSiempre 👨‍👩‍👧' },
+      payload: { imageUrl: photo, imageMeta: portrait, text: 'Te quiero ❤️\nSiempre 👨‍👩‍👧' },
     };
     openWinter(value);
     await settle();
@@ -664,7 +681,7 @@ describe('a gift in Correo de Medianoche', () => {
           audioUrl: 'https://media.test/gifts/g/voice.m4a',
           voiceCurve: { rate: 20, levels: 'zzzzzzzz' },
           imageUrl: photo,
-          imageMeta: closeUp,
+          imageMeta: portrait,
           caption: 'Listen with your eyes closed.',
         },
       },

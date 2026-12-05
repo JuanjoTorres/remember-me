@@ -28,8 +28,6 @@ WORKDIR /app
 COPY --from=prod-deps /out/node_modules ./node_modules
 COPY --from=prod-deps /out/package.json ./package.json
 COPY --from=build /repo/apps/api/dist ./dist
-# The face detection model, read at run time from next to dist.
-COPY --from=build /repo/apps/api/assets ./assets
 USER node
 EXPOSE 4000
 CMD ["node", "dist/main.js"]
